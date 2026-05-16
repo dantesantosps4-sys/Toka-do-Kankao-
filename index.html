@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toca do Kankão Construções | Tudo para Construção desde 2008</title>
+<meta name="description" content="Toca do Kankão - A maior loja de materiais de construção de Monsenhor Tabosa. Qualidade, confiança e os melhores materiais desde 2008.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&family=Oswald:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #07090f;
+  --ink2: #0d1220;
+  --ink3: #141929;
+  --surface: #181d2e;
+  --surface2: #1f2640;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --gold: #f0b429;
+  --gold2: #ffd166;
+  --gold-dim: rgba(240,180,41,0.15);
+  --blue: #2563eb;
+  --blue2: #3b82f6;
+  --blue-dim: rgba(37,99,235,0.18);
+  --red: #ef4444;
+  --white: #ffffff;
+  --white80: rgba(255,255,255,0.8);
+  --white50: rgba(255,255,255,0.5);
+  --white20: rgba(255,255,255,0.2);
+  --white10: rgba(255,255,255,0.1);
+  --white06: rgba(255,255,255,0.06);
+  --glow-gold: 0 0 40px rgba(240,180,41,0.25);
+  --glow-blue: 0 0 40px rgba(37,99,235,0.3);
+  --shadow: 0 24px 60px rgba(0,0,0,0.5);
+  --r: 0.3s cubic-bezier(.4,0,.2,1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Montserrat',sans-serif;
+  background:var(--ink);
+  color:var(--white);
+  overflow-x:hidden;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--ink);}
+::-webkit-scrollbar-thumb{background:var(--gold);border-radius:2px;}
+
+/* ─── NOISE TEXTURE OVERLAY ─── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  opacity:0.6;
+}
+
+/* ─── LOADING ─── */
+#loading{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--ink);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:32px;
+  transition:opacity 0.6s ease, visibility 0.6s;
+}
+#loading.gone{opacity:0;visibility:hidden;}
+.load-logo{
+  display:flex;flex-direction:column;align-items:center;
+  animation:pulseLoad 1.5s ease infinite;
+}
+@keyframes pulseLoad{0%,100%{opacity:1;}50%{opacity:.5;}}
+.load-title{font-family:'Oswald',sans-serif;font-size:3rem;font-weight:700;letter-spacing:8px;color:var(--white);}
+.load-sub{font-family:'Rajdhani',sans-serif;font-size:1rem;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-top:4px;}
+.load-bar{width:200px;height:2px;background:var(--white10);border-radius:1px;overflow:hidden;}
+.load-fill{height:100%;background:linear-gradient(90deg,var(--blue2),var(--gold));animation:loadf 1.6s ease forwards;}
+@keyframes loadf{from{width:0}to{width:100%}}
+
+/* ─── HEADER ─── */
+#hdr{
+  position:fixed;top:0;left:0;right:0;z-index:800;
+  transition:all var(--r);
+}
+.hdr-top{
+  background:var(--ink2);
+  border-bottom:1px solid var(--border);
+  padding:7px 0;
+}
+.hdr-top-inner{
+  max-width:1400px;margin:0 auto;padding:0 32px;
+  display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  font-size:.78rem;color:var(--white50);font-family:'Rajdhani',sans-serif;letter-spacing:.5px;
+}
+.hdr-top a{color:var(--gold);text-decoration:none;transition:opacity var(--r);}
+.hdr-top a:hover{opacity:.7;}
+.hdr-top-right{display:flex;gap:20px;align-items:center;}
+.hdr-main{
+  background:rgba(7,9,15,0.88);
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid var(--border);
+}
+.hdr-inner{
+  max-width:1400px;margin:0 auto;padding:0 32px;
+  display:flex;align-items:center;gap:24px;height:72px;
+}
+/* LOGO */
+.logo{display:flex;align-items:center;gap:14px;text-decoration:none;flex-shrink:0;}
+.logo-mark{
+  width:46px;height:46px;
+  background:linear-gradient(135deg,var(--blue),var(--blue2));
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;
+  box-shadow:var(--glow-blue);
+  position:relative;overflow:hidden;flex-shrink:0;
+}
+.logo-mark::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);
+}
+.logo-words{display:flex;flex-direction:column;line-height:1;}
+.logo-t{font-family:'Oswald',sans-serif;font-size:.85rem;font-weight:300;color:var(--white50);letter-spacing:3px;text-transform:uppercase;}
+.logo-k{font-family:'Oswald',sans-serif;font-size:1.55rem;font-weight:700;color:var(--gold);letter-spacing:2px;line-height:.95;}
+.logo-s{font-size:.6rem;color:var(--white20);letter-spacing:2px;text-transform:uppercase;margin-top:3px;font-family:'Rajdhani',sans-serif;}
+/* SEARCH */
+.hdr-search{flex:1;max-width:380px;position:relative;}
+.hdr-search input{
+  width:100%;padding:10px 42px 10px 18px;
+  background:var(--white06);border:1px solid var(--border2);
+  border-radius:10px;color:var(--white);font-size:.88rem;
+  outline:none;transition:all var(--r);font-family:'Montserrat',sans-serif;
+}
+.hdr-search input::placeholder{color:var(--white20);}
+.hdr-search input:focus{background:var(--white10);border-color:rgba(37,99,235,.5);box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.hdr-search-btn{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--white50);cursor:pointer;font-size:.95rem;
+  transition:color var(--r);
+}
+.hdr-search-btn:hover{color:var(--gold);}
+/* NAV */
+nav{display:flex;align-items:center;gap:2px;margin-left:auto;}
+nav a{
+  color:var(--white50);text-decoration:none;
+  font-size:.82rem;font-weight:600;letter-spacing:.3px;
+  padding:8px 14px;border-radius:8px;
+  transition:all var(--r);white-space:nowrap;
+  font-family:'Montserrat',sans-serif;
+}
+nav a:hover{color:var(--white);background:var(--white06);}
+.nav-cta{
+  background:linear-gradient(135deg,var(--gold),#e8a000) !important;
+  color:var(--ink) !important;font-weight:800 !important;
+  border-radius:10px !important;padding:9px 20px !important;
+  box-shadow:0 4px 20px rgba(240,180,41,.3);
+  transition:all var(--r) !important;
+}
+.nav-cta:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(240,180,41,.5) !important;background:var(--gold2) !important;}
+/* HAMBURGER */
+.ham{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:5px;padding:4px;margin-left:auto;}
+.ham span{display:block;width:24px;height:2px;background:var(--white);border-radius:1px;transition:all var(--r);}
+
+/* ─── MOBILE MENU ─── */
+#mob{
+  display:none;position:fixed;inset:0;z-index:790;
+  background:var(--ink2);
+  flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  opacity:0;pointer-events:none;transition:opacity var(--r);
+}
+#mob.on{opacity:1;pointer-events:all;}
+#mob a{
+  font-family:'Oswald',sans-serif;font-size:2.4rem;font-weight:700;
+  color:var(--white);text-decoration:none;letter-spacing:4px;
+  padding:8px 0;transition:color var(--r);
+}
+#mob a:hover{color:var(--gold);}
+.mob-close{position:absolute;top:24px;right:28px;background:none;border:none;color:var(--white50);font-size:1.6rem;cursor:pointer;transition:color var(--r);}
+.mob-close:hover{color:var(--white);}
+
+/* ─── HERO ─── */
+#hero{
+  min-height:100vh;position:relative;overflow:hidden;
+  display:flex;align-items:center;padding-top:120px;
+  background:var(--ink);
+}
+/* animated gradient bg */
+.hero-aura{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 60% at 70% 50%, rgba(37,99,235,.13) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 15% 30%, rgba(240,180,41,.06) 0%, transparent 50%),
+    radial-gradient(ellipse 40% 40% at 85% 80%, rgba(37,99,235,.08) 0%, transparent 50%);
+  animation:auraShift 10s ease-in-out infinite alternate;
+}
+@keyframes auraShift{
+  from{background-position:0% 50%;}
+  to{background-position:100% 50%;}
+}
+/* grid lines */
+.hero-grid{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:72px 72px;
+}
+/* diagonal accent */
+.hero-diag{
+  position:absolute;top:0;right:0;width:55%;height:100%;
+  background:linear-gradient(135deg, transparent 40%, rgba(37,99,235,.05) 100%);
+  clip-path:polygon(20% 0, 100% 0, 100% 100%, 0% 100%);
+  pointer-events:none;
+}
+/* floating orbs */
+.orb{
+  position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;
+  animation:orbFloat 12s ease-in-out infinite;
+}
+.orb1{width:500px;height:500px;background:rgba(37,99,235,.12);top:-100px;right:-50px;animation-delay:0s;}
+.orb2{width:300px;height:300px;background:rgba(240,180,41,.07);bottom:80px;left:-80px;animation-delay:-4s;}
+.orb3{width:200px;height:200px;background:rgba(37,99,235,.1);top:40%;right:30%;animation-delay:-8s;}
+@keyframes orbFloat{0%,100%{transform:translate(0,0);}33%{transform:translate(30px,-20px);}66%{transform:translate(-20px,15px);}}
+
+.hero-inner{
+  max-width:1400px;margin:0 auto;padding:0 32px;
+  display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;
+  position:relative;z-index:2;width:100%;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--gold-dim);border:1px solid rgba(240,180,41,.3);
+  color:var(--gold);padding:6px 16px;border-radius:6px;
+  font-size:.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:28px;font-family:'Rajdhani',sans-serif;
+  animation:fadeUp .7s ease both;
+}
+.hero-eyebrow::before{content:'';width:6px;height:6px;background:var(--gold);border-radius:50%;animation:blink 1.5s ease infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+h1.hero-h1{
+  font-family:'Oswald',sans-serif;
+  font-size:clamp(3.5rem,6.5vw,6rem);
+  font-weight:700;line-height:.95;letter-spacing:-1px;
+  margin-bottom:24px;
+  animation:fadeUp .7s ease .1s both;
+}
+h1.hero-h1 .line1{display:block;color:var(--white);}
+h1.hero-h1 .line2{
+  display:block;
+  background:linear-gradient(90deg,var(--gold),var(--gold2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+h1.hero-h1 .line3{display:block;color:var(--white80);}
+
+.hero-desc{
+  font-size:1.05rem;color:var(--white50);line-height:1.8;
+  max-width:460px;margin-bottom:40px;
+  animation:fadeUp .7s ease .2s both;
+  font-weight:400;
+}
+.hero-actions{
+  display:flex;gap:14px;flex-wrap:wrap;
+  animation:fadeUp .7s ease .3s both;
+}
+.btn-A{
+  background:linear-gradient(135deg,var(--gold),#d4880a);
+  color:var(--ink);font-weight:800;font-size:.95rem;
+  padding:15px 34px;border-radius:10px;border:none;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;gap:8px;
+  box-shadow:0 6px 24px rgba(240,180,41,.35);
+  transition:all var(--r);font-family:'Montserrat',sans-serif;
+  letter-spacing:.3px;
+}
+.btn-A:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(240,180,41,.55);}
+.btn-B{
+  background:transparent;color:var(--white80);font-weight:600;font-size:.95rem;
+  padding:14px 34px;border-radius:10px;
+  border:1px solid var(--border2);cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;gap:8px;
+  transition:all var(--r);font-family:'Montserrat',sans-serif;
+  backdrop-filter:blur(8px);
+}
+.btn-B:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-3px);}
+
+.hero-kpis{
+  display:flex;gap:0;margin-top:52px;
+  animation:fadeUp .7s ease .4s both;
+  border:1px solid var(--border);border-radius:14px;
+  background:var(--white06);backdrop-filter:blur(12px);
+  overflow:hidden;
+}
+.kpi{
+  flex:1;padding:20px 20px;text-align:center;
+  border-right:1px solid var(--border);
+  transition:background var(--r);
+}
+.kpi:last-child{border-right:none;}
+.kpi:hover{background:var(--white06);}
+.kpi-num{font-family:'Oswald',sans-serif;font-size:1.9rem;font-weight:700;color:var(--gold);display:block;line-height:1;}
+.kpi-lab{font-size:.68rem;color:var(--white50);letter-spacing:1px;text-transform:uppercase;margin-top:4px;font-family:'Rajdhani',sans-serif;}
+
+/* Hero Visual */
+.hero-visual{animation:fadeLeft .8s ease .15s both;position:relative;}
+@keyframes fadeLeft{from{opacity:0;transform:translateX(50px);}to{opacity:1;transform:translateX(0);}}
+
+.hv-card{
+  background:var(--surface);
+  border:1px solid var(--border2);border-radius:24px;
+  padding:28px;position:relative;overflow:visible;
+}
+.hv-card::before{
+  content:'';position:absolute;inset:-1px;border-radius:25px;z-index:-1;
+  background:linear-gradient(135deg,rgba(37,99,235,.3),transparent,rgba(240,180,41,.2));
+  animation:borderGlow 4s linear infinite;
+}
+@keyframes borderGlow{0%,100%{opacity:.6;}50%{opacity:1;}}
+
+.hv-badge-top{
+  position:absolute;top:-18px;right:28px;
+  background:linear-gradient(135deg,var(--gold),#d4880a);
+  color:var(--ink);font-weight:800;font-size:.78rem;
+  padding:7px 18px;border-radius:8px;letter-spacing:.5px;
+  box-shadow:0 6px 20px rgba(240,180,41,.4);font-family:'Rajdhani',sans-serif;
+  text-transform:uppercase;
+}
+.hv-badge-bot{
+  position:absolute;bottom:-18px;left:28px;
+  background:var(--blue);
+  color:var(--white);font-weight:700;font-size:.78rem;
+  padding:7px 18px;border-radius:8px;letter-spacing:.5px;
+  box-shadow:0 6px 20px rgba(37,99,235,.4);font-family:'Rajdhani',sans-serif;
+}
+.hv-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+}
+.hv-item{
+  background:var(--ink3);border:1px solid var(--border);
+  border-radius:12px;padding:14px 8px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  transition:all var(--r);cursor:default;
+}
+.hv-item:hover{background:var(--surface2);border-color:rgba(240,180,41,.3);transform:translateY(-3px);}
+.hv-item .em{font-size:1.7rem;}
+.hv-item .lb{font-size:.6rem;color:var(--white50);text-align:center;font-family:'Rajdhani',sans-serif;letter-spacing:.5px;text-transform:uppercase;}
+
+/* ─── SECTIONS GENERAL ─── */
+section{padding:96px 0;}
+.container{max-width:1400px;margin:0 auto;padding:0 32px;}
+
+.pill{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--blue-dim);border:1px solid rgba(37,99,235,.3);
+  color:var(--blue2);padding:5px 14px;border-radius:6px;
+  font-size:.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:16px;font-family:'Rajdhani',sans-serif;
+}
+.pill.gold{background:var(--gold-dim);border-color:rgba(240,180,41,.3);color:var(--gold);}
+.pill.red{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3);color:#f87171;}
+
+h2.sec-h2{
+  font-family:'Oswald',sans-serif;
+  font-size:clamp(2rem,4vw,3rem);
+  font-weight:700;line-height:1.05;letter-spacing:.5px;
+  color:var(--white);
+}
+h2.sec-h2 em{
+  font-style:normal;
+  background:linear-gradient(90deg,var(--gold),var(--gold2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+h2.sec-h2 .bl{
+  background:linear-gradient(90deg,var(--blue2),#60a5fa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.sec-sub{font-size:1rem;color:var(--white50);line-height:1.8;max-width:540px;margin-top:12px;}
+
+/* ─── SOBRE ─── */
+#sobre{background:var(--ink2);}
+.sobre-wrap{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;}
+.sobre-visual{position:relative;}
+.sobre-img{
+  width:100%;height:440px;border-radius:20px;
+  background:linear-gradient(135deg,var(--surface),var(--surface2));
+  border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:7rem;position:relative;overflow:hidden;
+}
+.sobre-img::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(37,99,235,.15),transparent 60%,rgba(240,180,41,.08));
+}
+.sobre-years{
+  position:absolute;bottom:28px;right:-24px;
+  background:linear-gradient(135deg,var(--gold),#d4880a);
+  color:var(--ink);padding:20px 24px;border-radius:16px;
+  font-family:'Oswald',sans-serif;text-align:center;
+  box-shadow:0 16px 40px rgba(240,180,41,.4);
+  border:1px solid rgba(255,255,255,.2);
+}
+.sobre-years .n{font-size:2.6rem;font-weight:700;line-height:1;display:block;}
+.sobre-years .t{font-size:.7rem;letter-spacing:2px;font-family:'Rajdhani',sans-serif;text-transform:uppercase;}
+
+.sobre-text-block{font-size:.97rem;color:var(--white50);line-height:1.85;margin-bottom:20px;}
+.sobre-text-block strong{color:var(--white);}
+
+.mvv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px;}
+.mvv-item{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:20px 16px;
+  transition:all var(--r);
+}
+.mvv-item:hover{border-color:var(--border2);transform:translateY(-3px);}
+.mvv-item:first-child{border-top:2px solid var(--blue2);}
+.mvv-item:nth-child(2){border-top:2px solid var(--gold);}
+.mvv-item:last-child{border-top:2px solid var(--red);}
+.mvv-item h4{font-family:'Oswald',sans-serif;font-size:.95rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;color:var(--white80);}
+.mvv-item p{font-size:.8rem;color:var(--white50);line-height:1.65;}
+
+/* ─── DIFERENCIAIS ─── */
+#dif{background:var(--ink);}
+.dif-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px;}
+.dif-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:28px 22px;
+  transition:all var(--r);position:relative;overflow:hidden;
+  cursor:default;
+}
+.dif-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--blue2),var(--gold));
+  transform:scaleX(0);transform-origin:left;transition:transform var(--r);
+}
+.dif-card:hover{background:var(--surface2);border-color:var(--border2);transform:translateY(-6px);box-shadow:0 24px 60px rgba(0,0,0,.4);}
+.dif-card:hover::before{transform:scaleX(1);}
+.dif-em{
+  width:52px;height:52px;border-radius:14px;margin-bottom:18px;
+  background:var(--ink3);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:1.5rem;
+  transition:all var(--r);
+}
+.dif-card:hover .dif-em{background:var(--blue-dim);border-color:rgba(37,99,235,.4);}
+.dif-t{font-family:'Oswald',sans-serif;font-size:1rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--white);margin-bottom:8px;}
+.dif-d{font-size:.82rem;color:var(--white50);line-height:1.65;}
+
+/* ─── STATS STRIP ─── */
+#stats{
+  background:linear-gradient(135deg,var(--ink2),var(--surface));
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+#stats::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 100% at 50% 50%, rgba(37,99,235,.08) 0%, transparent 70%);
+}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative;z-index:1;}
+.s-card{
+  padding:52px 32px;text-align:center;
+  border-right:1px solid var(--border);
+  transition:background var(--r);position:relative;
+}
+.s-card:last-child{border-right:none;}
+.s-card:hover{background:var(--white06);}
+.s-card::after{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:40px;height:2px;background:linear-gradient(90deg,var(--blue2),var(--gold));
+  opacity:0;transition:opacity var(--r);
+}
+.s-card:hover::after{opacity:1;}
+.s-num{
+  font-family:'Oswald',sans-serif;font-size:3.6rem;font-weight:700;
+  line-height:1;display:block;
+  background:linear-gradient(135deg,var(--white),var(--white80));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.s-label{font-size:.78rem;color:var(--white50);letter-spacing:2px;text-transform:uppercase;margin-top:10px;font-family:'Rajdhani',sans-serif;}
+.s-icon{font-size:1.5rem;margin-bottom:10px;display:block;}
+
+/* ─── PROMO ─── */
+#promo{background:var(--ink2);}
+.promo-hero{
+  background:linear-gradient(135deg,#1a0a0a,#2d0f0f);
+  border:1px solid rgba(239,68,68,.2);
+  border-radius:20px;padding:44px 52px;
+  display:flex;align-items:center;justify-content:space-between;gap:32px;
+  margin-bottom:40px;position:relative;overflow:hidden;flex-wrap:wrap;
+}
+.promo-hero::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 100% at 80% 50%, rgba(239,68,68,.12) 0%, transparent 70%);
+}
+.promo-hero::after{
+  content:'🔥';position:absolute;right:180px;font-size:7rem;
+  opacity:.06;top:50%;transform:translateY(-50%);
+}
+.promo-hero h2{font-family:'Oswald',sans-serif;font-size:2.2rem;font-weight:700;color:var(--white);letter-spacing:1px;}
+.promo-hero p{color:var(--white50);margin-top:6px;font-size:.95rem;}
+.promo-badge{
+  background:linear-gradient(135deg,var(--red),#c0392b);
+  color:var(--white);font-family:'Oswald',sans-serif;
+  font-size:2.4rem;font-weight:700;
+  padding:16px 28px;border-radius:14px;
+  white-space:nowrap;flex-shrink:0;
+  box-shadow:0 8px 28px rgba(239,68,68,.4);letter-spacing:1px;
+}
+.promo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+
+/* ─── PRODUTOS ─── */
+#produtos{background:var(--ink);}
+.cat-strip{
+  display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;
+  margin-bottom:36px;scrollbar-width:none;
+}
+.cat-strip::-webkit-scrollbar{display:none;}
+.cat-btn{
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--white50);font-size:.78rem;font-weight:700;letter-spacing:.5px;
+  padding:8px 18px;border-radius:8px;cursor:pointer;white-space:nowrap;
+  transition:all var(--r);font-family:'Rajdhani',sans-serif;text-transform:uppercase;
+  flex-shrink:0;
+}
+.cat-btn:hover,.cat-btn.on{
+  background:var(--blue);color:var(--white);border-color:var(--blue);
+  box-shadow:0 0 20px rgba(37,99,235,.3);
+}
+
+.prod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+
+.p-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;overflow:hidden;
+  display:flex;flex-direction:column;
+  transition:all var(--r);position:relative;
+}
+.p-card:hover{border-color:var(--border2);transform:translateY(-6px);box-shadow:0 32px 64px rgba(0,0,0,.5);}
+.p-img{
+  height:170px;display:flex;align-items:center;justify-content:center;
+  background:var(--ink3);font-size:3.5rem;
+  position:relative;overflow:hidden;
+}
+.p-img::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to bottom, transparent 50%, var(--surface));
+}
+.p-promo-tag{
+  position:absolute;top:10px;left:10px;z-index:2;
+  background:linear-gradient(135deg,var(--red),#c0392b);
+  color:var(--white);font-size:.65rem;font-weight:800;
+  padding:4px 10px;border-radius:6px;letter-spacing:1px;
+  font-family:'Rajdhani',sans-serif;text-transform:uppercase;
+}
+.p-body{padding:16px;flex:1;display:flex;flex-direction:column;gap:6px;}
+.p-cat{font-size:.67rem;color:var(--blue2);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;font-family:'Rajdhani',sans-serif;}
+.p-name{font-family:'Oswald',sans-serif;font-size:1rem;font-weight:600;color:var(--white);line-height:1.25;}
+.p-desc{font-size:.78rem;color:var(--white50);line-height:1.5;flex:1;}
+.p-price-row{display:flex;align-items:baseline;gap:10px;margin-top:6px;}
+.p-price{font-family:'Oswald',sans-serif;font-size:1.4rem;font-weight:700;color:var(--gold);}
+.p-old{font-size:.78rem;color:rgba(255,255,255,.3);text-decoration:line-through;}
+.p-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.btn-cart{
+  background:var(--ink3);border:1px solid var(--border2);
+  color:var(--white80);font-size:.75rem;font-weight:700;
+  padding:9px 6px;border-radius:8px;cursor:pointer;
+  transition:all var(--r);font-family:'Montserrat',sans-serif;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+}
+.btn-cart:hover{background:var(--blue-dim);border-color:rgba(37,99,235,.5);color:var(--blue2);}
+.btn-buy{
+  background:linear-gradient(135deg,var(--blue),#1d4ed8);
+  color:var(--white);font-size:.75rem;font-weight:700;
+  padding:9px 6px;border-radius:8px;cursor:pointer;border:none;
+  transition:all var(--r);font-family:'Montserrat',sans-serif;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  box-shadow:0 4px 16px rgba(37,99,235,.3);
+}
+.btn-buy:hover{filter:brightness(1.15);transform:translateY(-1px);}
+
+/* ─── CART ─── */
+#cart-veil{
+  position:fixed;inset:0;z-index:2000;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(8px);
+  opacity:0;pointer-events:none;transition:opacity var(--r);
+}
+#cart-veil.on{opacity:1;pointer-events:all;}
+#cart-panel{
+  position:fixed;top:0;right:-460px;bottom:0;width:460px;z-index:2001;
+  background:var(--ink2);border-left:1px solid var(--border);
+  transition:right .4s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+}
+#cart-panel.on{right:0;}
+.cart-hdr{
+  padding:24px 28px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.cart-hdr h3{font-family:'Oswald',sans-serif;font-size:1.3rem;font-weight:700;letter-spacing:2px;color:var(--white);}
+.cart-hdr button{background:none;border:none;color:var(--white50);font-size:1.4rem;cursor:pointer;transition:color var(--r);}
+.cart-hdr button:hover{color:var(--white);}
+.cart-list{flex:1;overflow-y:auto;padding:20px 28px;display:flex;flex-direction:column;gap:12px;}
+.c-item{
+  display:flex;gap:14px;align-items:center;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:14px;
+}
+.c-em{font-size:2rem;width:44px;text-align:center;flex-shrink:0;}
+.c-info{flex:1;}
+.c-name{font-weight:700;font-size:.88rem;color:var(--white);}
+.c-price{font-size:.82rem;color:var(--gold);font-weight:600;margin-top:2px;}
+.c-qty{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.c-qty button{
+  background:var(--blue);color:var(--white);border:none;
+  width:26px;height:26px;border-radius:6px;cursor:pointer;
+  font-size:1rem;font-weight:700;display:flex;align-items:center;justify-content:center;
+  transition:all var(--r);
+}
+.c-qty button:hover{background:var(--blue2);}
+.c-qty span{font-weight:700;font-size:.88rem;min-width:22px;text-align:center;color:var(--white);}
+.c-del{background:none;border:none;color:rgba(255,255,255,.25);cursor:pointer;font-size:1.1rem;padding:4px;transition:color var(--r);}
+.c-del:hover{color:var(--red);}
+.cart-empty{text-align:center;padding:60px 20px;color:var(--white50);}
+.cart-empty span{font-size:3.5rem;display:block;margin-bottom:12px;opacity:.4;}
+.cart-foot{padding:20px 28px;border-top:1px solid var(--border);}
+.cart-total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.cart-total-row span:first-child{font-size:.85rem;color:var(--white50);text-transform:uppercase;letter-spacing:1px;font-family:'Rajdhani',sans-serif;}
+.cart-total-row span:last-child{font-family:'Oswald',sans-serif;font-size:2rem;font-weight:700;color:var(--gold);}
+
+/* ─── PEDIDOS ─── */
+#pedidos{background:var(--ink2);}
+.pedido-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:40px;align-items:start;}
+.box{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:36px;
+}
+.box-title{font-family:'Oswald',sans-serif;font-size:1.3rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--white);margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+.fg{margin-bottom:18px;}
+.fg label{display:block;font-size:.72rem;font-weight:700;color:var(--white50);margin-bottom:7px;letter-spacing:1.5px;text-transform:uppercase;font-family:'Rajdhani',sans-serif;}
+.fg input,.fg textarea,.fg select{
+  width:100%;padding:12px 16px;
+  background:var(--ink3);border:1px solid var(--border);
+  border-radius:10px;color:var(--white);font-size:.9rem;
+  outline:none;transition:all var(--r);font-family:'Montserrat',sans-serif;
+}
+.fg input::placeholder,.fg textarea::placeholder{color:rgba(255,255,255,.2);}
+.fg input:focus,.fg textarea:focus{border-color:rgba(37,99,235,.6);background:var(--surface);box-shadow:0 0 0 3px rgba(37,99,235,.12);}
+.fg textarea{resize:vertical;min-height:80px;}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.subh{font-family:'Oswald',sans-serif;font-size:.88rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--white50);margin:20px 0 12px;border-left:2px solid var(--gold);padding-left:10px;}
+.radio-set{display:flex;flex-direction:column;gap:8px;}
+.r-opt{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;background:var(--ink3);border:1px solid var(--border);
+  border-radius:10px;cursor:pointer;transition:all var(--r);
+}
+.r-opt:hover{border-color:var(--border2);background:var(--surface2);}
+.r-opt input[type=radio]{accent-color:var(--gold);width:16px;height:16px;flex-shrink:0;}
+.r-opt span{font-size:.88rem;font-weight:600;color:var(--white80);}
+#adr-f{display:none;margin-top:4px;}
+.btn-fin{
+  width:100%;margin-top:16px;
+  background:linear-gradient(135deg,var(--gold),#d4880a);
+  color:var(--ink);font-weight:800;font-size:1rem;
+  padding:17px;border-radius:12px;border:none;cursor:pointer;
+  font-family:'Montserrat',sans-serif;letter-spacing:.5px;
+  box-shadow:0 8px 28px rgba(240,180,41,.35);
+  transition:all var(--r);
+}
+.btn-fin:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(240,180,41,.5);}
+
+/* ─── ORC ─── */
+#orcamentos{background:var(--ink);}
+.orc-layout{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;}
+.orc-info-item{display:flex;gap:16px;align-items:flex-start;margin-bottom:24px;}
+.orc-icon{
+  width:48px;height:48px;border-radius:12px;
+  background:var(--blue-dim);border:1px solid rgba(37,99,235,.3);
+  display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;
+}
+.orc-icon.gold{background:var(--gold-dim);border-color:rgba(240,180,41,.3);}
+.orc-icon.green{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3);}
+.orc-label strong{display:block;color:var(--white);font-weight:700;margin-bottom:3px;}
+.orc-label span{color:var(--white50);font-size:.88rem;}
+.btn-orc{
+  background:linear-gradient(135deg,var(--gold),#d4880a);
+  color:var(--ink);font-weight:800;font-size:.95rem;
+  padding:15px 32px;border-radius:10px;border:none;cursor:pointer;
+  font-family:'Montserrat',sans-serif;
+  box-shadow:0 6px 24px rgba(240,180,41,.35);
+  transition:all var(--r);margin-top:8px;
+}
+.btn-orc:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(240,180,41,.5);}
+
+/* ─── PARCEIROS ─── */
+#parceiros{
+  background:var(--ink2);padding:64px 0;
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+}
+.parceiros-row{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:32px;}
+.par-logo{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:18px 32px;
+  font-family:'Oswald',sans-serif;font-size:1.3rem;font-weight:700;
+  color:var(--white50);letter-spacing:3px;
+  transition:all var(--r);cursor:default;
+}
+.par-logo:hover{background:var(--surface2);color:var(--gold);border-color:rgba(240,180,41,.3);transform:translateY(-3px);}
+
+/* ─── GALERIA ─── */
+#galeria{background:var(--ink);}
+.gal-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:200px;gap:12px;margin-top:40px;}
+.gal-item{
+  border-radius:14px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  font-size:3rem;position:relative;cursor:pointer;
+  transition:all var(--r);border:1px solid var(--border);
+}
+.gal-item:nth-child(1){grid-column:span 2;grid-row:span 2;font-size:5rem;}
+.gal-item:nth-child(1){background:linear-gradient(135deg,#0d1f6e,#1238a8);}
+.gal-item:nth-child(2){background:linear-gradient(135deg,#1a1500,#3d3000);}
+.gal-item:nth-child(3){background:linear-gradient(135deg,#1a0505,#3d0f0f);}
+.gal-item:nth-child(4){background:linear-gradient(135deg,#001a12,#003d28);}
+.gal-item:nth-child(5){background:linear-gradient(135deg,#12001a,#2d003d);}
+.gal-item:nth-child(6){background:linear-gradient(135deg,#1a0d00,#3d2200);}
+.gal-item:nth-child(7){background:linear-gradient(135deg,#001020,#002040);}
+.gal-overlay{
+  position:absolute;inset:0;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(2px);
+  opacity:0;transition:opacity var(--r);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.88rem;font-weight:700;color:var(--white);letter-spacing:1px;
+  font-family:'Rajdhani',sans-serif;text-transform:uppercase;
+}
+.gal-item:hover{transform:scale(1.02);z-index:2;border-color:var(--border2);}
+.gal-item:hover .gal-overlay{opacity:1;}
+
+/* ─── AVALIAÇÕES ─── */
+#aval{background:var(--ink2);}
+.av-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px;}
+.av-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:24px;
+  transition:all var(--r);position:relative;overflow:hidden;
+}
+.av-card::before{
+  content:'❝';position:absolute;top:12px;right:16px;
+  font-size:4rem;color:var(--white06);font-family:serif;line-height:1;
+}
+.av-card:hover{transform:translateY(-5px);border-color:var(--border2);box-shadow:0 24px 60px rgba(0,0,0,.4);}
+.av-stars{color:var(--gold);font-size:1rem;letter-spacing:2px;margin-bottom:14px;}
+.av-txt{font-size:.86rem;color:var(--white50);line-height:1.7;font-style:italic;margin-bottom:18px;}
+.av-user{display:flex;align-items:center;gap:12px;}
+.av-av{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--blue2));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:.88rem;color:var(--white);flex-shrink:0;
+}
+.av-nm{font-weight:700;font-size:.85rem;color:var(--white);}
+.av-lc{font-size:.73rem;color:var(--white50);margin-top:1px;}
+
+/* ─── CONTATO ─── */
+#contato{background:var(--ink);}
+.contato-layout{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start;}
+.c-info-h2{font-family:'Oswald',sans-serif;font-size:2.6rem;font-weight:700;color:var(--white);line-height:1.05;margin-bottom:16px;}
+.c-info-p{color:var(--white50);line-height:1.8;margin-bottom:36px;font-size:.97rem;}
+.c-items{display:flex;flex-direction:column;gap:16px;}
+.c-item{
+  display:flex;gap:16px;align-items:flex-start;
+  padding:18px;background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;transition:all var(--r);
+}
+.c-item:hover{border-color:var(--border2);background:var(--surface2);}
+.c-ic{
+  width:46px;height:46px;border-radius:12px;
+  background:var(--blue-dim);border:1px solid rgba(37,99,235,.3);
+  display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;
+}
+.c-item-t strong{display:block;color:var(--white);font-weight:700;margin-bottom:3px;}
+.c-item-t span{color:var(--white50);font-size:.88rem;line-height:1.5;}
+.btn-wa{
+  display:inline-flex;align-items:center;gap:10px;
+  background:linear-gradient(135deg,#22c55e,#15803d);
+  color:var(--white);font-weight:800;font-size:.98rem;
+  padding:15px 32px;border-radius:10px;border:none;cursor:pointer;
+  text-decoration:none;margin-top:28px;
+  box-shadow:0 6px 24px rgba(34,197,94,.3);
+  transition:all var(--r);font-family:'Montserrat',sans-serif;
+}
+.btn-wa:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(34,197,94,.5);}
+.mapa-box{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;overflow:hidden;
+}
+.mapa-box iframe{width:100%;height:360px;border:none;display:block;}
+
+/* ─── FOOTER ─── */
+footer{background:#040610;border-top:1px solid var(--border);}
+.ft-main{padding:64px 0 48px;}
+.ft-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:48px;}
+.ft-brand p{color:var(--white50);font-size:.85rem;line-height:1.8;margin:18px 0 22px;}
+.ft-socials{display:flex;gap:10px;}
+.ft-s{
+  width:38px;height:38px;background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;
+  cursor:pointer;transition:all var(--r);text-decoration:none;
+}
+.ft-s:hover{background:var(--blue);border-color:var(--blue);transform:translateY(-2px);}
+.ft-col h4{font-family:'Oswald',sans-serif;font-size:.88rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--white80);margin-bottom:20px;}
+.ft-col ul{list-style:none;display:flex;flex-direction:column;gap:10px;}
+.ft-col ul li a{color:var(--white50);text-decoration:none;font-size:.84rem;transition:color var(--r);display:flex;align-items:center;gap:6px;}
+.ft-col ul li a:hover{color:var(--gold);}
+.pgm-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;}
+.pgm{
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--white50);font-size:.7rem;font-weight:700;
+  padding:5px 11px;border-radius:6px;font-family:'Rajdhani',sans-serif;letter-spacing:.5px;
+}
+.ft-bottom{
+  border-top:1px solid var(--border);padding:22px 0;
+}
+.ft-bottom-inner{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+.ft-bottom p{font-size:.78rem;color:rgba(255,255,255,.25);}
+.ft-secs{display:flex;gap:16px;}
+.ft-sec{
+  display:flex;align-items:center;gap:6px;
+  font-size:.72rem;color:rgba(255,255,255,.25);font-family:'Rajdhani',sans-serif;
+}
+
+/* ─── FABs ─── */
+.fab-wrap{position:fixed;bottom:28px;right:28px;z-index:700;display:flex;flex-direction:column;gap:10px;align-items:flex-end;}
+.fab{
+  width:58px;height:58px;border-radius:50%;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+  box-shadow:0 8px 28px rgba(0,0,0,.4);transition:all var(--r);
+  position:relative;
+}
+.fab:hover{transform:translateY(-3px) scale(1.05);}
+.fab-w{background:#22c55e;}
+.fab-c{background:var(--blue);}
+.fab .bdg{
+  position:absolute;top:-5px;right:-5px;
+  background:var(--red);color:var(--white);font-size:.6rem;font-weight:800;
+  width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  border:2px solid var(--ink);
+}
+
+/* ─── MODAL ─── */
+#modal{
+  position:fixed;inset:0;z-index:3000;
+  background:rgba(0,0,0,.8);backdrop-filter:blur(12px);
+  display:none;align-items:center;justify-content:center;
+}
+#modal.on{display:flex;}
+.modal-box{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:24px;padding:52px 44px;text-align:center;
+  max-width:420px;width:90%;
+  box-shadow:0 40px 100px rgba(0,0,0,.6);
+  animation:popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes popIn{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+.modal-ic{font-size:3.5rem;margin-bottom:16px;display:block;}
+.modal-box h3{font-family:'Oswald',sans-serif;font-size:2rem;font-weight:700;color:var(--white);letter-spacing:2px;margin-bottom:12px;}
+.modal-box p{color:var(--white50);line-height:1.75;font-size:.92rem;}
+.modal-close{
+  margin-top:28px;background:linear-gradient(135deg,var(--blue),#1d4ed8);
+  color:var(--white);border:none;padding:13px 36px;border-radius:10px;
+  cursor:pointer;font-weight:700;font-family:'Montserrat',sans-serif;font-size:.95rem;
+  transition:all var(--r);
+}
+.modal-close:hover{filter:brightness(1.15);}
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .65s ease,transform .65s ease;}
+.reveal.in{opacity:1;transform:translateY(0);}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:1100px){
+  .dif-grid{grid-template-columns:repeat(2,1fr);}
+  .prod-grid{grid-template-columns:repeat(3,1fr);}
+  .promo-grid{grid-template-columns:repeat(2,1fr);}
+  .av-grid{grid-template-columns:repeat(2,1fr);}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .ft-grid{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:880px){
+  nav{display:none;}
+  .ham{display:flex;}
+  .hero-inner{grid-template-columns:1fr;}
+  .hero-visual{display:none;}
+  .sobre-wrap{grid-template-columns:1fr;}
+  .mvv{grid-template-columns:1fr;}
+  .pedido-grid,.orc-layout,.contato-layout{grid-template-columns:1fr;}
+  .hdr-search{display:none;}
+}
+@media(max-width:620px){
+  .prod-grid{grid-template-columns:repeat(2,1fr);}
+  .av-grid{grid-template-columns:1fr;}
+  .dif-grid{grid-template-columns:1fr;}
+  .promo-grid{grid-template-columns:1fr;}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .ft-grid{grid-template-columns:1fr;}
+  .gal-grid{grid-template-columns:repeat(2,1fr);}
+  .gal-item:nth-child(1){grid-column:span 2;grid-row:span 1;}
+  #cart-panel{width:100%;right:-100%;}
+  #cart-panel.on{right:0;}
+}
+@media(max-width:400px){
+  .prod-grid{grid-template-columns:1fr;}
+  .hero-actions{flex-direction:column;}
+  .hero-kpis{flex-direction:column;}
+  .kpi{border-right:none;border-bottom:1px solid var(--border);}
+}
+</style>
+</head>
+<body>
+
+<!-- ─── LOADING ─── -->
+<div id="loading">
+  <div class="load-logo">
+    <div class="load-title">TOCA DO KANKÃO</div>
+    <div class="load-sub">Tudo para construção · Desde 2008</div>
+  </div>
+  <div class="load-bar"><div class="load-fill"></div></div>
+</div>
+
+<!-- ─── MOBILE MENU ─── -->
+<div id="mob">
+  <button class="mob-close" onclick="closeMob()">✕</button>
+  <a href="#hero" onclick="closeMob()">Início</a>
+  <a href="#sobre" onclick="closeMob()">Sobre</a>
+  <a href="#produtos" onclick="closeMob()">Produtos</a>
+  <a href="#promo" onclick="closeMob()">Promoções</a>
+  <a href="#orcamentos" onclick="closeMob()">Orçamentos</a>
+  <a href="#pedidos" onclick="closeMob()">Pedidos</a>
+  <a href="#contato" onclick="closeMob()">Contato</a>
+</div>
+
+<!-- ─── HEADER ─── -->
+<header id="hdr">
+  <div class="hdr-top">
+    <div class="hdr-top-inner">
+      <span>📍 Rua São Sebastião, 20 – Centro, Monsenhor Tabosa – CE</span>
+      <div class="hdr-top-right">
+        <span>📞 <a href="tel:88999344679">(88) 99934-4679</a></span>
+        <span>⏰ Seg–Sáb 7h–18h</span>
+      </div>
+    </div>
+  </div>
+  <div class="hdr-main">
+    <div class="hdr-inner">
+      <a href="#hero" class="logo">
+        <div class="logo-mark">🏗️</div>
+        <div class="logo-words">
+          <span class="logo-t">Toca do</span>
+          <span class="logo-k">KANKÃO</span>
+          <span class="logo-s">Tudo para construção</span>
+        </div>
+      </a>
+      <div class="hdr-search">
+        <input type="text" id="searchInput" placeholder="Buscar cimento, tijolo, ferro...">
+        <button class="hdr-search-btn">⌕</button>
+      </div>
+      <nav>
+        <a href="#hero">Início</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#produtos">Produtos</a>
+        <a href="#promo">Promoções</a>
+        <a href="#orcamentos">Orçamentos</a>
+        <a href="#pedidos">Pedidos</a>
+        <a href="#contato">Contato</a>
+        <a href="#pedidos" class="nav-cta">🛒 Fazer Pedido</a>
+      </nav>
+      <button class="ham" onclick="openMob()"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<!-- ─── HERO ─── -->
+<section id="hero" style="padding:0;">
+  <div style="min-height:100vh;position:relative;overflow:hidden;display:flex;align-items:center;padding-top:130px;background:var(--ink);">
+    <div class="hero-aura"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-diag"></div>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+
+    <div class="hero-inner">
+      <div>
+        <div class="hero-eyebrow">⚡ Referência em Monsenhor Tabosa</div>
+        <h1 class="hero-h1">
+          <span class="line1">CONSTRUINDO</span>
+          <span class="line2">SONHOS</span>
+          <span class="line3">DESDE 2008</span>
+        </h1>
+        <p class="hero-desc">Qualidade, confiança e os melhores materiais para a sua obra. A Toca do Kankão é a sua parceira ideal em cada etapa da construção.</p>
+        <div class="hero-actions">
+          <a href="#pedidos" class="btn-A">🛒 Fazer Pedido</a>
+          <a href="#produtos" class="btn-B">📦 Ver Catálogo</a>
+        </div>
+        <div class="hero-kpis">
+          <div class="kpi"><span class="kpi-num">+15</span><div class="kpi-lab">Anos</div></div>
+          <div class="kpi"><span class="kpi-num">10K+</span><div class="kpi-lab">Clientes</div></div>
+          <div class="kpi"><span class="kpi-num">5K+</span><div class="kpi-lab">Entregas</div></div>
+          <div class="kpi"><span class="kpi-num">1000+</span><div class="kpi-lab">Produtos</div></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hv-card">
+          <div class="hv-badge-top">⚡ Entrega Rápida</div>
+          <div class="hv-grid">
+            <div class="hv-item"><span class="em">🧱</span><span class="lb">Tijolos</span></div>
+            <div class="hv-item"><span class="em">🏗️</span><span class="lb">Estrutura</span></div>
+            <div class="hv-item"><span class="em">⚡</span><span class="lb">Elétrica</span></div>
+            <div class="hv-item"><span class="em">💧</span><span class="lb">Hidráulica</span></div>
+            <div class="hv-item"><span class="em">🪚</span><span class="lb">Madeira</span></div>
+            <div class="hv-item"><span class="em">🎨</span><span class="lb">Pintura</span></div>
+            <div class="hv-item"><span class="em">🔩</span><span class="lb">Ferragens</span></div>
+            <div class="hv-item"><span class="em">🏠</span><span class="lb">Telhado</span></div>
+          </div>
+          <div class="hv-badge-bot">✅ +1000 produtos em estoque</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── STATS ─── -->
+<section id="stats" style="padding:0;">
+  <div class="stats-grid">
+    <div class="s-card reveal"><span class="s-icon">🏆</span><span class="s-num" data-to="15">0</span><div class="s-label">Anos de Mercado</div></div>
+    <div class="s-card reveal"><span class="s-icon">👥</span><span class="s-num" data-to="10000">0</span><div class="s-label">Clientes Atendidos</div></div>
+    <div class="s-card reveal"><span class="s-icon">🚚</span><span class="s-num" data-to="5000">0</span><div class="s-label">Entregas Realizadas</div></div>
+    <div class="s-card reveal"><span class="s-icon">📦</span><span class="s-num" data-to="1000">0</span><div class="s-label">Produtos Disponíveis</div></div>
+  </div>
+</section>
+
+<!-- ─── SOBRE ─── -->
+<section id="sobre">
+  <div class="container">
+    <div class="sobre-wrap">
+      <div class="sobre-visual reveal">
+        <div class="sobre-img">🏗️</div>
+        <div class="sobre-years"><span class="n">+15</span><span class="t">Anos de<br>Tradição</span></div>
+      </div>
+      <div class="reveal">
+        <div class="pill">🏢 Nossa História</div>
+        <h2 class="sec-h2">Uma empresa <em>familiar</em> com<br>alma de <span class="bl">grande construtora</span></h2>
+        <p class="sobre-text-block" style="margin-top:20px;">Fundada em <strong>2008</strong>, a <strong>Toca do Kankão Construções</strong> nasceu do sonho de oferecer os melhores materiais de construção com o atendimento acolhedor de uma empresa familiar. Localizada no coração de Monsenhor Tabosa, no Ceará, nossa loja se tornou a referência absoluta em materiais de construção de toda a região.</p>
+        <p class="sobre-text-block">Aqui, cada cliente é tratado como parte da nossa família. Nossa equipe especializada está sempre pronta para orientar desde o planejamento até o acabamento final, garantindo que você tenha os melhores produtos com o melhor custo-benefício do mercado.</p>
+        <div class="mvv">
+          <div class="mvv-item"><h4>🎯 Missão</h4><p>Fornecer materiais de construção de qualidade com atendimento excepcional, tornando o sonho da construção acessível a todos.</p></div>
+          <div class="mvv-item"><h4>👁️ Visão</h4><p>Ser a maior e mais confiável loja de materiais de construção do sertão cearense até 2030.</p></div>
+          <div class="mvv-item"><h4>💎 Valores</h4><p>Honestidade, qualidade, compromisso com o cliente, tradição familiar e responsabilidade com a comunidade.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── DIFERENCIAIS ─── -->
+<section id="dif">
+  <div class="container">
+    <div style="text-align:center;" class="reveal">
+      <div class="pill gold">⭐ Nossos Diferenciais</div>
+      <h2 class="sec-h2">Por que escolher a <em>Toca do Kankão?</em></h2>
+    </div>
+    <div class="dif-grid" style="margin-top:48px;">
+      <div class="dif-card reveal"><div class="dif-em">🚚</div><div class="dif-t">Entrega Rápida</div><p class="dif-d">Levamos seus materiais diretamente na obra com agilidade e segurança em toda a região.</p></div>
+      <div class="dif-card reveal"><div class="dif-em">🏆</div><div class="dif-t">Produtos de Qualidade</div><p class="dif-d">Trabalhamos com marcas reconhecidas e materiais aprovados pelos melhores construtores.</p></div>
+      <div class="dif-card reveal"><div class="dif-em">👷</div><div class="dif-t">Atendimento Especializado</div><p class="dif-d">Nossa equipe está pronta para te orientar na escolha dos melhores materiais para sua obra.</p></div>
+      <div class="dif-card reveal"><div class="dif-em">💳</div><div class="dif-t">Parcelamento Facilitado</div><p class="dif-d">Condições especiais de pagamento para você construir sem comprometer o orçamento.</p></div>
+      <div class="dif-card reveal"><div class="dif-em">🏪</div><div class="dif-t">Retirada na Loja</div><p class="dif-d">Retire seus produtos diretamente conosco com praticidade e sem taxa adicional.</p></div>
+      <div class="dif-card reveal"><div class="dif-em">📅</div><div class="dif-t">Tradição Desde 2008</div><p class="dif-d">Mais de 15 anos de tradição e confiança no mercado de materiais de construção no Ceará.</p></div>
+      <div class="dif-card reveal"><div class="dif-em">📦</div><div class="dif-t">Grande Variedade</div><p class="dif-d">Mais de 1000 produtos disponíveis para atender todas as etapas da sua construção.</p></div>
+      <div class="dif-card reveal"><div class="dif-em">💰</div><div class="dif-t">Melhor Custo-Benefício</div><p class="dif-d">Preços competitivos e justos porque queremos que todo mundo consiga construir seu sonho.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROMO ─── -->
+<section id="promo" style="background:var(--ink2);">
+  <div class="container">
+    <div class="promo-hero reveal">
+      <div>
+        <h2>🔥 OFERTAS DA SEMANA</h2>
+        <p>Aproveite os melhores preços em materiais de construção. Só por tempo limitado!</p>
+      </div>
+      <div class="promo-badge">ATÉ 30% OFF</div>
+    </div>
+    <div class="promo-grid" id="promo-grid"></div>
+  </div>
+</section>
+
+<!-- ─── PRODUTOS ─── -->
+<section id="produtos">
+  <div class="container">
+    <div class="reveal" style="margin-bottom:40px;">
+      <div class="pill">🏗️ Catálogo Completo</div>
+      <h2 class="sec-h2">Mais de <em>1000 Produtos</em> para sua Obra</h2>
+      <p class="sec-sub">Encontre tudo para construir do início ao fim, com os melhores preços.</p>
+    </div>
+    <div class="cat-strip" id="cat-strip"></div>
+    <div class="prod-grid" id="prod-grid"></div>
+    <div style="text-align:center;margin-top:40px;" class="reveal">
+      <button class="btn-A" onclick="loadMore()">📦 Ver Mais Produtos</button>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PARCEIROS ─── -->
+<section id="parceiros">
+  <div class="container">
+    <div style="text-align:center;" class="reveal">
+      <div class="pill gold">🤝 Parceiros</div>
+      <h2 class="sec-h2">Marcas que <em>Confiamos</em></h2>
+    </div>
+    <div class="parceiros-row reveal">
+      <div class="par-logo">APODI</div>
+      <div class="par-logo">CORAL</div>
+      <div class="par-logo">TIGRE</div>
+      <div class="par-logo">TRAMONTINA</div>
+      <div class="par-logo">VONDER</div>
+      <div class="par-logo">BRASILIT</div>
+      <div class="par-logo">LORENZETTI</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── GALERIA ─── -->
+<section id="galeria" style="background:var(--ink);">
+  <div class="container">
+    <div class="reveal">
+      <div class="pill">📸 Galeria</div>
+      <h2 class="sec-h2">Nossa <em>Loja e Produtos</em></h2>
+    </div>
+    <div class="gal-grid">
+      <div class="gal-item reveal">🏗️<div class="gal-overlay">Materiais de Construção</div></div>
+      <div class="gal-item reveal">🧱<div class="gal-overlay">Tijolos e Blocos</div></div>
+      <div class="gal-item reveal">🔩<div class="gal-overlay">Ferramentas</div></div>
+      <div class="gal-item reveal">🎨<div class="gal-overlay">Tintas e Acabamentos</div></div>
+      <div class="gal-item reveal">💧<div class="gal-overlay">Hidráulica</div></div>
+      <div class="gal-item reveal">⚡<div class="gal-overlay">Instalações Elétricas</div></div>
+      <div class="gal-item reveal">🏠<div class="gal-overlay">Telhas e Coberturas</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── AVALIAÇÕES ─── -->
+<section id="aval" style="background:var(--ink2);">
+  <div class="container">
+    <div style="text-align:center;" class="reveal">
+      <div class="pill gold">⭐ Avaliações</div>
+      <h2 class="sec-h2">O que nossos <em>Clientes Dizem</em></h2>
+    </div>
+    <div class="av-grid">
+      <div class="av-card reveal">
+        <div class="av-stars">★★★★★</div>
+        <p class="av-txt">"Excelente atendimento e ótimos preços! Comprei todos os materiais da minha casa aqui. Qualidade impecável e entregaram no prazo combinado."</p>
+        <div class="av-user"><div class="av-av">JC</div><div><div class="av-nm">José Carlos Silva</div><div class="av-lc">📍 Monsenhor Tabosa, CE</div></div></div>
+      </div>
+      <div class="av-card reveal">
+        <div class="av-stars">★★★★★</div>
+        <p class="av-txt">"Entrega rápida e produtos de qualidade. O pessoal da Toca do Kankão é muito atencioso e me ajudou a escolher o material certo para a minha obra."</p>
+        <div class="av-user"><div class="av-av">MF</div><div><div class="av-nm">Maria Fernanda Costa</div><div class="av-lc">📍 Tauá, CE</div></div></div>
+      </div>
+      <div class="av-card reveal">
+        <div class="av-stars">★★★★★</div>
+        <p class="av-txt">"Loja muito completa! Encontrei tudo que precisava em um só lugar. Preços justos e atendimento diferenciado. Com certeza voltarei mais vezes!"</p>
+        <div class="av-user"><div class="av-av">AS</div><div><div class="av-nm">Antônio Santos</div><div class="av-lc">📍 Independência, CE</div></div></div>
+      </div>
+      <div class="av-card reveal">
+        <div class="av-stars">★★★★★</div>
+        <p class="av-txt">"Referência em material de construção na região! Já sou cliente há anos e nunca decepcionou. Equipe super preparada e sempre com ótimas ofertas."</p>
+        <div class="av-user"><div class="av-av">RL</div><div><div class="av-nm">Raimundo Lima</div><div class="av-lc">📍 Crateús, CE</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── ORÇAMENTO ─── -->
+<section id="orcamentos">
+  <div class="container">
+    <div class="orc-layout">
+      <div class="reveal">
+        <div class="pill">📋 Orçamento</div>
+        <h2 class="sec-h2">Solicite seu<br><em>Orçamento Gratuito</em></h2>
+        <p class="sec-sub" style="margin-bottom:36px;">Descreva sua obra e enviaremos um orçamento personalizado com os melhores preços para seu projeto.</p>
+        <div class="orc-info-item"><div class="orc-icon">📞</div><div class="orc-label"><strong>Atendimento Rápido</strong><span>Retornamos em até 2 horas úteis</span></div></div>
+        <div class="orc-info-item"><div class="orc-icon gold">💰</div><div class="orc-label"><strong>Melhores Preços</strong><span>Orçamento sem compromisso</span></div></div>
+        <div class="orc-info-item"><div class="orc-icon green">✅</div><div class="orc-label"><strong>100% Gratuito</strong><span>Sem taxas ou custos adicionais</span></div></div>
+      </div>
+      <div class="box reveal">
+        <div class="box-title">Solicite seu Orçamento</div>
+        <div class="fg"><label>Nome completo</label><input type="text" placeholder="Seu nome"></div>
+        <div class="fg"><label>Telefone / WhatsApp</label><input type="tel" placeholder="(88) 9 9999-9999"></div>
+        <div class="fg"><label>Descrição da Obra</label><textarea placeholder="Ex: Construção de casa, reforma de banheiro..."></textarea></div>
+        <div class="fg"><label>Lista de Materiais</label><textarea style="min-height:100px;" placeholder="Ex: 100 sacos de cimento, 500 tijolos cerâmicos..."></textarea></div>
+        <button class="btn-orc" onclick="showModal()">📋 Solicitar Orçamento Gratuito</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PEDIDOS ─── -->
+<section id="pedidos" style="background:var(--ink2);">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:48px;" class="reveal">
+      <div class="pill gold">🛒 Pedidos Online</div>
+      <h2 class="sec-h2">Faça seu <em>Pedido Online</em></h2>
+      <p class="sec-sub" style="margin:12px auto 0;">Preencha os dados e nossa equipe confirmará o pedido.</p>
+    </div>
+    <div class="pedido-grid">
+      <div class="box reveal">
+        <div class="box-title">Seu Carrinho</div>
+        <div id="ped-items"><p style="color:var(--white50);font-size:.88rem;">Adicione produtos ao carrinho para vê-los aqui.</p></div>
+        <div style="border-top:1px solid var(--border);margin-top:20px;padding-top:18px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:.78rem;color:var(--white50);text-transform:uppercase;letter-spacing:1px;font-family:'Rajdhani',sans-serif;">Total</span>
+          <span id="ped-total" style="font-family:'Oswald',sans-serif;font-size:2rem;font-weight:700;color:var(--gold);">R$ 0,00</span>
+        </div>
+        <div style="margin-top:20px;padding:16px;background:var(--ink3);border:1px solid var(--border);border-radius:12px;">
+          <p style="font-size:.8rem;color:var(--white50);line-height:1.6;">💡 <strong style="color:var(--white80);">Dica:</strong> Clique em "Carrinho" em qualquer produto para adicioná-lo aqui.</p>
+        </div>
+      </div>
+      <div class="box reveal">
+        <div class="box-title">Dados do Pedido</div>
+        <div class="f2">
+          <div class="fg"><label>Nome completo *</label><input type="text" id="p-nome" placeholder="Seu nome"></div>
+          <div class="fg"><label>Telefone *</label><input type="tel" id="p-tel" placeholder="(88) 9 9999-9999"></div>
+        </div>
+        <div class="fg"><label>CPF (opcional)</label><input type="text" placeholder="000.000.000-00"></div>
+        <div class="subh">💳 Forma de Pagamento</div>
+        <div class="radio-set">
+          <label class="r-opt"><input type="radio" name="pgm" value="avista"><span>💵 À vista</span></label>
+          <label class="r-opt"><input type="radio" name="pgm" value="prazo"><span>📅 A prazo</span></label>
+          <label class="r-opt"><input type="radio" name="pgm" value="pix"><span>⚡ PIX</span></label>
+          <label class="r-opt"><input type="radio" name="pgm" value="credito"><span>💳 Cartão de Crédito</span></label>
+          <label class="r-opt"><input type="radio" name="pgm" value="debito"><span>💳 Cartão de Débito</span></label>
+          <label class="r-opt"><input type="radio" name="pgm" value="dinheiro"><span>💰 Dinheiro</span></label>
+        </div>
+        <div class="subh">📦 Forma de Recebimento</div>
+        <div class="radio-set">
+          <label class="r-opt"><input type="radio" name="rcb" value="entrega" onchange="toggleAdr(this)"><span>🚚 Entrega no endereço</span></label>
+          <label class="r-opt"><input type="radio" name="rcb" value="retirada" onchange="toggleAdr(this)"><span>🏪 Retirar na loja</span></label>
+        </div>
+        <div id="adr-f">
+          <div class="subh">📍 Endereço de Entrega</div>
+          <div class="fg"><label>Endereço completo</label><input type="text" placeholder="Rua, número, complemento"></div>
+          <div class="f2">
+            <div class="fg"><label>Bairro</label><input type="text" placeholder="Seu bairro"></div>
+            <div class="fg"><label>Cidade</label><input type="text" placeholder="Sua cidade"></div>
+          </div>
+          <div class="fg"><label>Referência</label><input type="text" placeholder="Ex: Próximo à escola..."></div>
+        </div>
+        <div class="fg" style="margin-top:16px;"><label>Observações</label><textarea placeholder="Informações adicionais..."></textarea></div>
+        <button class="btn-fin" onclick="finalizarPedido()">✅ Finalizar Pedido</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CONTATO ─── -->
+<section id="contato">
+  <div class="container">
+    <div class="contato-layout">
+      <div class="reveal">
+        <div class="pill">📞 Fale Conosco</div>
+        <h2 class="c-info-h2">Entre em<br><span style="background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Contato</span></h2>
+        <p class="c-info-p">Estamos prontos para te atender e tirar todas as suas dúvidas. Nossa equipe especializada está disponível de segunda a sábado.</p>
+        <div class="c-items">
+          <div class="c-item"><div class="c-ic">📍</div><div class="c-item-t"><strong>Endereço</strong><span>Rua São Sebastião, 20 – Centro<br>Monsenhor Tabosa – CE, 63780-000</span></div></div>
+          <div class="c-item"><div class="c-ic">📞</div><div class="c-item-t"><strong>Telefone / WhatsApp</strong><span>(88) 99934-4679</span></div></div>
+          <div class="c-item"><div class="c-ic">⏰</div><div class="c-item-t"><strong>Horário de Funcionamento</strong><span>Segunda a Sexta: 7h às 18h · Sábado: 7h às 13h</span></div></div>
+          <div class="c-item"><div class="c-ic">📱</div><div class="c-item-t"><strong>Instagram</strong><span>@tocadokankao</span></div></div>
+        </div>
+        <a href="https://wa.me/5588999344679" target="_blank" class="btn-wa">💬 Chamar no WhatsApp</a>
+      </div>
+      <div class="mapa-box reveal">
+        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d63732.8!2d-40.0628!3d-5.0548!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2sMons.+Tabosa!5e0!3m2!1spt!2sbr!4v1700000000000" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Localização Toca do Kankão"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="ft-main">
+    <div class="container">
+      <div class="ft-grid">
+        <div class="ft-brand">
+          <div>
+            <div style="font-family:'Oswald',sans-serif;font-size:.8rem;font-weight:300;color:var(--white50);letter-spacing:3px;text-transform:uppercase;">TOCA DO</div>
+            <div style="font-family:'Oswald',sans-serif;font-size:1.8rem;font-weight:700;color:var(--gold);letter-spacing:2px;line-height:.9;">KANKÃO</div>
+            <div style="font-size:.6rem;color:var(--white20);letter-spacing:2px;text-transform:uppercase;margin-top:4px;font-family:'Rajdhani',sans-serif;">TUDO PARA CONSTRUÇÃO</div>
+          </div>
+          <p>A referência em materiais de construção de Monsenhor Tabosa. Qualidade, tradição e confiança desde 2008.</p>
+          <div class="ft-socials">
+            <a href="#" class="ft-s">📱</a>
+            <a href="#" class="ft-s">📷</a>
+            <a href="https://wa.me/5588999344679" class="ft-s">💬</a>
+          </div>
+        </div>
+        <div class="ft-col">
+          <h4>Navegação</h4>
+          <ul>
+            <li><a href="#hero">→ Início</a></li>
+            <li><a href="#sobre">→ Sobre</a></li>
+            <li><a href="#produtos">→ Produtos</a></li>
+            <li><a href="#promo">→ Promoções</a></li>
+            <li><a href="#orcamentos">→ Orçamentos</a></li>
+            <li><a href="#pedidos">→ Pedidos</a></li>
+            <li><a href="#contato">→ Contato</a></li>
+          </ul>
+        </div>
+        <div class="ft-col">
+          <h4>Categorias</h4>
+          <ul>
+            <li><a href="#produtos">→ Cimento e Argamassa</a></li>
+            <li><a href="#produtos">→ Tijolos e Blocos</a></li>
+            <li><a href="#produtos">→ Ferro e Aço</a></li>
+            <li><a href="#produtos">→ Madeiras</a></li>
+            <li><a href="#produtos">→ Hidráulica</a></li>
+            <li><a href="#produtos">→ Elétrica</a></li>
+            <li><a href="#produtos">→ Pintura</a></li>
+            <li><a href="#produtos">→ Ferramentas</a></li>
+          </ul>
+        </div>
+        <div class="ft-col">
+          <h4>Pagamentos</h4>
+          <div class="pgm-row">
+            <span class="pgm">💵 À Vista</span>
+            <span class="pgm">⚡ PIX</span>
+            <span class="pgm">💳 Crédito</span>
+            <span class="pgm">💳 Débito</span>
+            <span class="pgm">💰 Dinheiro</span>
+            <span class="pgm">📅 A Prazo</span>
+          </div>
+          <h4 style="margin-top:24px;">Contato</h4>
+          <ul>
+            <li><a href="tel:88999344679">📞 (88) 99934-4679</a></li>
+            <li><a href="#">📍 R. São Sebastião, 20</a></li>
+            <li><a href="#">🏙️ Monsenhor Tabosa – CE</a></li>
+            <li><a href="#">⏰ Seg–Sex: 7h às 18h</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ft-bottom">
+    <div class="container">
+      <div class="ft-bottom-inner">
+        <p>© 2024 Toca do Kankão Construções. Todos os direitos reservados.</p>
+        <p>CNPJ: 12.345.678/0001-90 (ilustrativo)</p>
+        <div class="ft-secs">
+          <span class="ft-sec">🔒 Site Seguro</span>
+          <span class="ft-sec">✅ Empresa Verificada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ─── FABs ─── -->
+<div class="fab-wrap">
+  <a href="https://wa.me/5588999344679" target="_blank" class="fab fab-w" title="WhatsApp">💬</a>
+  <button class="fab fab-c" onclick="openCart()" title="Carrinho">
+    🛒
+    <span class="bdg" id="fab-bdg">0</span>
+  </button>
+</div>
+
+<!-- ─── CART PANEL ─── -->
+<div id="cart-veil" onclick="closeCart()"></div>
+<div id="cart-panel">
+  <div class="cart-hdr">
+    <h3>MEU CARRINHO</h3>
+    <button onclick="closeCart()">✕</button>
+  </div>
+  <div class="cart-list" id="cart-list">
+    <div class="cart-empty"><span>🛒</span><p>Seu carrinho está vazio</p></div>
+  </div>
+  <div class="cart-foot">
+    <div class="cart-total-row">
+      <span>Total</span>
+      <span id="cart-total">R$ 0,00</span>
+    </div>
+    <button class="btn-fin" onclick="closeCart();document.getElementById('pedidos').scrollIntoView({behavior:'smooth'});">→ Finalizar Pedido</button>
+  </div>
+</div>
+
+<!-- ─── MODAL ─── -->
+<div id="modal">
+  <div class="modal-box">
+    <span class="modal-ic">✅</span>
+    <h3>ENVIADO!</h3>
+    <p>Seu pedido foi enviado com sucesso. Nossa equipe entrará em contato pelo número informado em breve para confirmar os detalhes.</p>
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('on')">Fechar</button>
+  </div>
+</div>
+
+<script>
+// ─── LOADING ───
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('loading').classList.add('gone');
+  },1600);
+});
+
+// ─── HEADER ───
+window.addEventListener('scroll',()=>{
+  // subtle scroll effect already handled by backdrop-filter
+});
+
+// ─── MOBILE MENU ───
+function openMob(){
+  const m=document.getElementById('mob');
+  m.style.display='flex';
+  setTimeout(()=>m.classList.add('on'),10);
+}
+function closeMob(){
+  const m=document.getElementById('mob');
+  m.classList.remove('on');
+  setTimeout(()=>m.style.display='none',300);
+}
+
+// ─── DATA ───
+const cats=[
+  {id:'todos',label:'Todos'},
+  {id:'cimento',label:'Cimento'},
+  {id:'tijolos',label:'Tijolos'},
+  {id:'ferro',label:'Ferro'},
+  {id:'madeiras',label:'Madeiras'},
+  {id:'hidraulica',label:'Hidráulica'},
+  {id:'eletrica',label:'Elétrica'},
+  {id:'iluminacao',label:'Iluminação'},
+  {id:'ferramentas',label:'Ferramentas'},
+  {id:'pintura',label:'Pintura'},
+  {id:'acabamento',label:'Acabamento'},
+  {id:'telhas',label:'Telhas'},
+  {id:'epi',label:'EPI'},
+];
+const prods=[
+  {id:1,cat:'cimento',em:'🏗️',nome:'Cimento Apodi CP II-F-32',desc:'Saco 50kg. Alta resistência para obras.',preco:'R$ 38,90',old:'R$ 45,00',promo:true},
+  {id:2,cat:'cimento',em:'🪟',nome:'Argamassa AC-II Cinza',desc:'Saco 20kg. Para assentamento de cerâmicas.',preco:'R$ 21,50',old:null,promo:false},
+  {id:3,cat:'cimento',em:'🟡',nome:'Rejunte Cinza 1kg',desc:'Rejuntamento de pisos e paredes.',preco:'R$ 8,90',old:'R$ 12,00',promo:true},
+  {id:4,cat:'cimento',em:'🪣',nome:'Massa Pronta 25kg',desc:'Acabamento interno de paredes.',preco:'R$ 32,00',old:null,promo:false},
+  {id:5,cat:'tijolos',em:'🧱',nome:'Tijolo Cerâmico 9 furos',desc:'Ideal para alvenaria de vedação.',preco:'R$ 0,95',old:null,promo:false},
+  {id:6,cat:'tijolos',em:'🟦',nome:'Bloco Estrutural 14x19x39',desc:'Para construções com estrutura em bloco.',preco:'R$ 3,20',old:'R$ 3,80',promo:true},
+  {id:7,cat:'tijolos',em:'🔲',nome:'Canaleta 14x19x39',desc:'Para estruturação de vigas e pilares.',preco:'R$ 4,50',old:null,promo:false},
+  {id:8,cat:'ferro',em:'🔩',nome:'Vergalhão CA-50 10mm 12m',desc:'Alta resistência para concreto armado.',preco:'R$ 68,00',old:'R$ 78,00',promo:true},
+  {id:9,cat:'ferro',em:'🔧',nome:'Treliça TQ 30 6m',desc:'Para laje pré-moldada.',preco:'R$ 24,50',old:null,promo:false},
+  {id:10,cat:'ferro',em:'⚙️',nome:'Arame Recozido 1kg',desc:'Para amarração de ferragens.',preco:'R$ 14,00',old:null,promo:false},
+  {id:11,cat:'ferro',em:'📌',nome:'Prego 17x27 (1kg)',desc:'Para uso em madeiras e construções.',preco:'R$ 11,90',old:null,promo:false},
+  {id:12,cat:'madeiras',em:'🪵',nome:'Caibro 5x7cm (6m)',desc:'Para estrutura de telhado. Tratado.',preco:'R$ 28,00',old:null,promo:false},
+  {id:13,cat:'madeiras',em:'🪚',nome:'Tábua 3x20cm (3m)',desc:'Para formas e construção geral.',preco:'R$ 22,00',old:'R$ 26,00',promo:true},
+  {id:14,cat:'madeiras',em:'📐',nome:'Compensado 18mm 1,22x2,44m',desc:'Para formas de concreto.',preco:'R$ 89,00',old:null,promo:false},
+  {id:15,cat:'madeiras',em:'🚪',nome:'Porta de Madeira 80x210cm',desc:'Madeira maciça com acabamento premium.',preco:'R$ 280,00',old:'R$ 320,00',promo:true},
+  {id:16,cat:'hidraulica',em:'💧',nome:'Cano PVC 100mm (6m)',desc:'Para esgoto e drenagem.',preco:'R$ 42,00',old:null,promo:false},
+  {id:17,cat:'hidraulica',em:'🚿',nome:'Torneira Lorenzetti',desc:'Para pia. Cromada com vedação durável.',preco:'R$ 48,00',old:'R$ 58,00',promo:true},
+  {id:18,cat:'hidraulica',em:'🔵',nome:'Registro de Gaveta 3/4"',desc:'Controle de água hidráulica.',preco:'R$ 32,00',old:null,promo:false},
+  {id:19,cat:'hidraulica',em:'🪣',nome:'Caixa d\'água 500L Fortlev',desc:'Polietileno alta densidade.',preco:'R$ 195,00',old:'R$ 230,00',promo:true},
+  {id:20,cat:'eletrica',em:'⚡',nome:'Fio Elétrico 2,5mm (50m)',desc:'Rolo 50m. Instalações residenciais.',preco:'R$ 82,00',old:null,promo:false},
+  {id:21,cat:'eletrica',em:'🔌',nome:'Tomada 2P+T Tramontina',desc:'Universal com aterramento.',preco:'R$ 12,90',old:'R$ 16,00',promo:true},
+  {id:22,cat:'eletrica',em:'⚙️',nome:'Disjuntor 20A Bipolar',desc:'Proteção de circuito residencial.',preco:'R$ 28,00',old:null,promo:false},
+  {id:23,cat:'eletrica',em:'💡',nome:'Lâmpada LED 12W Bivolt',desc:'Alta luminosidade, economia de energia.',preco:'R$ 14,90',old:'R$ 18,00',promo:true},
+  {id:24,cat:'iluminacao',em:'🔦',nome:'Refletor LED 50W Externo',desc:'Resistente à água. 6500K.',preco:'R$ 68,00',old:'R$ 85,00',promo:true},
+  {id:25,cat:'iluminacao',em:'💡',nome:'Lustre de Teto 3 Bocais',desc:'Design moderno. Até 15m².',preco:'R$ 89,00',old:null,promo:false},
+  {id:26,cat:'iluminacao',em:'✨',nome:'Fita LED 5m RGB',desc:'Decorativa com controle remoto.',preco:'R$ 42,00',old:'R$ 52,00',promo:true},
+  {id:27,cat:'ferramentas',em:'🔨',nome:'Furadeira/Parafusadeira Vonder',desc:'450W. Inclui maleta.',preco:'R$ 149,00',old:'R$ 180,00',promo:true},
+  {id:28,cat:'ferramentas',em:'🔧',nome:'Martelo Carpinteiro 29mm',desc:'Cabo de madeira. Alta durabilidade.',preco:'R$ 28,00',old:null,promo:false},
+  {id:29,cat:'ferramentas',em:'🪛',nome:'Alicate Universal 8"',desc:'Trabalhos elétricos e mecânicos.',preco:'R$ 32,00',old:null,promo:false},
+  {id:30,cat:'ferramentas',em:'🔑',nome:'Jogo Chaves de Fenda 6 peças',desc:'Conjunto completo profissional.',preco:'R$ 38,00',old:'R$ 48,00',promo:true},
+  {id:31,cat:'pintura',em:'🎨',nome:'Tinta Látex PVA Branca 18L',desc:'Paredes internas. 240m² de rendimento.',preco:'R$ 128,00',old:'R$ 155,00',promo:true},
+  {id:32,cat:'pintura',em:'🖌️',nome:'Rolo de Pintura 23cm',desc:'Para paredes lisas. Cabo incluso.',preco:'R$ 18,00',old:null,promo:false},
+  {id:33,cat:'pintura',em:'🪣',nome:'Selador Acrílico 18L',desc:'Preparação de paredes.',preco:'R$ 95,00',old:null,promo:false},
+  {id:34,cat:'pintura',em:'⬜',nome:'Massa Corrida PVA 25kg',desc:'Nivelamento de paredes.',preco:'R$ 68,00',old:'R$ 82,00',promo:true},
+  {id:35,cat:'acabamento',em:'🏠',nome:'Piso Cerâmico 45x45 (m²)',desc:'Esmaltado. Ambientes internos.',preco:'R$ 28,00',old:null,promo:false},
+  {id:36,cat:'acabamento',em:'✨',nome:'Porcelanato Polido 60x60 (m²)',desc:'Alta resistência e brilho.',preco:'R$ 65,00',old:'R$ 80,00',promo:true},
+  {id:37,cat:'acabamento',em:'🪟',nome:'Janela Alumínio 100x120',desc:'Com vidro temperado.',preco:'R$ 320,00',old:null,promo:false},
+  {id:38,cat:'telhas',em:'🏠',nome:'Telha Cerâmica Colonial',desc:'Para cobertura tradicional.',preco:'R$ 1,20',old:null,promo:false},
+  {id:39,cat:'telhas',em:'🏗️',nome:'Telha Brasilit 2,44m',desc:'Fibrocimento para galpões.',preco:'R$ 42,00',old:'R$ 50,00',promo:true},
+  {id:40,cat:'telhas',em:'🔼',nome:'Cumeeira Cerâmica',desc:'Acabamento do telhado.',preco:'R$ 3,50',old:null,promo:false},
+  {id:41,cat:'epi',em:'🦺',nome:'Capacete de Segurança',desc:'Classe A/B. Regulável.',preco:'R$ 22,00',old:null,promo:false},
+  {id:42,cat:'epi',em:'🥊',nome:'Luvas de Segurança M',desc:'Proteção emborrachada.',preco:'R$ 12,00',old:null,promo:false},
+  {id:43,cat:'epi',em:'👓',nome:'Óculos de Proteção Incolor',desc:'Contra impactos e respingos.',preco:'R$ 8,50',old:'R$ 12,00',promo:true},
+  {id:44,cat:'epi',em:'👢',nome:'Bota de Segurança Tam.42',desc:'Biqueira de aço.',preco:'R$ 68,00',old:null,promo:false},
+];
+
+let cart=[], curCat='todos', page=0;
+const PG=8;
+
+// ─── CATS ───
+function renderCats(){
+  document.getElementById('cat-strip').innerHTML=cats.map(c=>
+    `<button class="cat-btn${c.id==='todos'?' on':''}" onclick="filterCat('${c.id}',this)">${c.label}</button>`
+  ).join('');
+}
+
+function filterCat(id,el){
+  curCat=id;page=0;
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  renderProds();
+}
+
+// ─── CARD ───
+function card(p){
+  const catName=cats.find(c=>c.id===p.cat)?.label||'';
+  return`<div class="p-card">
+    <div class="p-img">
+      ${p.promo?'<div class="p-promo-tag">PROMOÇÃO</div>':''}
+      <span>${p.em}</span>
+    </div>
+    <div class="p-body">
+      <div class="p-cat">${catName}</div>
+      <div class="p-name">${p.nome}</div>
+      <div class="p-desc">${p.desc}</div>
+      <div class="p-price-row">
+        <span class="p-price">${p.preco}</span>
+        ${p.old?`<span class="p-old">${p.old}</span>`:''}
+      </div>
+      <div class="p-btns">
+        <button class="btn-cart" onclick="addCart(${p.id},event)">🛒 Carrinho</button>
+        <button class="btn-buy" onclick="addCart(${p.id},event);openCart()">⚡ Comprar</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderProds(){
+  const list=curCat==='todos'?prods:prods.filter(p=>p.cat===curCat);
+  const shown=list.slice(0,(page+1)*PG);
+  document.getElementById('prod-grid').innerHTML=shown.map(card).join('')||'<p style="grid-column:1/-1;text-align:center;color:var(--white50);padding:48px;">Nenhum produto encontrado.</p>';
+}
+
+function loadMore(){page++;renderProds();}
+
+function renderPromo(){
+  const promos=prods.filter(p=>p.promo).slice(0,4);
+  document.getElementById('promo-grid').innerHTML=promos.map(card).join('');
+}
+
+// ─── CART ───
+function addCart(id,e){
+  const p=prods.find(x=>x.id===id);
+  if(!p)return;
+  const ex=cart.find(x=>x.id===id);
+  if(ex)ex.qty++;
+  else cart.push({...p,qty:1});
+  updateCart();
+  const btn=e.target;
+  const orig=btn.textContent;
+  btn.style.color='#22c55e';btn.textContent='✓ Adicionado';
+  setTimeout(()=>{btn.style.color='';btn.textContent=orig;},1200);
+}
+
+function updateCart(){
+  const count=cart.reduce((s,x)=>s+x.qty,0);
+  document.getElementById('fab-bdg').textContent=count;
+
+  // cart panel
+  const list=document.getElementById('cart-list');
+  if(!cart.length){
+    list.innerHTML='<div class="cart-empty"><span>🛒</span><p>Seu carrinho está vazio</p></div>';
+  } else {
+    list.innerHTML=cart.map(item=>`
+      <div class="c-item">
+        <div class="c-em">${item.em}</div>
+        <div class="c-info">
+          <div class="c-name">${item.nome}</div>
+          <div class="c-price">${item.preco}</div>
+          <div class="c-qty">
+            <button onclick="chgQty(${item.id},-1)">−</button>
+            <span>${item.qty}</span>
+            <button onclick="chgQty(${item.id},1)">+</button>
+          </div>
+        </div>
+        <button class="c-del" onclick="rmItem(${item.id})">🗑️</button>
+      </div>
+    `).join('');
+  }
+
+  const total=calcTotal();
+  const fmt=`R$ ${total.toFixed(2).replace('.',',')}`;
+  document.getElementById('cart-total').textContent=fmt;
+  document.getElementById('ped-total').textContent=fmt;
+
+  // pedido box
+  const pi=document.getElementById('ped-items');
+  if(!cart.length){
+    pi.innerHTML='<p style="color:var(--white50);font-size:.88rem;">Adicione produtos ao carrinho para vê-los aqui.</p>';
+  } else {
+    pi.innerHTML=cart.map(it=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--ink3);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;">
+        <span style="font-size:.85rem;color:var(--white80);font-weight:600;">${it.em} ${it.nome} ×${it.qty}</span>
+        <span style="font-weight:700;color:var(--gold);font-size:.88rem;">${it.preco}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function calcTotal(){
+  return cart.reduce((s,it)=>{
+    const v=parseFloat(it.preco.replace('R$','').replace(',','.').trim())||0;
+    return s+v*it.qty;
+  },0);
+}
+
+function chgQty(id,d){
+  const it=cart.find(x=>x.id===id);
+  if(!it)return;
+  it.qty+=d;
+  if(it.qty<=0)cart=cart.filter(x=>x.id!==id);
+  updateCart();
+}
+
+function rmItem(id){
+  cart=cart.filter(x=>x.id!==id);
+  updateCart();
+}
+
+function openCart(){
+  document.getElementById('cart-veil').classList.add('on');
+  document.getElementById('cart-panel').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+function closeCart(){
+  document.getElementById('cart-veil').classList.remove('on');
+  document.getElementById('cart-panel').classList.remove('on');
+  document.body.style.overflow='';
+}
+
+// ─── FORM ───
+function toggleAdr(el){
+  document.getElementById('adr-f').style.display=el.value==='entrega'?'block':'none';
+}
+
+function finalizarPedido(){
+  const n=document.getElementById('p-nome').value.trim();
+  const t=document.getElementById('p-tel').value.trim();
+  if(!n||!t){alert('Por favor preencha nome e telefone.');return;}
+  showModal();
+  cart=[];updateCart();
+}
+
+function showModal(){
+  document.getElementById('modal').classList.add('on');
+}
+
+// ─── COUNTER ───
+let counted=false;
+function animateCounters(){
+  if(counted)return;counted=true;
+  document.querySelectorAll('.s-num[data-to]').forEach(el=>{
+    const target=parseInt(el.dataset.to);
+    const dur=1800;const start=Date.now();
+    const tick=()=>{
+      const p=Math.min((Date.now()-start)/dur,1);
+      const ease=1-Math.pow(1-p,3);
+      const v=Math.round(ease*target);
+      el.textContent='+'+v.toLocaleString('pt-BR');
+      if(p<1)requestAnimationFrame(tick);
+    };tick();
+  });
+}
+
+// ─── SCROLL REVEAL ───
+const io=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('in');
+      if(e.target.closest('#stats'))animateCounters();
+    }
+  });
+},{threshold:.1});
+
+// ─── SEARCH ───
+document.getElementById('searchInput').addEventListener('input',function(){
+  const q=this.value.toLowerCase().trim();
+  if(!q){renderProds();return;}
+  const res=prods.filter(p=>p.nome.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q));
+  document.getElementById('prod-grid').innerHTML=res.map(card).join('')||
+    '<p style="grid-column:1/-1;text-align:center;color:var(--white50);padding:48px;">Nenhum produto encontrado.</p>';
+  if(q)document.getElementById('produtos').scrollIntoView({behavior:'smooth'});
+});
+
+// ─── INIT ───
+document.addEventListener('DOMContentLoaded',()=>{
+  renderCats();
+  renderProds();
+  renderPromo();
+  updateCart();
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  new IntersectionObserver(e=>{if(e[0].isIntersecting)animateCounters();},{threshold:.3})
+    .observe(document.getElementById('stats'));
+});
+</script>
+</body>
+</html>
+
