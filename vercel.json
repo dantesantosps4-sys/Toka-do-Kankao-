@@ -1,29 +1,120 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "",
-  "installCommand": "npm install --omit=dev",
+  "buildCommand": "npm run build",
+  "installCommand": "npm install",
   "functions": {
-    "api/index.mjs": { "maxDuration": 60, "memory": 1024, "includeFiles": "{server/views/**,public/admin.html}" }
+    "api/index.mjs": {
+      "maxDuration": 60,
+      "memory": 1024,
+      "includeFiles": "{server/views/**,public/admin.html,public/dist/manifest.json}"
+    }
   },
   "rewrites": [
-    { "source": "/", "destination": "/api/index" },
-    { "source": "/api/admin/:path*", "destination": "/api/index" },
-    { "source": "/api/store", "destination": "/api/index" },
-    { "source": "/api/health", "destination": "/api/index" },
-    { "source": "/api/catalogo/:slug", "destination": "/api/index" },
-    { "source": "/media/:kind/:file", "destination": "/api/index" },
-    { "source": "/produto/:path*", "destination": "/api/index" },
-    { "source": "/categoria/:path*", "destination": "/api/index" },
-    { "source": "/c/:path*", "destination": "/api/index" },
-    { "source": "/carrinho", "destination": "/api/index" },
-    { "source": "/busca", "destination": "/api/index" },
-    { "source": "/ofertas", "destination": "/api/index" },
-    { "source": "/admin", "destination": "/api/index" },
-    { "source": "/robots.txt", "destination": "/api/index" },
-    { "source": "/sitemap.xml", "destination": "/api/index" }
+    {
+      "source": "/",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/admin/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/home",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/lista",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/sugestoes",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/carrinho",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/produto/:id",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/catalogo/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/c/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/media/:kind/:file",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/produto/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/categoria/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/carrinho",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/busca",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/ofertas",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index"
+    }
   ],
   "headers": [
-    { "source": "/(css|js|fonts|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }] }
+    {
+      "source": "/dist/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(fonts|img)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(css|js)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, must-revalidate"
+        }
+      ]
+    }
   ]
 }

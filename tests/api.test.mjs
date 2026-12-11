@@ -94,7 +94,7 @@ test('fluxo completo do vendedor: login, catálogo, desativação, importação,
   // catálogo por categoria + produto manual
   const empty = await call('/api/admin/catalogs', { method: 'POST', body: { title: 'Vazio' } }); assert.equal(empty.status, 400);
   const cat = await call('/api/admin/catalogs', { method: 'POST', body: { title: 'Tintas do João', categories: ['tintas'], items: ['p007'] } });
-  assert.equal(cat.status, 200, JSON.stringify(cat.body)); assert.match(cat.body.slug, /^tintas-do-joao-[0-9a-f]{6}$/);
+  assert.equal(cat.status, 200, JSON.stringify(cat.body)); assert.match(cat.body.slug, /^tintas-do-joao$/);
   const slug = cat.body.slug; let pub = { status: (await call(`/api/home?c=${slug}`)).status, body: { items: await detailAll(slug) } }; assert.equal(pub.status, 200);
   assert.equal((await call(`/api/home?c=${slug}`)).headers.get('cache-control'), 'no-store');
   const cats = new Set(pub.body.items.map(i => i.c)); assert.deepEqual([...cats].sort(), ['ferramentas', 'tintas']);
@@ -108,7 +108,15 @@ test('fluxo completo do vendedor: login, catálogo, desativação, importação,
   assert.ok(!(await detailAll()).some(i => i.v.some(v => v.sku === '003')));
   // catálogo desativado => 404
   await call(`/api/admin/catalogs/${cat.body.slug}`, { method: 'PATCH', body: { enabled: false } });
-  assert.equal((await call(`/api/home?c=${slug}`)).status, 404); assert.equal((await call(`/api/lista?c=${slug}&cat=tintas`)).status, 404);
+  assert.equal((await fetch(base + `/api/home?c=${slug}`)).status, 404); assert.equal((await fetch(base + `/api/lista?c=${slug}&cat=tintas`)).status, 404); // cliente: 404
+  assert.equal((await call(`/api/home?c=${slug}`)).status, 200); // vendedor logado vê o rascunho (pré-visualização)
+  // duplicar cria seleção independente; alterar a cópia não muda o original
+  const dupc = (await call(`/api/admin/catalogs/${slug}/duplicate`, { method: 'POST', body: {} })).body; assert.notEqual(dupc.slug, slug); assert.equal(dupc.enabled, false);
+  const before2 = (await call(`/api/admin/catalogs/${slug}`)).body.count;
+  const ed = await call(`/api/admin/catalogs/${dupc.slug}`, { method: 'PATCH', body: { items: [(await call(`/api/admin/catalogs/${slug}`)).body.items[0].id], categories: [], subs: [], title: 'Seleção da cópia', enabled: true } }); assert.equal(ed.status, 200);
+  assert.equal((await call(`/api/admin/catalogs/${slug}`)).body.count, before2);
+  assert.equal((await fetch(base + `/api/home?c=${dupc.slug}`)).status, 200); assert.equal((await fetch(base + `/catalogo/${dupc.slug}`)).status, 200);
+  assert.equal((await fetch(base + '/c/' + dupc.slug, { redirect: 'manual' })).status, 301);
   // preço e whatsapp
   const bp = await call('/api/admin/products/001', { method: 'PATCH', body: { price: 'x' } }); assert.equal(bp.status, 400);
   await call('/api/admin/products/001', { method: 'PATCH', body: { price: '130,00' } });

@@ -56,7 +56,8 @@ export function createApp(db) {
   async function scope(req, res) {
     const store = await getStore(), slug = req.query.c;
     if (!slug) { res.setHeader('Cache-Control', CACHE_PUBLIC); return { store, items: store.items, catalog: null }; }
-    const catalog = await db.get('SELECT * FROM catalogs WHERE slug=$1 AND enabled=true', [String(slug)]);
+    let catalog = await db.get('SELECT * FROM catalogs WHERE slug=$1', [String(slug)]);
+    if (catalog && !catalog.enabled && !(await getSession(db, cookie(req, 'kk_sid')))) catalog = null; // rascunho: só o vendedor logado vê
     if (!catalog) { res.status(404).json({ error: 'Catálogo não encontrado ou desativado.' }); return null; }
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
     return { store, items: Q.scopeOf(store, catalog), catalog };
@@ -390,35 +391,56 @@ export function createApp(db) {
     const n = await db.run('UPDATE products SET brand=$1,brand_manual=true WHERE brand=$2', [to, from]); await invalidate(); res.json({ updated: n });
   }));
 
-  // catálogos personalizados
+  // ---------- catálogos personalizados: a mesma loja, só com a seleção do vendedor ----------
   const rulesOf = (b) => {
     const arr = (v, n = 500) => Array.isArray(v) ? [...new Set(v.map(x => String(x).slice(0, 120)))].slice(0, n) : [];
-    return { categories: arr(b?.categories, 50), subs: arr(b?.subs, 200), items: arr(b?.items, 2000) };
+    return { categories: arr(b?.categories, 50), subs: arr(b?.subs, 200), items: arr(b?.items, 3000) };
   };
-  const catalogOut = (c, s) => ({ slug: c.slug, title: c.title, note: c.note, enabled: !!c.enabled, views: c.views, createdAt: c.created_at, updatedAt: c.updated_at, rules: c.rules, cover: c.cover || null, count: resolveCatalog(s, c.rules).length });
+  const catalogOut = (c, s) => ({ slug: c.slug, title: c.title, note: c.note, enabled: !!c.enabled, views: c.views, createdAt: c.created_at, updatedAt: c.updated_at, rules: c.rules, selected: (c.rules.items || []).length, cover: c.cover || null, count: resolveCatalog(s, c.rules).length, path: `/catalogo/${c.slug}` });
+  async function uniqueSlug(s, title) {
+    const base = s.slugify(title).slice(0, 40) || 'catalogo';
+    for (let n = 1; n < 100; n++) { const slug = n === 1 ? base : `${base}-${n}`; if (!(await db.get('SELECT 1 x FROM catalogs WHERE slug=$1', [slug]))) return slug; }
+    return `${base}-${crypto.randomBytes(3).toString('hex')}`;
+  }
   admin.get('/catalogs', wrap(async (req, res) => { const s = await getStore(); res.json((await db.all('SELECT * FROM catalogs ORDER BY created_at DESC')).map(c => catalogOut(c, s))); }));
+  // detalhe para edição: a seleção atual com nome e foto de cada produto
+  admin.get('/catalogs/:slug', wrap(async (req, res) => {
+    const c = await db.get('SELECT * FROM catalogs WHERE slug=$1', [req.params.slug]); if (!c) return bad(res, 'Catálogo não encontrado.', 404);
+    const s = await getStore(), items = resolveCatalog(s, c.rules).map(i => ({ id: i.id, n: i.n, c: i.c, s: i.s, b: i.b, nv: i.v.length, img: i.img }));
+    res.json({ ...catalogOut(c, s), items });
+  }));
   admin.post('/catalogs', wrap(async (req, res) => {
     const title = str(req.body?.title, 100); if (!title) return bad(res, 'Dê um nome ao catálogo.');
     const rules = rulesOf(req.body), s = await getStore();
-    if (!resolveCatalog(s, rules).length) return bad(res, 'A seleção não possui nenhum produto ativo.');
-    const slug = (s.slugify(title).slice(0, 30) || 'catalogo') + '-' + crypto.randomBytes(3).toString('hex');
-    await db.run('INSERT INTO catalogs(slug,title,note,rules,created_by) VALUES ($1,$2,$3,$4::jsonb,$5)', [slug, title, str(req.body?.note, 400) || null, JSON.stringify(rules), req.user.username]);
+    if (!resolveCatalog(s, rules).length) return bad(res, 'Selecione ao menos um produto ativo.');
+    const slug = await uniqueSlug(s, title);
+    await db.run('INSERT INTO catalogs(slug,title,note,rules,enabled,created_by) VALUES ($1,$2,$3,$4::jsonb,$5,$6)', [slug, title, str(req.body?.note, 400) || null, JSON.stringify(rules), req.body?.enabled !== false, req.user.username]);
+    res.json(catalogOut(await db.get('SELECT * FROM catalogs WHERE slug=$1', [slug]), s));
+  }));
+  // duplicar = seleção independente (o original não muda)
+  admin.post('/catalogs/:slug/duplicate', wrap(async (req, res) => {
+    const c = await db.get('SELECT * FROM catalogs WHERE slug=$1', [req.params.slug]); if (!c) return bad(res, 'Catálogo não encontrado.', 404);
+    const s = await getStore(), title = (str(req.body?.title, 90) || `${c.title} (cópia)`), slug = await uniqueSlug(s, title);
+    await db.run('INSERT INTO catalogs(slug,title,note,rules,enabled,created_by,cover) VALUES ($1,$2,$3,$4::jsonb,false,$5,$6)', [slug, title, c.note, JSON.stringify(c.rules), req.user.username, c.cover]);
     res.json(catalogOut(await db.get('SELECT * FROM catalogs WHERE slug=$1', [slug]), s));
   }));
   admin.post('/catalogs/preview', wrap(async (req, res) => res.json({ count: resolveCatalog(await getStore(), rulesOf(req.body)).length })));
   admin.patch('/catalogs/:slug', wrap(async (req, res) => {
     const c = await db.get('SELECT * FROM catalogs WHERE slug=$1', [req.params.slug]); if (!c) return bad(res, 'Catálogo não encontrado.', 404);
     const b = req.body || {}, rules = b.categories || b.subs || b.items ? rulesOf(b) : c.rules;
+    if ((b.categories || b.subs || b.items) && !resolveCatalog(await getStore(), rules).length) return bad(res, 'Selecione ao menos um produto ativo.');
     let cover = c.cover; if (b.cover !== undefined) { cover = b.cover || null; if (cover && !(await isFile(cover))) return bad(res, 'Imagem não encontrada na biblioteca.'); }
     await db.run('UPDATE catalogs SET title=$1,note=$2,rules=$3::jsonb,enabled=$4,updated_at=now(),cover=$6 WHERE slug=$5', [str(b.title, 100) || c.title, b.note === undefined ? c.note : (str(b.note, 400) || null), JSON.stringify(rules), b.enabled === undefined ? c.enabled : !!b.enabled, c.slug, cover]);
     res.json(catalogOut(await db.get('SELECT * FROM catalogs WHERE slug=$1', [c.slug]), await getStore()));
   }));
   admin.delete('/catalogs/:slug', wrap(async (req, res) => { await db.run('DELETE FROM catalogs WHERE slug=$1', [req.params.slug]); res.json({ ok: true }); }));
-  // itens para o seletor do vendedor (já filtrados: só ativos)
+  // produtos disponíveis para o seletor (somente ativos), paginados; categoria/subcategoria/busca
   admin.get('/catalog-items', wrap(async (req, res) => {
-    const s = await getStore(), q = normalize(req.query.q || ''), cat = req.query.category;
-    let list = s.items; if (cat) list = list.filter(i => i.c === cat); if (q) list = list.filter(i => normalize(i.n + ' ' + i.b + ' ' + i.v.map(v => v.sku).join(' ')).includes(q));
-    res.json({ total: list.length, items: list.slice(0, 80).map(i => ({ id: i.id, n: i.n, c: i.c, s: i.s, b: i.b, nv: i.v.length, img: i.img })), categories: s.categories.map(c => ({ slug: c.slug, name: c.name, count: c.count, subs: c.subs })) });
+    const s = await getStore(), q = normalize(req.query.q || ''), cat = req.query.category, sub = req.query.sub;
+    let list = s.items; if (cat) list = list.filter(i => i.c === cat); if (sub) list = list.filter(i => i.s === sub);
+    if (q) list = list.filter(i => normalize(i.n + ' ' + (i.b || '') + ' ' + i.v.map(v => v.sku).join(' ')).includes(q));
+    const page = Math.max(1, +req.query.page || 1), size = Math.min(200, +req.query.size || 60);
+    res.json({ total: list.length, page, size, ids: req.query.ids === '1' ? list.map(i => i.id) : undefined, items: list.slice((page - 1) * size, page * size).map(i => ({ id: i.id, n: i.n, c: i.c, s: i.s, b: i.b, nv: i.v.length, img: i.img, sku: i.v[0].sku })), categories: s.categories.map(c => ({ slug: c.slug, name: c.name, count: c.count, subs: c.subs })) });
   }));
 
   // configurações
@@ -448,9 +470,15 @@ export function createApp(db) {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const baseUrl = (req) => (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   const tplText = fs.readFileSync(path.join(ROOT, 'server', 'views', 'index.html'), 'utf8');
-  const tpl = () => tplText;
+  // pacotes otimizados (npm run build) quando existirem; senão (dev/testes) os arquivos-fonte
+  let manifest = null; try { manifest = JSON.parse(fs.readFileSync(path.join(PUB, 'dist', 'manifest.json'), 'utf8')); } catch { /* sem build */ }
+  const assets = (entry) => entry === 'admin'
+    ? (manifest ? `<link rel="stylesheet" href="${manifest['app.css']}"><link rel="stylesheet" href="${manifest['admin.css']}"><script type="module" src="${manifest['admin.js']}"></script>` : '<link rel="stylesheet" href="/css/app.css"><link rel="stylesheet" href="/css/admin.css"><script type="module" src="/js/admin.js"></script>')
+    : (manifest ? `<link rel="stylesheet" href="${manifest['app.css']}"><script type="module" src="${manifest['app.js']}"></script>` : '<link rel="stylesheet" href="/css/app.css"><script type="module" src="/js/app.js"></script>');
+  const tpl = () => tplText.replace('<!--ASSETS-->', assets('app'));
+  const adminHtml = fs.readFileSync(path.join(PUB, 'admin.html'), 'utf8').replace('<!--ASSETS-->', assets('admin'));
   const money = (v) => v != null ? v.toFixed(2) : null;
-  async function page(req, res, { title, desc, image, noindex, ld, canonical, boot }) {
+  async function page(req, res, { title, desc, image, noindex, ld, canonical, boot, shell }) {
     const u = baseUrl(req), site = (await getStore()).pub.store;
     const meta = `<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
@@ -458,7 +486,8 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(u + (image || (await getStore()).pub.og || '/img/og.jpg'))}">
 <link rel="icon" href="${esc((await getStore()).pub.favicon || '/img/favicon.png')}"><meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">${ld ? `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}`;
-    res.setHeader('Cache-Control', noindex ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=600'); res.type('html').send(tpl().replace('<!--META-->', meta + (boot ? `\n<script type="application/json" id="boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script>` : '')));
+    const S0 = await getStore(), bootObj = { ...(shell === false ? {} : { shell: { settings: S0.pub, categories: S0.categories } }), ...(boot || {}) }, bootTag = Object.keys(bootObj).length ? `\n<script type="application/json" id="boot">${JSON.stringify(bootObj).replace(/</g, '\\u003c')}</script>` : '';
+    res.setHeader('Cache-Control', noindex ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=600'); res.type('html').send(tpl().replace('<!--META-->', meta + bootTag));
   }
   const notFound = (res) => res.status(404).type('html').send(tpl().replace('<!--META-->', '<title>Página não encontrada</title><meta name="robots" content="noindex">'));
   app.get('/', wrap(async (req, res) => { const S = await getStore(), p = S.pub; await page(req, res, { title: `${p.store} | Materiais de construção em Monsenhor Tabosa – CE`, desc: `${p.tagline}. ${S.items.length} produtos, pedido direto pelo WhatsApp. ${p.address}.`, canonical: '/', boot: { u: '/api/home', d: await homePayload({ store: S, items: S.items, catalog: null }) }, ld: { '@context': 'https://schema.org', '@type': 'HardwareStore', name: p.store, address: p.address, telephone: '+' + p.whatsapp, url: baseUrl(req), image: baseUrl(req) + '/img/logo.png' } }); }));
@@ -470,15 +499,17 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
     const ld = { '@context': 'https://schema.org', '@type': 'Product', name: it.n, sku: it.v[0].sku, category: cat?.name, ...(it.b ? { brand: { '@type': 'Brand', name: it.b } } : {}), ...(it.img ? { image: baseUrl(req) + it.img } : {}), ...(prices.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'BRL', lowPrice: money(Math.min(...prices)), highPrice: money(Math.max(...prices)), offerCount: prices.length, availability: 'https://schema.org/InStock' } } : {}) };
     await page(req, res, { title: `${it.n} | ${S.pub.store}`, desc: `${it.n}${it.b ? ' – ' + it.b : ''}. ${it.v.length > 1 ? it.v.length + ' opções disponíveis. ' : ''}Peça pelo WhatsApp na ${S.pub.store}.`, image: it.img, canonical: `/produto/${it.id}/${S.slugify(it.n)}`, ld, boot: { u: `/api/produto/${it.id}`, d: Q.product(S, S.items, it.id) } });
   }));
-  app.get(['/c/:slug', '/c/:slug/*'], wrap(async (req, res) => { const c = await db.get('SELECT title FROM catalogs WHERE slug=$1 AND enabled=true', [req.params.slug]); const S = await getStore(); await page(req, res, { title: `${c ? c.title : 'Catálogo'} | ${S.pub.store}`, desc: 'Catálogo selecionado pelo nosso vendedor.', noindex: true }); }));
+  app.get('/c/:slug', (req, res) => res.redirect(301, `/catalogo/${encodeURIComponent(req.params.slug)}`));
+  app.get(['/catalogo/:slug', '/catalogo/:slug/*'], wrap(async (req, res) => { const c = await db.get('SELECT title FROM catalogs WHERE slug=$1 AND enabled=true', [req.params.slug]); const S = await getStore(); await page(req, res, { title: `${c ? c.title : 'Catálogo'} | ${S.pub.store}`, desc: 'Catálogo selecionado pelo nosso vendedor.', noindex: true, shell: false }); }));
   app.get(['/carrinho', '/busca', '/ofertas'], wrap(async (req, res) => { const S = await getStore(); await page(req, res, { title: `${S.pub.store}`, desc: S.pub.tagline, noindex: req.path === '/carrinho', canonical: req.path }); }));
-  app.get('/admin', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.sendFile(path.join(PUB, 'admin.html')); });
-  app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /c/\nDisallow: /carrinho\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
+  app.get('/admin', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(adminHtml); });
+  app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /catalogo/\nDisallow: /c/\nDisallow: /carrinho\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
   app.get('/sitemap.xml', wrap(async (req, res) => {
     const u = baseUrl(req), s = await getStore(), urls = ['/', ...s.categories.map(c => `/categoria/${c.slug}`), ...s.items.map(i => `/produto/${i.id}/${s.slugify(i.n)}`)];
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(x => `<url><loc>${esc(u + x)}</loc></url>`).join('')}</urlset>`);
   }));
-  app.use(express.static(PUB, { maxAge: isProd ? '7d' : 0, index: false, extensions: [] }));
+  app.use('/dist', express.static(path.join(PUB, 'dist'), { maxAge: '1y', immutable: true, index: false }));
+  app.use(express.static(PUB, { maxAge: isProd ? '5m' : 0, index: false, extensions: [] }));
   app.use((req, res) => notFound(res));
   app.use((err, req, res, next) => { console.error(err); if (res.headersSent) return; res.status(500).type('html').send('<meta charset="utf-8"><title>Erro</title><p>Erro temporário. Tente novamente em instantes.</p>'); });
   return { app, invalidate };

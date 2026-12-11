@@ -13,3 +13,4 @@ data/pgdata/
 .vercel
 .env*
 !.env.example
+public/dist/
