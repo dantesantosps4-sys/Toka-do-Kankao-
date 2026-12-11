@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "esbuild": "^0.28.2",
     "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "multer": "^2.0.2",
@@ -23,7 +24,6 @@
     "sharp": "^0.34.0"
   },
   "devDependencies": {
-    "@fontsource-variable/montserrat": "^5.2.0",
-    "esbuild": "^0.28.2"
+    "@fontsource-variable/montserrat": "^5.2.0"
   }
 }
