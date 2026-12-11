@@ -8,7 +8,7 @@ import sharp from 'sharp';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kk-'));
 process.env.DATA_DIR = dir;
 delete process.env.DATABASE_URL;
-const { openDb } = await import('../server/lib/db.mjs');
+const { openDb, bumpVersion } = await import('../server/lib/db.mjs');
 const { createApp, ensureAdmin } = await import('../server/app.mjs');
 const { mapRecords, applyImport, parseCsv } = await import('../server/lib/importer.mjs');
 
@@ -198,4 +198,56 @@ test('páginas: SEO, noindex em catálogos, 404 em produto inexistente', async (
   assert.match((await call('/robots.txt')).body, /Disallow: \/admin/);
   const sm = await call('/sitemap.xml'); assert.match(sm.body, /<urlset/);
   assert.match(home.headers.get('content-security-policy'), /default-src 'self'/);
+});
+
+// ---------- classificação e unidade CX;n,nn pela API real ----------
+test('importação: "CX;2,30" vira caixa com 2,30 m²; classificação correta; pendentes ficam fora da vitrine', async () => {
+  const CSV2 = `Código;Código de barras;Descrição;Unidade;Situação;Tipo;Preço de venda;V. Custo c/ desconto;NCM
+801;8001;PISO MODELO X 60 X 60 BEGE;CX;2,30;Ativo;VENDA;89,90;40;69072100
+802;8002;ABRACADEIRA NYLON PRETA 7,0MM X 370MM;UN;Ativo;VENDA;0,50;0,2;39269090
+803;8003;VITRO BASCULANTE ALUMINIO BRANCO (A100 X L 80);UN;Ativo;VENDA;120;60;76101000
+804;8004;KIT DISPLAY GERAL MOD 1;UN;Ativo;VENDA;10;5;
+805;8005;TECPLUS TOP CX 4,0KG;CX;Ativo;VENDA;50;20;32141010
+806;8006;PISO ARIELLE 43 X 43 ARUANA BEGE (CX 2.06);M2º;Ativo;VENDA;41,92;20;69072100
+`;
+  // unidade "CX;2,30" contém ";" — a planilha real usaria célula própria; aqui entra pelo mapeamento de registros
+  const rows = parseCsv(CSV2.replace('801;8001;PISO MODELO X 60 X 60 BEGE;CX;2,30;', '801;8001;PISO MODELO X 60 X 60 BEGE;"CX;2,30";'));
+  const m = mapRecords(rows);
+  const r801 = m.records.find(r => r.sku === '801');
+  assert.equal(r801.unit, 'CX'); assert.equal(r801.unit_src, 'CX;2,30'); assert.equal(r801.box_m2, 2.3);
+  await applyImport(db, m.records, { filename: 'f2.csv', user: 't' }); await bumpVersion(db);
+  const piso = await detail('p801');
+  assert.equal(piso.v[0].u, 'CX'); assert.equal(piso.v[0].bx, 2.3); assert.equal(piso.v[0].p, 89.9, 'preço da caixa preservado, sem conversão');
+  assert.equal(piso.c, 'pisos-revestimentos');
+  const row = await db.get('SELECT unit,unit_src,price,box_m2 FROM products WHERE sku=$1', ['801']);
+  assert.equal(row.unit_src, 'CX;2,30'); assert.equal(row.price, 89.9);
+  const m2 = await db.get('SELECT unit,unit_src,box_m2 FROM products WHERE sku=$1', ['806']);
+  assert.equal(m2.unit, 'M2'); assert.equal(m2.unit_src, 'M2º'); assert.equal(m2.box_m2, null); // rendimento vive em attrs (descrição); original preservado
+  // abraçadeira fora de pisos; vitro em janelas
+  assert.equal((await db.get('SELECT category c FROM products WHERE sku=$1', ['802'])).c, 'ferragens');
+  assert.equal((await db.get('SELECT category c FROM products WHERE sku=$1', ['803'])).c, 'portas-janelas');
+  // embalagem com "CX" na unidade não vira piso
+  const tec = await db.get('SELECT category c,box_m2 b FROM products WHERE sku=$1', ['805']); assert.notEqual(tec.c, 'pisos-revestimentos'); assert.equal(tec.b, null);
+  // pendente: produto existe, mas não aparece na vitrine
+  assert.equal((await db.get('SELECT category c FROM products WHERE sku=$1', ['804'])).c, 'revisao-pendente');
+  const home = (await call('/api/home')).body; assert.ok(!home.categories.some(c => c.slug === 'revisao-pendente'));
+  assert.equal((await call('/api/produto/p804')).status, 404);
+  // abraçadeira nunca aparece listada em pisos-revestimentos
+  const lista = (await call('/api/lista?cat=pisos-revestimentos&size=60')).body;
+  assert.ok(!lista.items.some(i => /abra[cç]adeira/i.test(i.n)));
+});
+test('reclassificar: prévia não grava; aplicar corrige sem apagar e respeita ajuste manual', async () => {
+  await call('/api/admin/login', { method: 'POST', body: { username: 'admin', password: process.env.ADMIN_PASSWORD || 'SenhaTeste12345' } }).catch(() => {});
+  const total = (await db.get('SELECT count(*)::int n FROM products')).n;
+  // simula dado antigo: abraçadeira em pisos, outra com ajuste manual
+  await db.run("UPDATE products SET category='pisos-revestimentos',sub='Pisos' WHERE sku='802'");
+  await db.run("INSERT INTO products(sku,name_src,name,category,sub,unit,price,active,cat_manual,attrs) VALUES ('899','ABRACADEIRA MANUAL','Abraçadeira manual','tintas','Tintas','UN',1,true,true,'{}'::jsonb)");
+  const { reclassifyAll } = await import('../server/lib/importer.mjs');
+  const pre = await reclassifyAll(db, { dryRun: true });
+  assert.ok(pre.changed >= 1); assert.equal((await db.get("SELECT category c FROM products WHERE sku='802'")).c, 'pisos-revestimentos', 'prévia não grava');
+  const done = await reclassifyAll(db, { dryRun: false });
+  assert.ok(done.changed >= 1);
+  assert.equal((await db.get("SELECT category c FROM products WHERE sku='802'")).c, 'ferragens');
+  assert.equal((await db.get("SELECT category c FROM products WHERE sku='899'")).c, 'tintas', 'ajuste manual preservado');
+  assert.equal((await db.get('SELECT count(*)::int n FROM products')).n, total + 1, 'nenhum produto apagado');
 });

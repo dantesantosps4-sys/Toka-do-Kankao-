@@ -19,12 +19,70 @@ export const CATEGORIES = [
   { slug: 'casa-utilidades', name: 'Casa e Utilidades', icon: 'home', color: '#7E57C2' },
   { slug: 'maquinas-motores', name: 'Máquinas, Motores e Peças', icon: 'gear', color: '#37474F' },
   { slug: 'outros', name: 'Outros Produtos', icon: 'box', color: '#78909C' },
+  // Itens que não puderam ser classificados com segurança: ficam FORA da vitrine pública até revisão no painel.
+  { slug: 'revisao-pendente', name: 'Revisão pendente', icon: 'box', color: '#B26A00', hidden: true },
 ];
 
 // [categoria, subcategoria, regex sobre a descrição normalizada (maiúsculas, sem acento)]
 // A primeira regra que casar vence — a ordem importa.
 const R = (cat, sub, re) => [cat, sub, new RegExp(re)];
 export const RULES = [
+  // ── Correções de classificação (precedem tudo): itens que o prefixo do nome confundia ──
+  // Sem identificação segura → revisão pendente (nunca inventar categoria)
+  R('revisao-pendente','A classificar','^(PEDRA P/ FILTRO|PEDRA BRUTA|PASTILHA AGROAZUL|KIT AMOSTRA|KIT DISPLAY|EXP\\.ARAMADO|TESTE |SUP MOLA|TECLA P/|PLASTILON|CARABINA|CHUMDINHO|BOLSA P/ TRANSPORTE|BONE |CAMISA|CAMISETA|ECOBAG|KIT MANUTENCAO|KIT MOTOR|CUBO SINCRONIZADOR|KIT ROLETE|CARRETEL|BALCAO|KIT 4 MARCADORES|HASTE TELESCOPICA|SADIA|CARREGADOR)'),
+  R('portas-janelas','Janelas','^(VITRO |VIDRO )'),
+  R('basico-construcao','Drywall e Forros','^(CANTONEIRA METALICA .*DRYWALL|PENDURAL|TABICA|CANTONEIRA .*DRY)'),
+  R('basico-construcao','Ferros e Metais','^CANTONEIRA (ALUMINIO|METALICA|DE (ACO|FERRO|ALUMINIO)|ABAS)'),
+  R('basico-construcao','Cimentos e Argamassas','^(ARGAMASSA|REJUNTE|SUPERCAL|PLASTIMIX)'),
+  R('basico-construcao','Impermeabilizantes e Químicos','^(DENVERFRIO|NEUTROL|PRIME ECO|BARRILHA|ARLA 32|ATIVADOR (PARA|P/) COLA)'),
+  R('ferramentas','Ferramentas de Construção','^(ESPACADOR|CUNHA P/|NIVELADOR|PEDRA (DE AFIACAO|P/ AFIAR)|REGUA|DESENTUPIDOR|KIT P/ CARRINHO|BOLSA P/ FERRAMENTAS|ESTOGO)'),
+  R('ferramentas','Brocas e Discos','^JOGO DE FRESAS'),
+  R('ferramentas','Elétricas e Soldagem','^(MOTOESMERIL|LANCA CHAMAS)'),
+  R('material-eletrico','Quadros e Caixas','^(CAIXA PASSAGEM|KIT PORTEIRO)'),
+  R('material-eletrico','Eletrodutos e Conduletes','^COND\\.? ?ALU'),
+  R('material-eletrico','Outros elétricos','^(VENTILADOR|CARREGADOR PORTATIL)'),
+  R('iluminacao','Luminárias e Refletores','^PONTO DE LUZ'),
+  R('madeiras','Caibros, Ripas e Vigas','^(ABIURANA|GUAJARA|SERINGARANA|BRABO T:|PONTALETE|APROVEITAMENTO DE MADEIRA|1009BC)'),
+  R('tintas','Tintas','^BATIDA DE PEDRA'),
+  R('banheiro','Louças e Assentos','^LAVABO'),
+  R('casa-utilidades','Limpeza','^(ALCOOL|DESINFETANTE|DET |DETERG|LIMPADOR|MATA CUPIM|PAPEL HIG|CERA |ESTOPA|HASTES FLEX)'),
+  R('casa-utilidades','Organização e Utilidades','^(ALMOTOLIA|BANQUETA|KIT SUPORTE P/ VARAO)'),
+  // Peças hidráulicas/elétricas que o prefixo confundia com EPI, ferragem etc.
+  R('material-eletrico','Eletrodutos e Conduletes','^LUVA (ROSCAVEL|DE PRESSAO|SOLDAVEL) P/ (ELETRODUTO|CONDULETE)|^LUVA P/ CANALETA'),
+  R('material-hidraulico','Conexões','^LUVA (DE REDUCAO|ROSCAVEL|SOLDAVEL|DE CORRER|LR|ESGOTO|FERRO|DE UNIAO)'),
+  R('material-eletrico','Interruptores e Tomadas','^(PINO (TEE|MACHO|FEMEA|TELEFONICO|POLARIZADO)|BOLACHA P/ TOMADA)'),
+  R('material-hidraulico','Registros e Válvulas','^(PINO VEDANTE|GATILHO P/ DUCHA)'),
+  R('portas-janelas','Dobradiças e Ferragens de Porta','^PINO P/ PORTA'),
+  R('ferragens','Parafusos e Pregos','^(BUCHA (C/|S/|P/ GESSO|ZAMAC|NYLON)|FIXA FIO)'),
+  R('material-hidraulico','Mangueiras','^(CONECTOR (P/ (MANGUEIRA|MAGUEIRA|TORNEIRA|ENGATE)|RAPIDO)|PROLONGADOR HIDRAULICO|JOGO ESGUICHO)'),
+  R('tintas','Rolos, Pincéis e Acessórios','^PROLONGADOR P/ ROLO'),
+  R('material-eletrico','Outros elétricos','^(CAPACITOR|COLAR DE TOMADA)'),
+  R('casa-utilidades','Organização e Utilidades','^(PLACA (DE )?SINALIZACAO|ESPELHO (HAVANA|AZALEIA|BROMELIA|FLAMBOIA|GIRASSOL|IPE|JASMIM|MARGARIDA|ORQUIDEA|TULIPA|COPENHAGUE|COLORADO|ALUMINIO|HORTENCIA|MINI ROMANTIQUE|REDONDO DECORATIVO)|CAIXA PLASTICA CAPACIDADE|NICHO PLASTICO)'),
+  R('basico-construcao','Drywall e Forros','^(PLACA DE GESSO|CANTO (INTERNO|EXTERNO) EM PVC)'),
+  R('basico-construcao','Ferros e Metais','^(COLUNA PRONTA|SAIDA LATERAL P/ PERFILADO)'),
+  R('material-eletrico','Eletrodutos e Conduletes','^ELETROCALHA'),
+  R('maquinas-motores','Motores e Peças','^ESCOVA (DE )?CARVAO'),
+  R('ferramentas','Ferramentas de Construção','^(ESCOVA DE ACO|ESCOVA CURTA NYLON|FORMAO|FACAO|CLIPE NIVELADOR|CAVADEIRA|BANDEJA P/ MASSA|MACARICO|CARTUCHO|BROXA)'),
+  R('ferramentas','Chaves e Alicates','^SOQUETE CANHAO'),
+  R('ferramentas','Brocas e Discos','^(SUPORTE P/ SERRA COPO|KIT ACESSORIOS P/ FURADEIRA)'),
+  R('ferramentas','Elétricas e Soldagem','^CORRENTE P/ MOTOSERRA'),
+  R('ferramentas','Ferramentas de Construção','^(PNEU P/ CARRINHO|CAMARA AR CARRINHO|RODA (FERRO|ALUMINIO))'),
+  R('madeiras','Caibros, Ripas e Vigas','^LINHA \\(\\d'),
+  R('material-eletrico','Quadros e Caixas','^(CAIXA (PLASTICA (RETANGULAR|QUADRADA|OCTOGONAL|P/ LAGE|P/ LAJE)|SOBREPOR)|BASE P/ RELE|CENTRO DISTRIBUICAO)'),
+  R('cozinha','Pias e Cubas','^TANQUE (FIBRA|INOX|MARM|DE LOUCA|PLASTICO)'),
+  R('cozinha','Utensílios','^REGULADOR (DE )?GAS'),
+  R('banheiro','Duchas e Chuveiros','^(CHUVEIRO|CACHORRO FIBRA)'),
+  R('banheiro','Louças e Assentos','^(BOTAO ACIONADOR|ESPUDE|PURIFICADOR)'),
+  R('jardinagem','Piscina','^(CLORADOR|CLORO)'),
+  R('epi','Proteção','^(JOELHEIRA|PROTETOR AUDITIVO)'),
+  R('portas-janelas','Janelas','^EPS P/'),
+  R('ferragens','Fixadores','^(PRESILIA|ESTICADOR MALEAVEL)'),
+  R('material-hidraulico','Caixas D\'água e Reservatórios','^TAMPA PE '),
+  R('banheiro','Louças e Assentos','^REPARO P/ MECANISMO'),
+  R('banheiro','Acessórios','^ROLETE PLASTICO P/ PAPELEIRA'),
+  R('banheiro','Louças e Assentos','^BOLSA VEDACAO'),
+  R('material-eletrico','Quadros e Caixas','^CONJUNTO ASTOP'),
+  R('portas-janelas','Acessórios de Porta e Janela','^PARA-PORTA'),
 
   // Sobrescritas específicas (antes das regras gerais)
   R('jardinagem','Piscina','(PISCINA|ALGICIDA|CLARIFICANTE|MENOSCLORO|LIMPA BORDA|KIT TESTE|SULFATO DE ALUMINIO|ALCALINIDADE|DIMINUIDOR DE PH|SODA CAUSTICA)'),
@@ -48,7 +106,7 @@ export const RULES = [
   R('material-hidraulico','Ralos e Sifões','^(CAIXA PLUVIAL|ANEL DE VEDACAO|TAMPA P/ VALVULA|RALINHO|CACHIMBO|REGULADOR GAS)'),
   R('jardinagem','Áreas Externas','^(JARRO|CHURRASQUEIRA|GLOBO ESFERA)'),
   // EPI
-  R('epi','Luvas','^LUVA '), R('epi','Calçados','^(BOTINA|BOTA|SAPATO|CALCADO|PERNEIRA)'),
+  R('epi','Luvas','^LUVA '), R('epi','Calçados','^(BOTINA|BOTA |BOTAS |SAPATO|CALCADO|PERNEIRA)'),
   R('epi','Proteção','^(OCULOS|CAPACETE|PROTETOR (AURICULAR|FACIAL)|MASCARA|RESPIRADOR|MANGOTE|AVENTAL|COLETE|CINTO DE SEGURANCA|TALABARTE|CAPA DE CHUVA|BALACLAVA|VISEIRA|ABAFADOR)'),
   // Tintas
   R('tintas','Texturas e Massas','^(TEXTURA|MASSA (CORRIDA|ACRILICA|PVA|P/ )|GRAFIATO|SELADOR|FUNDO|FUNDO PREPARADOR)'),
@@ -58,9 +116,8 @@ export const RULES = [
   R('tintas','Solventes e Diluentes','^(THINNER|AGUARRAS|SOLVENTE|DILUENTE|REMOVEDOR|THINER)'),
   R('tintas','Rolos, Pincéis e Acessórios','^(ROLO|TRINCHA|PINCEL|BANDEJA P/ PINTURA|BANDEJA DE PINTURA|CABO P/ ROLO|EXTENSOR|LONA|ESPATULA|FITA CREPE|CUBETA|MISTURADOR|COBERTURA PLASTICA|LIXA)'),
   // Pisos e revestimentos
-  R('pisos-revestimentos','Pisos','^(PISO|PORCELANATO|REVESTIMENTO|LISTELO|AZULEJO|CERAMICA|PASTILHA|CANTONEIRA DE|RODAPE|PEITORIL|SOLEIRA|PEDRA|GRANITO|MARMORE)'),
-  R('pisos-revestimentos','Rejuntes e Argamassas Colantes','^(REJUNTE|ARGAMASSA (COLANTE|P/ PORCELANATO)|ESPACADOR|CUNHA|NIVELADOR)'),
-  R('pisos-revestimentos','Perfis e Acabamentos','^(PERFIL (DE|P/) (ACABAMENTO|PISO)|CANTONEIRA|CHAPA DE ACABAMENTO|VITRO)'),
+  R('pisos-revestimentos','Pisos','^(PISO|PORCELANATO|REVESTIMENTO|LISTELO|AZULEJO|CERAMICA|RODAPE|PEITORIL|SOLEIRA|PEDRA (CASTELO|CARIRI|DECORATIVA|HIJAU|SAO TOME|FERRO|MINEIRA|PORTUGUESA|MADEIRA)|GRANITO|MARMORE)'),
+  R('pisos-revestimentos','Perfis e Acabamentos','^(PERFIL (DE|P/) (ACABAMENTO|PISO)|CHAPA DE ACABAMENTO)'),
   // Iluminação (antes do elétrico)
   R('iluminacao','Lâmpadas','^(LAMPADA|FITA LED|LED |BULBO)'),
   R('iluminacao','Luminárias e Refletores','^(LUMINARIA|SPOT|PLAFON|REFLETOR|ARANDELA|PENDENTE|LUSTRE|PAINEL (LED|DE LED)|POSTE|BALIZADOR|PROJETOR|LANTERNA|LAMP )'),
@@ -74,7 +131,7 @@ export const RULES = [
   R('material-eletrico','Outros elétricos','^(TIMER|TRANSFORMADOR|ESTABILIZADOR|ANTENA|PILHA|BATERIA|TESTADOR|FITA ISOLANTE|AUTOMATICO|PROTETOR (DE )?SURTO|FILTRO DE LINHA|CHUVEIRO|RESISTENCIA)'),
   // Hidráulico
   R('material-hidraulico','Registros e Válvulas','^(REGISTRO|VALVULA|BOIA|TORNEIRA DE BOIA|FLUTUADOR|RETENCAO)'),
-  R('material-hidraulico','Conexões','^(JOELHO|TEE|CURVA|LUVA (DE )?(CORRER|SOLDAVEL|ROSCAVEL|LR|DE UNIAO|DE REDUCAO|P/ )|REDUCAO|BUCHA DE REDUCAO|UNIAO|NIPEL|CAP|PLUG|ADAPTADOR|FLANGE|JUNCAO|CRUZETA|COTOVELO|TAMPAO|BUCHA|LUVA)'),
+  R('material-hidraulico','Conexões','^(JOELHO|TEE|CURVA|LUVA (DE )?(CORRER|SOLDAVEL|ROSCAVEL|LR|DE UNIAO|DE REDUCAO|P/ )|REDUCAO|BUCHA DE REDUCAO|UNIAO|NIPEL|CAP |PLUG|ADAPTADOR|FLANGE|JUNCAO|CRUZETA|COTOVELO|TAMPAO|BUCHA|LUVA)'),
   R('material-hidraulico','Tubos e Canos','^(CANO|TUBO|CONDUTOR|DUTO|MANGUEIRA DE (ESGOTO|PVC)|PVC)'),
   R('material-hidraulico','Caixas D\'água e Reservatórios','^(CAIXA D|CAIXA DAGUA|TANQUE (D|DE) AGUA|RESERVATORIO|CISTERNA|TAMBOR|TAMBO|BOMBA|FILTRO|HIDROMETRO|CAIXA SIFONADA|CAIXA DE (GORDURA|INSPECAO|ESGOTO))'),
   R('material-hidraulico','Colas e Vedação','^(COLA|VEDA|FITA VEDA|ADESIVO PLASTICO|VEDANTE|SOLUCAO LIMPADORA|LIXA D AGUA)'),
@@ -122,10 +179,12 @@ export function normalize(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 }
 
+export const PENDING = 'revisao-pendente';
+
 export function classify(description) {
   const d = normalize(description);
   for (const [cat, sub, re] of RULES) if (re.test(d)) return { category: cat, subcategory: sub, auto: true };
-  return { category: 'outros', subcategory: 'Diversos', auto: true };
+  return { category: PENDING, subcategory: 'A classificar', auto: true, unmatched: true };
 }
 
 // Apoio por NCM (4 dígitos) quando a descrição não bastar
@@ -133,17 +192,31 @@ export const NCM_FALLBACK = {
   '3208':['tintas','Tintas'],'3209':['tintas','Tintas'],'3210':['tintas','Tintas'],'3214':['tintas','Texturas e Massas'],'3212':['tintas','Corantes e Pigmentos'],
   '8536':['material-eletrico','Outros elétricos'],'8544':['material-eletrico','Fios e Cabos'],'8537':['material-eletrico','Quadros e Caixas'],'8545':['material-eletrico','Outros elétricos'],
   '8539':['iluminacao','Lâmpadas'],'9405':['iluminacao','Luminárias e Refletores'],
-  '3917':['material-hidraulico','Tubos e Canos'],'3922':['banheiro','Louças e Assentos'],'8481':['material-hidraulico','Registros e Válvulas'],
+  '3917':['material-hidraulico','Tubos e Canos'],'8481':['material-hidraulico','Registros e Válvulas'],
   '8205':['ferramentas','Ferramentas de Construção'],'8207':['ferramentas','Brocas e Discos'],'8204':['ferramentas','Chaves e Alicates'],'8202':['ferramentas','Brocas e Discos'],'8201':['ferramentas','Ferramentas de Construção'],'8203':['ferramentas','Chaves e Alicates'],
   '7318':['ferragens','Parafusos e Pregos'],'8301':['portas-janelas','Fechaduras e Cadeados'],'8302':['portas-janelas','Dobradiças e Ferragens de Porta'],
   '6805':['ferramentas','Brocas e Discos'],'6804':['ferramentas','Brocas e Discos'],'4418':['portas-janelas','Portas'],'7610':['portas-janelas','Janelas'],'6907':['pisos-revestimentos','Pisos'],'6908':['pisos-revestimentos','Pisos'],
-  '6810':['basico-construcao','Cimentos e Argamassas'],'6914':['pisos-revestimentos','Pisos'],'7308':['basico-construcao','Ferros e Metais'],'7326':['ferragens','Fixadores'],
+  '6810':['basico-construcao','Cimentos e Argamassas'],'6914':['pisos-revestimentos','Pisos'],'7308':['basico-construcao','Ferros e Metais'],
   '8424':['jardinagem','Jardinagem'],'8467':['ferramentas','Elétricas e Soldagem'],'8483':['maquinas-motores','Motores e Peças'],'4010':['maquinas-motores','Motores e Peças'],
-  '7009':['casa-utilidades','Organização e Utilidades'],'9603':['ferramentas','Brocas e Discos'],'3925':['portas-janelas','Janelas'],'3926':['casa-utilidades','Organização e Utilidades'],'3506':['ferragens','Fitas e Colas'],
+  '7009':['casa-utilidades','Organização e Utilidades'],'9603':['ferramentas','Brocas e Discos'],'3506':['ferragens','Fitas e Colas'],'4407':['madeiras','Caibros, Ripas e Vigas'],'4403':['madeiras','Caibros, Ripas e Vigas'],'3402':['casa-utilidades','Limpeza'],'8414':['material-eletrico','Outros elétricos'],'8538':['material-eletrico','Quadros e Caixas'],'9615':['iluminacao','Luminárias e Refletores'],'7604':['basico-construcao','Ferros e Metais'],'8465':['ferramentas','Ferramentas de Construção'],'8460':['ferramentas','Elétricas e Soldagem'],'3814':['tintas','Solventes e Diluentes'],'2715':['basico-construcao','Impermeabilizantes e Químicos'],'7216':['basico-construcao','Drywall e Forros'],'7610':['portas-janelas','Janelas'],'7318':['ferragens','Parafusos e Pregos'],'7415':['ferragens','Parafusos e Pregos'],'7317':['ferragens','Parafusos e Pregos'],'3824':['basico-construcao','Cimentos e Argamassas'],'6802':['pisos-revestimentos','Pisos'],
 };
+// NCMs que de fato indicam piso/revestimento (cerâmica, porcelanato, pedra, laminados).
+const FLOOR_NCM = new Set(['6802','6907','6908','6909','6910','6911','6912','6914','4418','4411','3918']);
+const FLOOR_WORD = /^(PISO|PORCELANATO|REVESTIMENTO|LISTELO|AZULEJO|CERAMICA|RODAPE|PEITORIL|SOLEIRA|PEDRA|GRANITO|MARMORE)/;
+
+// Classificação com conferência: nome (regras) → NCM como apoio → guarda de consistência.
+// Quando não há segurança, o item vai para "revisao-pendente" (nunca é apagado nem recebe categoria inventada).
 export function classifyFull(description, ncm) {
-  const c = classify(description);
-  if (c.category !== 'outros') return c;
-  const f = NCM_FALLBACK[String(ncm || '').slice(0, 4)];
-  return f ? { category: f[0], subcategory: f[1], auto: true, viaNcm: true } : c;
+  const n4 = String(ncm || '').slice(0, 4);
+  let c = classify(description);
+  if (c.unmatched) {
+    const f = NCM_FALLBACK[n4];
+    if (f) c = { category: f[0], subcategory: f[1], auto: true, viaNcm: true };
+  }
+  // guarda: nada entra em Pisos e Revestimentos sem evidência de piso (NCM de cerâmica/pedra ou nome de piso)
+  if (c.category === 'pisos-revestimentos' && n4 && !FLOOR_NCM.has(n4) && !/^(PISO|PORCELANATO|REVESTIMENTO|LISTELO|AZULEJO|CERAMICA|RODAPE)/.test(normalize(description))) {
+    const f = NCM_FALLBACK[n4];
+    c = f && f[0] !== 'pisos-revestimentos' ? { category: f[0], subcategory: f[1], auto: true, viaNcm: true } : { category: PENDING, subcategory: 'A classificar', auto: true };
+  }
+  return c;
 }

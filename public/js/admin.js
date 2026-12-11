@@ -243,8 +243,22 @@ async function importar() {
 
 // ---------- auditoria ----------
 async function auditoria() {
-  const r = await api('/audit?limit=400'), body = h('div');
+  const [r, cl] = await Promise.all([api('/audit?limit=400'), api('/classification')]), body = h('div');
   const sel = new Set();
+  const reclass = safe(async () => {
+    const pre = await api('/reclassify', { method: 'POST', body: { dryRun: true } });
+    if (!pre.changed) { toast('Todas as categorias já estão de acordo com as regras.', 'ok'); return; }
+    const top = pre.moves.slice(0, 8).map(m => `${m.n} × ${m.move}`).join('\n');
+    if (!confirm(`${pre.changed} de ${pre.total} produtos mudariam de categoria (nenhum é apagado; ajustes manuais são preservados):\n\n${top}\n\nAplicar?`)) return;
+    const done = await api('/reclassify', { method: 'POST', body: { dryRun: false } });
+    toast(`${done.changed} produtos reclassificados.`, 'ok'); open('auditoria');
+  });
+  const classPanel = h('div', { class: 'panel' }, h('h2', null, 'Classificação por categoria'),
+    h('p', { class: 'note' }, icon('info', 16), 'Cada produto é classificado pela descrição e pelo NCM. Quando não há segurança, ele vai para “Revisão pendente” (fica fora da vitrine até você escolher a categoria correta no cadastro do produto; nada é apagado).'),
+    h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null, ...['Categoria', 'Produtos', 'Ativos', 'Na loja'].map(x => h('th', null, x)))),
+      h('tbody', null, ...cl.categories.filter(c => c.n).map(c => h('tr', null, h('td', null, h('b', null, c.name)), h('td', null, String(c.n)), h('td', null, String(c.active)), h('td', null, c.visible ? 'sim' : 'não (revisão)')))))),
+    cl.pending.length ? h('details', { style: { marginTop: '10px' } }, h('summary', null, `${cl.pending.length} produtos em revisão pendente`), h('ul', null, ...cl.pending.map(p => h('li', null, h('a', { href: '#', onClick: (e) => { e.preventDefault(); editProduct(p.sku, () => open('auditoria')); } }, p.name_src), ` · SKU ${p.sku}${p.ncm ? ' · NCM ' + p.ncm : ''}${p.active ? '' : ' · inativo'}`)))) : null,
+    h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn btn-sm btn-primary', onClick: reclass }, 'Reaplicar regras de classificação'), h('a', { class: 'btn btn-sm btn-ghost', href: '/api/admin/classification.csv' }, 'Baixar classificação (CSV)')));
   const tag = (i) => h('span', { class: 'pill ' + (i.severity === 'block' ? 'off' : 'ok') }, i.severity === 'block' ? 'bloqueia o preço' : 'aviso');
   const rows = r.issues.map(i => h('tr', null,
     h('td', null, i.severity === 'block' && i.code === 'PISO_BASE_PRECO' ? h('input', { type: 'checkbox', 'aria-label': 'Selecionar', onChange: (e) => { e.target.checked ? sel.add(i.sku) : sel.delete(i.sku); count.textContent = `${sel.size} selecionados`; } }) : null),
@@ -253,7 +267,7 @@ async function auditoria() {
     h('td', null, h('button', { class: 'btn btn-sm btn-ghost', onClick: () => editProduct(i.sku, () => open('auditoria')) }, icon('edit', 15), 'Abrir'), i.severity !== 'block' && !i.reviewed ? h('button', { class: 'btn btn-sm btn-ghost', style: { marginLeft: '6px' }, onClick: safe(async () => { await api('/products/' + encodeURIComponent(i.sku), { method: 'PATCH', body: { review_ok: true } }); toast('Marcado como conferido.', 'ok'); open('auditoria'); }) }, 'Conferido') : null)));
   const count = h('span', { style: { fontWeight: 700 } }, '0 selecionados');
   const bulk = (basis, label) => h('button', { class: 'btn btn-sm btn-primary', onClick: safe(async () => { if (!sel.size) { toast('Selecione os pisos primeiro.', 'err'); return; } if (!confirm(`Confirmar que o preço de ${sel.size} produtos é ${label}?`)) return; await api('/products/bulk', { method: 'POST', body: { skus: [...sel], action: 'price_basis', value: basis } }); toast('Base de preço confirmada.', 'ok'); open('auditoria'); }) }, `Preço é ${label}`);
-  body.append(h('div', { class: 'panel' }, h('h2', null, 'Unidades de medida no cadastro (itens ativos)'), h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null, ...['Unidade', 'Significado', 'Itens', 'Sem preço', 'Exemplo'].map(x => h('th', null, x)))), h('tbody', null, ...r.units.map(u => h('tr', null, h('td', null, h('b', null, u.unit)), h('td', null, u.label || h('span', { class: 'pill off' }, 'não confirmado')), h('td', null, u.n), h('td', null, u.noPrice), h('td', null, u.example)))))),
+  body.append(classPanel, h('div', { class: 'panel' }, h('h2', null, 'Unidades de medida no cadastro (itens ativos)'), h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null, ...['Unidade', 'Significado', 'Itens', 'Sem preço', 'Exemplo'].map(x => h('th', null, x)))), h('tbody', null, ...r.units.map(u => h('tr', null, h('td', null, h('b', null, u.unit)), h('td', null, u.label || h('span', { class: 'pill off' }, 'não confirmado')), h('td', null, u.n), h('td', null, u.noPrice), h('td', null, u.example)))))),
     h('a', { class: 'btn btn-sm btn-ghost', style: { marginTop: '10px' }, href: '/api/admin/audit.csv' }, 'Baixar auditoria completa (CSV)')),
     h('div', { class: 'panel' }, h('h2', null, `Pendências (${r.total})`), h('p', { class: 'note' }, icon('info', 16), 'Pisos cadastrados em m² com rendimento por caixa ficam com o preço oculto (“Consultar preço pelo WhatsApp”) até você confirmar se o valor cadastrado é por caixa ou por m². Nada é convertido sem a sua confirmação.'),
       h('div', { class: 'row', style: { margin: '10px 0' } }, count, bulk('cx', 'por CAIXA'), bulk('m2', 'por m² (converter para caixa)')),

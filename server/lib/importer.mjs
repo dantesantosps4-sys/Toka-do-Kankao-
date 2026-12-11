@@ -2,6 +2,7 @@
 import ExcelJS from 'exceljs';
 import crypto from 'node:crypto';
 import { classifyFull, normalize, CATEGORIES } from './taxonomy.mjs';
+import { parseUnit } from './sale.mjs';
 import { extract, renderKey, accent, pretty, isCleanFamilyName } from './attrs.mjs';
 
 const H = s => normalize(s).replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -92,13 +93,13 @@ export function mapRecords(rows) {
     const bc = String(g('barcode') ?? '').trim();
     records.push({
       sku, name, active: active === undefined ? undefined : active === 1, price: p.value === undefined ? undefined : (p.value ?? null),
-      unit: idx.unit != null ? (String(g('unit') ?? 'UN').trim().toUpperCase().replace('º', '') || 'UN') : undefined,
+      unit: idx.unit != null ? parseUnit(g('unit')).unit : undefined, unit_src: idx.unit != null ? (String(g('unit') ?? '').trim() || null) : undefined,
       barcode: idx.barcode != null ? (bc || null) : undefined, gtin_ok: idx.gtin_ok != null ? String(g('gtin_ok') ?? '').toUpperCase() === 'S' : undefined, ref: idx.ref != null ? (String(g('ref') ?? '').trim() || null) : undefined,
       ncm: idx.ncm != null ? (String(g('ncm') ?? '').trim() || null) : undefined,
       category: g('category') ? String(g('category')).trim() : null, sub: g('sub') ? String(g('sub')).trim() : null,
       brand: g('brand') ? String(g('brand')).trim() : null,
       manufacturer: String(g('manufacturer') ?? '').trim() || null, model: String(g('model') ?? '').trim() || null, mfr_code: String(g('mfr_code') ?? '').trim() || null,
-      box_m2: (() => { const n = Number(String(g('box_m2') ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; })(), description: g('description') ? String(g('description')).trim() : null,
+      box_m2: (() => { const n = Number(String(g('box_m2') ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : (idx.unit != null ? parseUnit(g('unit')).yield : null); })(), description: g('description') ? String(g('description')).trim() : null,
     });
   });
   const dedup = new Map(); records.forEach(r => dedup.set(r.sku, r));
@@ -128,7 +129,7 @@ const chunks = (arr, n = CH) => { const o = []; for (let i = 0; i < arr.length; 
 // com INSERT ... SELECT unnest(...) ON CONFLICT (poucas viagens ao banco, adequado ao serverless).
 export async function applyImport(db, records, { deactivateMissing = false, dryRun = false, filename = '', user = '' } = {}) {
   const cats = new Map((await db.all('SELECT slug,name FROM categories')).map(c => [c.slug, c.name]));
-  const existing = new Map((await db.all('SELECT sku,barcode,gtin_ok,ref,ncm,name_src,name,brand,category,sub,unit,price,active,cat_manual,name_manual,brand_manual FROM products')).map(p => [p.sku, p]));
+  const existing = new Map((await db.all('SELECT sku,barcode,gtin_ok,ref,ncm,name_src,name,brand,category,sub,unit,unit_src,price,active,cat_manual,name_manual,brand_manual FROM products')).map(p => [p.sku, p]));
   const sum = { created: 0, updated: 0, unchanged: 0, deactivated: 0, activated: 0, newActive: 0, missingFromFile: 0 };
   const rows = [];
   for (const rec of records) {
@@ -143,7 +144,7 @@ export async function applyImport(db, records, { deactivateMissing = false, dryR
     }
     const keepCat = old.cat_manual && !r.category, keepName = old.name_manual, keepBrand = old.brand_manual && !r.brand;
     const next = { r, d, attrs, name: keepName ? old.name : d.pretty, brand: keepBrand ? old.brand : d.brand, category: keepCat ? old.category : d.category, sub: keepCat ? old.sub : d.sub, barcode: r.barcode ?? old.barcode };
-    const changed = old.name_src !== r.name || old.price !== r.price || old.active !== r.active || old.unit !== r.unit || (old.barcode || null) !== (next.barcode || null) || old.category !== next.category || old.sub !== next.sub || old.brand !== next.brand;
+    const changed = old.name_src !== r.name || old.price !== r.price || old.active !== r.active || old.unit !== r.unit || (r.unit_src != null && (old.unit_src ?? null) !== r.unit_src) || (old.barcode || null) !== (next.barcode || null) || old.category !== next.category || old.sub !== next.sub || old.brand !== next.brand;
     if (changed) { rows.push(next); sum.updated++; if (old.active && !r.active) sum.deactivated++; if (!old.active && r.active) sum.activated++; } else sum.unchanged++;
     existing.set(r.sku, { ...old, active: r.active });
   }
@@ -155,14 +156,14 @@ export async function applyImport(db, records, { deactivateMissing = false, dryR
   const run = async (t) => {
     for (const part of chunks(rows)) {
       const col = (f) => part.map(f);
-      await t.run(`INSERT INTO products(sku,barcode,gtin_ok,ref,ncm,name_src,name,brand,category,sub,unit,price,active,attrs,fkey,description,manufacturer,model,mfr_code,box_m2)
-        SELECT * FROM unnest($1::text[],$2::text[],$3::boolean[],$4::text[],$5::text[],$6::text[],$7::text[],$8::text[],$9::text[],$10::text[],$11::text[],$12::float8[],$13::boolean[],$14::jsonb[],$15::text[],$16::text[],$17::text[],$18::text[],$19::text[],$20::float8[])
+      await t.run(`INSERT INTO products(sku,barcode,gtin_ok,ref,ncm,name_src,name,brand,category,sub,unit,price,active,attrs,fkey,description,manufacturer,model,mfr_code,box_m2,unit_src)
+        SELECT * FROM unnest($1::text[],$2::text[],$3::boolean[],$4::text[],$5::text[],$6::text[],$7::text[],$8::text[],$9::text[],$10::text[],$11::text[],$12::float8[],$13::boolean[],$14::jsonb[],$15::text[],$16::text[],$17::text[],$18::text[],$19::text[],$20::float8[],$21::text[])
         ON CONFLICT (sku) DO UPDATE SET barcode=EXCLUDED.barcode, gtin_ok=EXCLUDED.gtin_ok, ref=EXCLUDED.ref, ncm=EXCLUDED.ncm, name_src=EXCLUDED.name_src, name=EXCLUDED.name,
           brand=EXCLUDED.brand, category=EXCLUDED.category, sub=EXCLUDED.sub, unit=EXCLUDED.unit, price=EXCLUDED.price, active=EXCLUDED.active, attrs=EXCLUDED.attrs, fkey=EXCLUDED.fkey,
           description=COALESCE(EXCLUDED.description, products.description), manufacturer=COALESCE(EXCLUDED.manufacturer, products.manufacturer), model=COALESCE(EXCLUDED.model, products.model),
-          mfr_code=COALESCE(EXCLUDED.mfr_code, products.mfr_code), box_m2=COALESCE(EXCLUDED.box_m2, products.box_m2), updated_at=now()`,
+          mfr_code=COALESCE(EXCLUDED.mfr_code, products.mfr_code), box_m2=COALESCE(EXCLUDED.box_m2, products.box_m2), unit_src=COALESCE(EXCLUDED.unit_src, products.unit_src), updated_at=now()`,
         [col(x => x.r.sku), col(x => x.barcode), col(x => !!x.r.gtin_ok), col(x => x.r.ref), col(x => x.r.ncm), col(x => x.r.name), col(x => x.name), col(x => x.brand), col(x => x.category), col(x => x.sub),
-          col(x => x.r.unit), col(x => x.r.price), col(x => !!x.r.active), col(x => x.attrs), col(x => x.d.ex.key), col(x => x.r.description), col(x => x.r.manufacturer), col(x => x.r.model), col(x => x.r.mfr_code), col(x => x.r.box_m2)]);
+          col(x => x.r.unit), col(x => x.r.price), col(x => !!x.r.active), col(x => x.attrs), col(x => x.d.ex.key), col(x => x.r.description), col(x => x.r.manufacturer), col(x => x.r.model), col(x => x.r.mfr_code), col(x => x.r.box_m2), col(x => x.r.unit_src ?? null)]);
     }
     for (const part of chunks(toOff)) await t.run('UPDATE products SET active=false, updated_at=now() WHERE sku = ANY($1::text[])', [part]);
     await rebuildGroups(t);
@@ -171,6 +172,34 @@ export async function applyImport(db, records, { deactivateMissing = false, dryR
   };
   try { await db.tx(run); } catch (e) { if (!e.dry) throw e; }
   return sum;
+}
+
+// Reaplica a classificação (nome + NCM) aos produtos já cadastrados, sem precisar da planilha.
+// Respeita correções manuais (cat_manual), nunca apaga nem desativa produtos e preserva preço/unidade/foto.
+export async function reclassifyAll(db, { dryRun = false } = {}) {
+  const cats = new Map((await db.all('SELECT slug,name FROM categories')).map(c => [c.slug, c.name]));
+  const rows = await db.all('SELECT sku,name_src,name,ncm,unit,brand,category,sub,cat_manual,name_manual,brand_manual FROM products');
+  const moves = {}, upd = [];
+  for (const r of rows) {
+    if (r.cat_manual) continue;
+    const d = derive({ name: r.name_src, ncm: r.ncm, unit: r.unit, category: null, sub: null, brand: null }, cats);
+    if (d.category === r.category && d.sub === r.sub && (r.name_manual || r.name === d.pretty)) continue;
+    const k = `${r.category}/${r.sub || '-'} → ${d.category}/${d.sub}`;
+    (moves[k] ||= { n: 0, ex: [] }).n++; if (moves[k].ex.length < 3) moves[k].ex.push(r.name_src);
+    upd.push({ sku: r.sku, category: d.category, sub: d.sub, attrs: JSON.stringify(d.ex.attrs), fkey: d.ex.key, name: r.name_manual ? r.name : d.pretty, brand: r.brand_manual ? r.brand : d.brand });
+  }
+  const run = async (t) => {
+    for (const part of chunks(upd)) {
+      const col = (f) => part.map(f);
+      await t.run(`UPDATE products p SET category=v.c, sub=v.s, attrs=v.a, fkey=v.f, name=v.n, brand=v.b, updated_at=now()
+        FROM unnest($1::text[],$2::text[],$3::text[],$4::jsonb[],$5::text[],$6::text[],$7::text[]) AS v(k,c,s,a,f,n,b) WHERE p.sku=v.k`,
+      [col(x => x.sku), col(x => x.category), col(x => x.sub), col(x => x.attrs), col(x => x.fkey), col(x => x.name), col(x => x.brand)]);
+    }
+    await rebuildGroups(t);
+    if (dryRun) throw Object.assign(new Error('dry'), { dry: true });
+  };
+  try { await db.tx(run); } catch (e) { if (!e.dry) throw e; }
+  return { changed: upd.length, total: rows.length, moves: Object.entries(moves).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => ({ move: k, ...v })) };
 }
 
 // Agrupa produtos em famílias (variações). Conservador: só agrupa quando a chave é idêntica

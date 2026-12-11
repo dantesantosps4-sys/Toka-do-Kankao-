@@ -11,6 +11,17 @@ export const UNIT_INFO = {
 export const UNKNOWN_UNITS = { CT: 'CT', CE: 'CE' };
 export const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
+// Interpreta a coluna Unidade da planilha. "CX;2,30" = vendido por CAIXA (CX) e a caixa rende 2,30 m².
+// O segundo campo é o rendimento da caixa (m²/caixa), NÃO a quantidade de caixas nem o preço por m².
+// Qualquer outro valor segue como está ("M2", "UN"...). O texto original é sempre guardado à parte (unit_src).
+export function parseUnit(raw) {
+  const src = String(raw ?? '').trim();
+  const u = src.toUpperCase().replace('º', '').replace(/\s+/g, '');
+  const m = u.match(/^CX[;:](\d+(?:[.,]\d+)?)$/);
+  if (m) { const y = Number(m[1].replace(',', '.')); if (y >= 0.1 && y <= 30) return { unit: 'CX', yield: y, src }; }
+  return { unit: u || 'UN', yield: null, src };
+}
+
 export function boxOf(p) {
   const b = p.box_m2 ?? p.attrs?.caixa_m2 ?? null;
   return b && b > 0 ? b : null;
@@ -36,6 +47,7 @@ export function issuesOf(p) {
   const out = [], sm = saleModel(p), name = String(p.name_src || p.name || '').toUpperCase();
   if (sm.pending === 'PISO_BASE_PRECO') out.push({ code: 'PISO_BASE_PRECO', severity: 'block', msg: 'Piso/revestimento com unidade M2 no cadastro e rendimento por caixa informado: confirme se o preço cadastrado é por CAIXA ou por m².' });
   if (sm.pending === 'PISO_SEM_FATOR') out.push({ code: 'PISO_SEM_FATOR', severity: 'block', msg: 'Piso/revestimento sem o rendimento por caixa (m²/caixa) no cadastro: informe o fator para vender por caixa.' });
+  if (p.category === 'pisos-revestimentos' && p.unit === 'UN' && boxOf(p)) out.push({ code: 'PISO_UN_COM_CAIXA', severity: 'warn', msg: 'Piso com unidade UN e rendimento por caixa na descrição: confirme se a loja vende por caixa (CX).' });
   if (p.unit && !UNIT_INFO[p.unit] && p.unit in UNKNOWN_UNITS) out.push({ code: 'UNIDADE_NAO_IDENTIFICADA', severity: 'warn', msg: `Unidade “${p.unit}” não tem significado confirmado; exibida como “${p.unit}”. Confirme o que ela representa.` });
   else if (p.unit && !UNIT_INFO[p.unit]) out.push({ code: 'UNIDADE_DESCONHECIDA', severity: 'warn', msg: `Unidade “${p.unit}” não reconhecida pelo sistema.` });
   if (p.price == null || !(p.price > 0)) out.push({ code: 'SEM_PRECO', severity: 'warn', msg: 'Sem preço cadastrado: a loja mostra “Consultar preço pelo WhatsApp”.' });

@@ -26,7 +26,7 @@ test('piso por caixa: 5 caixas x R$ 89,90 com 2,30 m²/caixa', () => {
   const l = line({ unit: 'CX', price: 89.9, qty: 5, bx: 2.3, opts: {} });
   assert.equal(lineTotal(l), 449.5); assert.equal(lineArea(l), 11.5);
   const m = buildMessage({ lines: [l], form, store });
-  assert.match(m, /Quantidade: 5 caixas/); assert.match(m, /Área total: 11,50 m²/); assert.match(m, /Valor: R\$\s?89,90\/caixa/); assert.match(m, /Subtotal: R\$\s?449,50/); assert.match(m, /Rendimento: 2,30 m² por caixa/);
+  assert.match(m, /Quantidade: 5 caixas/); assert.match(m, /Área total: 11,50 m²/); assert.match(m, /Valor: R\$\s?89,90\/caixa/); assert.match(m, /Subtotal: R\$\s?449,50/); assert.match(m, /Cada caixa contém: 2,30 m²/);
   assert.equal(fmtArea(11.5), '11,50'); assert.equal(boxesFor(10, 2.3), 5); assert.equal(boxesFor(9.2, 2.3), 4); assert.equal(boxesFor(0.1, 2.3), 1);
 });
 test('piso sem preço confirmado não gera valor', () => {

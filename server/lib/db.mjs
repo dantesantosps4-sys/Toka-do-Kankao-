@@ -41,6 +41,7 @@ CREATE INDEX IF NOT EXISTS ix_media_files_folder ON media_files(folder, created_
 CREATE INDEX IF NOT EXISTS ix_media_files_hash ON media_files(hash);
 CREATE TABLE IF NOT EXISTS banners (id serial PRIMARY KEY, title text NOT NULL, image text, link text, position int DEFAULT 0, active boolean DEFAULT true, created_at timestamptz DEFAULT now());
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS image text;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS unit_src text;
 ALTER TABLE catalogs ADD COLUMN IF NOT EXISTS cover text;
 CREATE INDEX IF NOT EXISTS ix_products_featured ON products(featured) WHERE featured;
 CREATE TABLE IF NOT EXISTS login_attempts (ip text NOT NULL, ts bigint NOT NULL);
@@ -88,9 +89,8 @@ function wrap(d) {
 }
 export async function init(db) {
   for (const stmt of SCHEMA.split(/;\s*\n/).map(s => s.trim()).filter(Boolean)) await db.run(stmt);
-  if (!(await db.get('SELECT 1 x FROM categories LIMIT 1'))) {
-    for (let i = 0; i < CATEGORIES.length; i++) { const c = CATEGORIES[i]; await db.run('INSERT INTO categories(slug,name,icon,color,position) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING', [c.slug, c.name, c.icon, c.color, i]); }
-  }
+  // categorias novas entram sozinhas (ON CONFLICT preserva edições do painel); "hidden" nasce fora da vitrine
+  for (let i = 0; i < CATEGORIES.length; i++) { const c = CATEGORIES[i]; await db.run('INSERT INTO categories(slug,name,icon,color,position,visible) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [c.slug, c.name, c.icon, c.color, i, !c.hidden]); }
   const defaults = {
     whatsapp: '5588999344679', store_name: 'Toca do Kankão', tagline: 'Tudo para construção',
     address: 'Rua São Sebastião, 20 – Centro, Monsenhor Tabosa – CE', hours: 'Seg a Sex: 7h às 18h · Sáb: 7h às 13h',

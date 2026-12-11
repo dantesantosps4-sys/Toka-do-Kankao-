@@ -73,9 +73,11 @@ export function selectAxis(it, sel, axisKey, value) {
 // Em linhas de caixa (unit 'CX'), bx é o rendimento em m² por caixa e price é o preço POR CAIXA.
 // Todo cálculo monetário é feito em centavos inteiros (arredondamento por linha), sem erros de ponto flutuante.
 export const isBox = (l) => l.unit === 'CX' && !!l.bx;
-export function lineCents(l) { return l.price == null ? null : Math.round(cents(l.price) * l.qty + 1e-9); }
+// Caixa só se vende inteira: qualquer quantidade fracionada (carrinho antigo, edição manual) vira número inteiro ≥ 1.
+export const qtyOf = (l) => (isBox(l) ? Math.max(1, Math.round(l.qty)) : l.qty);
+export function lineCents(l) { return l.price == null ? null : Math.round(cents(l.price) * qtyOf(l) + 1e-9); }
 export function lineTotal(l) { const c = lineCents(l); return c == null ? null : c / 100; }
-export function lineArea(l) { return isBox(l) ? Math.round(l.qty * l.bx * 100 + 1e-9) / 100 : null; }
+export function lineArea(l) { return isBox(l) ? Math.round(qtyOf(l) * l.bx * 100 + 1e-9) / 100 : null; }
 export const boxesFor = (area, bx) => Math.max(1, Math.ceil(area / bx - 1e-9));
 export function cartTotals(lines) {
   let total = 0, pending = 0;
@@ -107,7 +109,7 @@ export function buildMessage({ lines, form, store, catalog }) {
     for (const [k, v] of Object.entries(l.opts || {})) out.push(`   ${k}: ${v}`);
     out.push(`   Cód.: ${l.sku}`);
     if (isBox(l)) {
-      out.push(`   Quantidade: ${fmtQty(l.qty)} ${unitName('CX', l.qty)}`, `   Rendimento: ${fmtArea(l.bx)} m² por caixa`, `   Área total: ${fmtArea(lineArea(l))} m²`);
+      out.push(`   Quantidade: ${fmtQty(qtyOf(l))} ${unitName('CX', qtyOf(l))}`, `   Cada caixa contém: ${fmtArea(l.bx)} m²`, `   Área total: ${fmtArea(lineArea(l))} m²`);
       const lt = lineTotal(l);
       out.push(lt == null ? `   ${CONSULT}` : `   Valor: ${brl(l.price)}/caixa`, ...(lt == null ? [] : [`   Subtotal: ${brl(lt)}`]));
     } else {

@@ -278,7 +278,7 @@ function productContent(it, relItems) {
     gal.replaceChildren(main ? h('div', { class: 'ph' }, h('img', { src: main, alt: it.n, width: 900, height: 900, fetchpriority: 'high', decoding: 'async' })) : placeholder(it, true),
       galList.length > 1 && !v.img ? h('div', { class: 'thumbs' }, ...galList.map((g, i) => h('button', { class: 'tb', 'aria-label': `Foto ${i + 1}`, 'aria-pressed': i === gIdx, onClick: () => { gIdx = i; paint(); } }, h('img', { src: thumb(g), alt: '', width: 64, height: 64, loading: 'lazy' })))) : null);
     priceEl.replaceChildren(v.p != null ? h('div', { class: 'price' }, C.brl(v.p), h('small', null, ` / ${C.unitName(v.u)}`)) : h('div', { class: 'price' }, h('span', { class: 'consult' }, C.CONSULT)),
-      isBox ? h('p', { class: 'yield' }, `Rendimento: ${C.fmtArea(v.bx)} m² por caixa`) : null,
+      isBox ? h('p', { class: 'yield' }, `Cada caixa contém ${C.fmtArea(v.bx)} m²`) : null,
       v.p == null ? h('p', { class: 'note', style: { marginTop: '8px' } }, icon('info', 16), v.pend ? 'O valor deste item está em validação pela loja. Envie o pedido e confirmamos o preço pelo WhatsApp.' : 'O vendedor informa o valor quando você enviar o pedido.') : null);
     skuEl.replaceChildren(h('span', null, `Cód. ${v.sku}`), v.ean ? h('span', null, `EAN ${v.ean}`) : null, h('span', null, `Venda por ${C.unitLabel(v.u).toLowerCase()}`), it.b ? h('span', null, it.b) : null);
     optsEl.replaceChildren(it.ax.length ? h('div', { class: 'opts' }, optionPicker(it, sel, (n) => { sel = n; paint(); })) : '');

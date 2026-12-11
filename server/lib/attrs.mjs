@@ -25,8 +25,15 @@ export function extract(descRaw, category, sub, unit) {
     d = d.replace(re, (...m) => { if (a[slot] != null) return m[0]; a[slot] = fmt(m); return ` ${mk(slot)} `; });
   };
   // caixa de piso (não é eixo de variação, só informação de venda)
-  // Rendimento por caixa escrito na descrição: "(CX 2,30)". Sem "CX", só aceita quando a unidade cadastrada é M2.
-  d = d.replace(/\(\s*(CX\.?\s*)?(\d+(?:[.,]\d+)?)\s*\)/, (m, cx, n) => { if (!cx && unit !== 'M2') return m; a.caixa_m2 = parseFloat(n.replace(',', '.')); return ' '; });
+  // Rendimento por caixa escrito na descrição: "(CX 2,30)". Só vale para PISOS/REVESTIMENTOS (nunca para embalagens
+  // como "TECPLUS CX 4,0KG" ou "CAIXA SIFONADA"). Sem "CX", só aceita "(2,30)" quando a unidade cadastrada é M2.
+  if (category === 'pisos-revestimentos') {
+    d = d.replace(/\(\s*(CX\.?\s*)?(\d+(?:[.,]\d+)?)\s*\)/, (m, cx, n) => {
+      const v = parseFloat(n.replace(',', '.'));
+      if ((!cx && unit !== 'M2') || !(v >= 0.1 && v <= 30)) return m;
+      a.caixa_m2 = v; return ' ';
+    });
+  }
   // marca (somente se escrita)
   const bre = new RegExp(`(^|[\\s(\\-])(${[...BRAND_SET].join('|')})(?=$|[\\s)\\-])`);
   d = d.replace(bre, (m, pre, b) => { a.marca = b; return `${pre} ${mk('marca')} `; });
@@ -95,9 +102,10 @@ const SMALL = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'com', 'sem', 
 export function pretty(s) {
   let t = ' ' + normalize(s) + ' ';
   t = t.replace(/\bP\/\s*/g, 'para ').replace(/\bC\/\s*/g, 'com ').replace(/\bS\/\s*/g, 'sem ').replace(/''/g, '"').replace(/\bMM(?=[ )]|$)/g, 'mm')
-       .replace(/\bPVC\b/g, 'PVC').replace(/\bLED\b/g, 'LED').replace(/\s+/g, ' ').trim();
+       .replace(/\bPVC\b/g, 'PVC').replace(/\bLED\b/g, 'LED').replace(/\(CX(\.?)\s/g, '(CX ').replace(/\s+/g, ' ').trim();
   return t.split(' ').map((w, i) => {
     const l = w.toLowerCase();
+    if (w === '(CX') return w;
     if (/^(PVC|LED|ABS|EPI|DN\d+|[A-Z]{2,4}-?\d+|\d.*|[A-Z]\d+)$/i.test(w) && /[0-9]|^(PVC|LED|ABS|EPI)$/i.test(w) && !/^\d+[a-z]?$/i.test(w)) return /^(PVC|LED|ABS|EPI)$/i.test(w) ? w.toUpperCase() : w;
     if (i > 0 && SMALL.has(l)) return l;
     return l.charAt(0).toUpperCase() + l.slice(1);

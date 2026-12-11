@@ -67,3 +67,9 @@ Catálogo importado: 9.364 itens de venda (5.449 ativos / 3.915 inativos). 342 i
 - `npm test`: 16/16 (carrinho, mensagem do WhatsApp, busca, variações, importação com erros, segredo de custo, só-ativos, CSRF, throttle de login, catálogo some ao desativar produto/link, imagem padronizada e recusada se pequena, associação por SKU, SEO/CSP).
 - Navegador (Playwright, Pixel 7 e desktop): home → categoria → busca → produto → variações → carrinho → checkout com validação → abertura do WhatsApp com a mensagem; painel: login, geração de catálogo e abertura do link do cliente; catálogo desativado exibe aviso amigável. Sem erros de console.
 - Não testado: envio real no WhatsApp (depende do app), desempenho em produção, hospedagem definitiva.
+
+## Classificação e unidades (revisão de cadastro)
+
+- **Categorias** são inferidas da descrição + NCM (`server/lib/taxonomy.mjs`), com regras por finalidade (ex.: luva de redução = hidráulico; luva de segurança = EPI; abraçadeira = ferragens). Itens sem identificação segura vão para **Revisão pendente** (fora da vitrine, nunca apagados). Ajustes manuais (`cat_manual`) são preservados. No painel: *Auditoria → Classificação por categoria* (reaplicar regras, baixar CSV).
+- **Unidade `CX;2,30`** (`parseUnit`): vendido por **caixa**, rendimento de 2,30 m² por caixa; o preço é o da caixa. A unidade original da planilha fica em `unit_src` para conferência. O rendimento também é lido de `(CX 2,30)` na descrição, **somente** em Pisos e Revestimentos. Caixas são sempre inteiras.
+- Pisos cadastrados em **M2** com rendimento continuam com o preço oculto até a loja confirmar se o valor é por caixa ou por m² (nada é convertido sem confirmação).

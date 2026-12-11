@@ -10,7 +10,7 @@ import * as Q from './lib/query.mjs';
 import { addToLibrary, usageMap, detach, removeFile } from './lib/media.mjs';
 import { saleModel, issuesOf, UNIT_INFO, boxOf, round2 } from './lib/sale.mjs';
 import { hashPassword, verifyPassword, createSession, getSession, destroySession, destroyUserSessions, loginThrottle, strongEnough, SESSION_TTL } from './lib/auth.mjs';
-import { readRows, mapRecords, applyImport, rebuildGroups } from './lib/importer.mjs';
+import { readRows, mapRecords, applyImport, rebuildGroups, reclassifyAll } from './lib/importer.mjs';
 import { normalize } from './lib/taxonomy.mjs';
 
 // Rotas assíncronas: erros viram resposta 500 em vez de derrubar a função.
@@ -342,9 +342,25 @@ export function createApp(db) {
     const out = [];
     for (const r of rows) {
       const a = typeof r.attrs === 'string' ? JSON.parse(r.attrs) : (r.attrs || {}), pr = { ...r, attrs: a }, sm = saleModel(pr);
-      out.push([r.sku, r.name_src, r.unit, r.price ?? '', sm.unit, boxOf(pr) ?? '', r.price_basis ?? '', sm.price ?? '', issuesOf(pr).map(i => i.code).join(',')]);
+      out.push([r.sku, r.name_src, r.unit_src || r.unit, r.price ?? '', sm.unit, boxOf(pr) ?? '', r.price_basis ?? '', sm.price ?? '', issuesOf(pr).map(i => i.code).join(',')]);
     }
     sendCsv(res, 'auditoria-unidades-precos.csv', ['sku', 'descricao_original', 'unidade_original', 'preco_original', 'unidade_de_venda', 'm2_por_caixa', 'base_do_preco', 'preco_unidade_de_venda', 'pendencias'], out);
+  }));
+
+  // classificação por categoria: revisão e reaplicação das regras (sem apagar nem desativar nada)
+  admin.get('/classification', wrap(async (req, res) => {
+    const cats = await db.all('SELECT c.slug,c.name,c.visible,(SELECT count(*)::int FROM products p WHERE p.category=c.slug) n,(SELECT count(*)::int FROM products p WHERE p.category=c.slug AND p.active) active FROM categories c ORDER BY c.position');
+    const pending = await db.all("SELECT sku,name_src,unit,ncm,active FROM products WHERE category='revisao-pendente' ORDER BY name_src LIMIT 500");
+    res.json({ categories: cats, pending });
+  }));
+  admin.get('/classification.csv', wrap(async (req, res) => {
+    const rows = await db.all('SELECT p.sku,p.name_src,p.unit,p.unit_src,p.ncm,p.active,c.name cat,p.sub,p.cat_manual FROM products p LEFT JOIN categories c ON c.slug=p.category ORDER BY c.position,p.sub,p.name_src');
+    sendCsv(res, 'classificacao-produtos.csv', ['sku', 'descricao_original', 'unidade_original', 'ncm', 'ativo', 'categoria', 'subcategoria', 'ajuste_manual'], rows.map(r => [r.sku, r.name_src, r.unit_src || r.unit, r.ncm ?? '', r.active ? 'sim' : 'nao', r.cat, r.sub ?? '', r.cat_manual ? 'sim' : 'nao']));
+  }));
+  admin.post('/reclassify', wrap(async (req, res) => {
+    const r = await reclassifyAll(db, { dryRun: req.body?.dryRun !== false });
+    if (req.body?.dryRun === false) await invalidate();
+    res.json({ applied: req.body?.dryRun === false, ...r, moves: r.moves.slice(0, 80) });
   }));
 
   // importação
