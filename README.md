@@ -37,6 +37,19 @@ Decisão de tecnologia: o repositório era um único `index.html` estático. Man
 - **Catálogos personalizados**: o vendedor escolhe categorias, subcategorias e/ou produtos avulsos, vê a contagem ao vivo, gera `/c/<nome>-<código>` e envia pelo WhatsApp. O cliente navega só naquela seleção, com carrinho e checkout normais, sem conta. A seleção é resolvida **a cada acesso** contra os produtos ativos: desativou, sumiu. Dá para desativar/excluir o link.
 - **Painel (`/admin`)**: login com senha forte (scrypt), sessão HttpOnly/SameSite=Strict, CSRF, limite de tentativas; dashboard; produtos (busca, filtros, edição, ativar/desativar em massa, mover categoria); importação XLSX/CSV com simulação e relatório; imagens (upload individual e em lote pelo SKU, otimização para WebP quadrado 900/360 px, lista de pendências em CSV); categorias/subcategorias/marcas; WhatsApp, dados da loja e exibição de preços.
 
+## Publicação (Vercel + Supabase)
+- Produção: https://toka-do-kankao.vercel.app (push em `main` publica). Banco: Postgres do Supabase (schema `toca`, papel próprio); local/testes usam PGlite.
+- Variáveis (nunca no repositório): `DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_USER`. O build roda `npm run build` (esbuild: JS/CSS minificados, com hash e divisão de código em `public/dist`).
+
+## Catálogos personalizados
+Cada catálogo é a **própria loja** em `/catalogo/<nome>`, filtrada pela seleção do vendedor (a mesma interface; só muda o escopo `?c=` nas consultas). Seleção explícita produto a produto, publicar/despublicar (rascunho visível só para o vendedor logado), duplicar (cópia independente), copiar link e compartilhar no WhatsApp. Produtos inativos somem na hora (respostas de catálogo nunca vão para cache).
+
+## Biblioteca de mídia
+Painel › Mídia: pastas, busca, miniaturas, renomear, mover, copiar endereço, excluir (com confirmação se estiver em uso), filtro "não utilizadas". Mesmo arquivo na mesma pasta é reaproveitado (hash). Não há seletor de arquivos nativo à mostra: o envio usa área própria (arrastar/soltar, colar, teclado) e o seletor em janela. Imagens viram WebP (miniatura 360 px); AVIF não é gerado (custo de CPU em função serverless). `/media/*` tem cache imutável.
+
+## Desempenho
+A vitrine não baixa mais o catálogo inteiro: `/api/home`, `/api/lista` (paginada, 24 por página), `/api/produto/:id`, `/api/sugestoes`, `POST /api/carrinho`. Dados públicos: `s-maxage=60` + `stale-while-revalidate`; admin, carrinho e catálogos: `no-store`. O primeiro conteúdo vem embutido no HTML. O carrinho é carregado sob demanda.
+
 ## Dados e privacidade
 A planilha traz **custo de compra e dados fiscais**; eles são ignorados na importação e nunca são enviados ao navegador (há teste para isso). Não commite a planilha: `data/*.xlsx`, o banco e `data/media` estão no `.gitignore`.
 Catálogo importado: 9.364 itens de venda (5.449 ativos / 3.915 inativos). 342 itens “CONSUMO” e 30 “IMOBILIZADO” são ignorados. Os 5.449 ativos formam ~3.500 produtos na vitrine após agrupar variações.
