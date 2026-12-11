@@ -67,7 +67,6 @@ function buildShell() {
     h('header', { class: 'header' }, h('div', { class: 'wrap' },
       link(url(), { class: 'brand', 'aria-label': `${s.store} – página inicial` }, h('img', { src: logoSrc(), width: 48, height: 48, alt: '' }), h('span', null, h('b', null, s.store.toUpperCase()), h('small', null, s.tagline))),
       form, h('button', { class: 'icon-btn', 'aria-label': 'Abrir pedido', onClick: openCart }, icon('cart', 26), badge))),
-    S.ctx ? h('div', { class: 'ctxbar' }, h('div', { class: 'wrap' }, icon('share', 18), h('span', null, `Seleção especial: ${S.ctx.title}`), h('a', { href: '/', style: { marginLeft: 'auto', textDecoration: 'underline' } }, 'Ver loja completa'))) : null,
     catNav,
     h('main', { id: 'app', tabindex: '-1' }),
     footer(), fab);
