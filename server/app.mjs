@@ -399,7 +399,7 @@ export function createApp(db) {
   // ---------- páginas / SEO ----------
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const baseUrl = (req) => (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-  const tplText = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+  const tplText = fs.readFileSync(path.join(ROOT, 'server', 'views', 'index.html'), 'utf8');
   const tpl = () => tplText;
   const money = (v) => v != null ? v.toFixed(2) : null;
   async function page(req, res, { title, desc, image, noindex, ld, canonical }) {
@@ -440,6 +440,6 @@ export async function ensureAdmin(db) {
   const username = (process.env.ADMIN_USER || 'admin').toLowerCase();
   const pw = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
   const { hash, salt } = await hashPassword(pw);
-  await db.run('INSERT INTO users(username,pass_hash,salt,must_change) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [username, hash, salt, !process.env.ADMIN_PASSWORD]);
+  await db.run('INSERT INTO users(username,pass_hash,salt,must_change) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [username, hash, salt, true]);
   return { username, password: process.env.ADMIN_PASSWORD ? null : pw };
 }

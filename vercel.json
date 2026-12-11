@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "npm install --omit=dev",
+  "functions": {
+    "api/index.mjs": { "maxDuration": 60, "memory": 1024, "includeFiles": "{server/views/**,public/admin.html}" }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/index" },
+    { "source": "/api/admin/:path*", "destination": "/api/index" },
+    { "source": "/api/store", "destination": "/api/index" },
+    { "source": "/api/health", "destination": "/api/index" },
+    { "source": "/api/catalogo/:slug", "destination": "/api/index" },
+    { "source": "/media/:kind/:file", "destination": "/api/index" },
+    { "source": "/produto/:path*", "destination": "/api/index" },
+    { "source": "/categoria/:path*", "destination": "/api/index" },
+    { "source": "/c/:path*", "destination": "/api/index" },
+    { "source": "/carrinho", "destination": "/api/index" },
+    { "source": "/busca", "destination": "/api/index" },
+    { "source": "/ofertas", "destination": "/api/index" },
+    { "source": "/admin", "destination": "/api/index" },
+    { "source": "/robots.txt", "destination": "/api/index" },
+    { "source": "/sitemap.xml", "destination": "/api/index" }
+  ],
+  "headers": [
+    { "source": "/(css|js|fonts|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }] }
+  ]
+}
