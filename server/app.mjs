@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, getSettings, bumpVersion, getVersion } from './lib/db.mjs';
 import { buildStore, resolveCatalog } from './lib/store.mjs';
+import * as Q from './lib/query.mjs';
+import { addToLibrary, usageMap, detach, removeFile } from './lib/media.mjs';
 import { saleModel, issuesOf, UNIT_INFO, boxOf, round2 } from './lib/sale.mjs';
 import { hashPassword, verifyPassword, createSession, getSession, destroySession, destroyUserSessions, loginThrottle, strongEnough, SESSION_TTL } from './lib/auth.mjs';
 import { readRows, mapRecords, applyImport, rebuildGroups } from './lib/importer.mjs';
@@ -45,34 +47,50 @@ export function createApp(db) {
   const cookie = (req, n) => (req.headers.cookie || '').split(/;\s*/).map(c => c.split('=')).find(c => c[0] === n)?.[1];
   const setCookie = (res, token, maxAge) => res.setHeader('Set-Cookie', `kk_sid=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(maxAge / 1000)}${isProd ? '; Secure' : ''}`);
 
-  // ---------- API pública ----------
-  const sendStore = (req, res, s) => {
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('ETag', s.etag); res.setHeader('Cache-Control', 'no-cache');
-    if (req.headers['if-none-match'] === s.etag) return res.status(304).end();
-    if (/gzip/.test(req.headers['accept-encoding'] || '')) { res.setHeader('Content-Encoding', 'gzip'); return res.end(s.gz); }
-    res.end(s.json);
-  };
+  // ---------- API pública (enxuta, paginada e com cache de CDN) ----------
+  // Respostas da loja podem ficar em cache por 60 s (e servir "velhas" por até 5 min enquanto atualizam em segundo plano).
+  // Nada administrativo passa por aqui. Catálogos personalizados e carrinho nunca são guardados em cache.
+  const CACHE_PUBLIC = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
   app.get('/api/health', wrap(async (req, res) => { await db.get('SELECT 1 ok'); res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true }); }));
-  app.get('/api/store', wrap(async (req, res) => sendStore(req, res, await getStore())));
-
-  app.get('/api/catalogo/:slug', wrap(async (req, res) => {
-    const c = await db.get('SELECT * FROM catalogs WHERE slug=$1 AND enabled=true', [String(req.params.slug)]);
-    if (!c) return res.status(404).json({ error: 'Catálogo não encontrado ou desativado.' });
-    db.run('UPDATE catalogs SET views=views+1 WHERE slug=$1', [c.slug]).catch(() => {});
-    const s = await getStore(), items = resolveCatalog(s, c.rules);
-    const counts = {}, subs = {};
-    for (const it of items) { counts[it.c] = (counts[it.c] || 0) + 1; subs[it.c + '::' + it.s] = (subs[it.c + '::' + it.s] || 0) + 1; }
-    const categories = s.categories.filter(k => counts[k.slug]).map(k => ({ ...k, count: counts[k.slug], subs: k.subs.map(x => ({ ...x, count: subs[k.slug + '::' + x.name] || 0 })).filter(x => x.count) }));
+  // escopo: loja inteira ou itens de um catálogo ativo (?c=slug). Catálogo desativado => 404 (nunca mostra o que foi desativado).
+  async function scope(req, res) {
+    const store = await getStore(), slug = req.query.c;
+    if (!slug) { res.setHeader('Cache-Control', CACHE_PUBLIC); return { store, items: store.items, catalog: null }; }
+    const catalog = await db.get('SELECT * FROM catalogs WHERE slug=$1 AND enabled=true', [String(slug)]);
+    if (!catalog) { res.status(404).json({ error: 'Catálogo não encontrado ou desativado.' }); return null; }
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
-    res.json({ catalog: { slug: c.slug, title: c.title, note: c.note }, settings: s.pub, categories, items });
+    return { store, items: Q.scopeOf(store, catalog), catalog };
+  }
+  const banners = async () => (await db.all('SELECT id,title,image,link FROM banners WHERE active AND image IS NOT NULL ORDER BY position,id')).map(b => ({ id: b.id, t: b.title, img: `/media/p/${b.image}`, th: `/media/t/${b.image}`, link: b.link || null }));
+  async function homePayload(sc) {
+    const data = Q.home(sc.store, sc.items, !!sc.catalog);
+    if (sc.catalog) data.catalog = { slug: sc.catalog.slug, title: sc.catalog.title, note: sc.catalog.note, cover: sc.catalog.cover ? `/media/p/${sc.catalog.cover}` : null };
+    else data.banners = await banners();
+    return data;
+  }
+  app.get('/api/home', wrap(async (req, res) => {
+    const sc = await scope(req, res); if (!sc) return;
+    if (sc.catalog) db.run('UPDATE catalogs SET views=views+1 WHERE slug=$1', [sc.catalog.slug]).catch(() => {});
+    res.json(await homePayload(sc));
+  }));
+  app.get('/api/lista', wrap(async (req, res) => { const sc = await scope(req, res); if (!sc) return; res.json(Q.list(sc.store, sc.items, req.query)); }));
+  app.get('/api/sugestoes', wrap(async (req, res) => { const sc = await scope(req, res); if (!sc) return; res.json(Q.suggest(sc.store, sc.items, req.query.q)); }));
+  app.get('/api/produto/:id', wrap(async (req, res) => {
+    const sc = await scope(req, res); if (!sc) return;
+    const r = Q.product(sc.store, sc.items, String(req.params.id));
+    if (!r) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ error: 'Produto indisponível.' }); }
+    res.json(r);
+  }));
+  app.post('/api/carrinho', wrap(async (req, res) => {
+    const skus = Array.isArray(req.body?.skus) ? req.body.skus.map(String) : [];
+    res.setHeader('Cache-Control', 'no-store'); res.json(Q.cartCheck(await getStore(), skus));
   }));
 
-  // ---------- mídia (guardada no banco; nome versionado => cache imutável) ----------
+  // ---------- mídia (guardada no banco; nomes únicos => cache imutável na CDN e no navegador) ----------
   app.get('/media/:kind(p|t)/:file', wrap(async (req, res) => {
     const m = await db.get('SELECT data, ctype FROM media WHERE name=$1', [`${req.params.kind}/${req.params.file}`]);
     if (!m) return res.status(404).end();
-    res.setHeader('Content-Type', m.ctype); res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    res.setHeader('Content-Type', m.ctype); res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
     res.end(m.data);
   }));
 
@@ -186,82 +204,106 @@ export function createApp(db) {
     await rebuildGroups(db); await invalidate(); res.json({ updated: list.length });
   }));
 
-  // imagens (WebP quadrado em fundo branco, gravado no banco; principal + galeria)
+  // ---------- biblioteca de mídia ----------
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 20 } });
-  const safeName = (sku) => String(sku).replace(/[^A-Za-z0-9_-]/g, '_');
-  async function saveImage(buf, base, version) {
-    const img = sharp(buf, { failOn: 'error', limitInputPixels: 80e6 }).rotate();
-    const meta = await img.metadata();
-    if (!meta.width || meta.width < 300 || meta.height < 300) throw new Error(`Imagem pequena demais (${meta.width}×${meta.height}); mínimo 300×300.`);
-    const fit = (n) => img.clone().flatten({ background: '#ffffff' }).resize(n, n, { fit: 'contain', background: '#ffffff' }).webp({ quality: 82 }).toBuffer();
-    const [big, small] = await Promise.all([fit(900), fit(360)]);
-    const file = `${base}-${version}.webp`;
-    await db.run("INSERT INTO media(name,kind,data) VALUES ($1,'p',$2) ON CONFLICT (name) DO UPDATE SET data=EXCLUDED.data, updated_at=now()", [`p/${file}`, big]);
-    await db.run("INSERT INTO media(name,kind,data) VALUES ($1,'t',$2) ON CONFLICT (name) DO UPDATE SET data=EXCLUDED.data, updated_at=now()", [`t/${file}`, small]);
-    return file;
-  }
-  const dropMedia = (files) => files.length ? db.run('DELETE FROM media WHERE name = ANY($1::text[])', [files.flatMap(f => [`p/${f}`, `t/${f}`])]) : null;
-  const ver = () => Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
-  admin.post('/products/:sku/image', upload.single('image'), wrap(async (req, res) => {
-    const p = await db.get('SELECT sku,image FROM products WHERE sku=$1', [req.params.sku]);
-    if (!p) return bad(res, 'Produto não encontrado.', 404);
+  const isFile = async (f) => !!(await db.get('SELECT 1 x FROM media_files WHERE file=$1', [f]));
+  const itemOut = (r, uses) => ({ id: r.id, file: r.file, name: r.name, folder: r.folder, w: r.w, h: r.h, bytes: r.bytes, orig: r.orig_name, createdAt: r.created_at, url: `/media/p/${r.file}`, thumb: `/media/t/${r.file}`, uses: uses || undefined });
+  admin.get('/media', wrap(async (req, res) => {
+    const { a, p } = P(), w = [];
+    if (req.query.folder) w.push(`folder=${p(String(req.query.folder))}`);
+    if (req.query.q) w.push(`(LOWER(name) LIKE ${p('%' + String(req.query.q).toLowerCase().replace(/[%_]/g, '') + '%')} OR LOWER(orig_name) LIKE ${p('%' + String(req.query.q).toLowerCase().replace(/[%_]/g, '') + '%')})`);
+    const use = await usageMap(db);
+    let rows = await db.all(`SELECT * FROM media_files ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY created_at DESC, id DESC`, a);
+    if (req.query.unused === '1') rows = rows.filter(r => !use.has(r.file));
+    const page = Math.max(1, +req.query.page || 1), size = Math.min(96, +req.query.size || 48);
+    const folders = await db.all('SELECT f.slug, f.name, f.builtin, (SELECT COUNT(*)::int FROM media_files m WHERE m.folder=f.slug) n FROM media_folders f ORDER BY position, name');
+    const unusedTotal = (await db.all('SELECT file FROM media_files')).filter(r => !use.has(r.file)).length;
+    res.json({ total: rows.length, page, size, unusedTotal, folders, items: rows.slice((page - 1) * size, page * size).map(r => itemOut(r, use.get(r.file) || [])) });
+  }));
+  admin.get('/media/item/:id', wrap(async (req, res) => {
+    const r = await db.get('SELECT * FROM media_files WHERE id=$1', [+req.params.id]); if (!r) return bad(res, 'Arquivo não encontrado.', 404);
+    res.json(itemOut(r, (await usageMap(db)).get(r.file) || []));
+  }));
+  admin.post('/media', upload.single('file'), wrap(async (req, res) => {
     if (!req.file) return bad(res, 'Envie um arquivo de imagem.');
     try {
-      const f = await saveImage(req.file.buffer, safeName(p.sku), ver());
-      await db.run('UPDATE products SET image=$1,image_source=COALESCE($2,image_source),updated_at=now() WHERE sku=$3', [f, str(req.body?.source, 300) || null, p.sku]);
-      if (p.image) await dropMedia([p.image]);
-      await invalidate(); res.json({ image: f });
-    } catch (e) { bad(res, 'Imagem inválida: ' + e.message); }
+      const { item, duplicate } = await addToLibrary(db, { buf: req.file.buffer, origName: req.file.originalname, folder: str(req.body?.folder, 60) || 'outros', name: str(req.body?.name, 120) });
+      if (!duplicate) await invalidate();
+      res.json({ duplicate, item: itemOut(item) });
+    } catch (e) { bad(res, e.message.startsWith('Input') || /unsupported|corrupt|bad|invalid/i.test(e.message) ? 'Arquivo de imagem inválido ou corrompido.' : e.message); }
   }));
-  admin.delete('/products/:sku/image', wrap(async (req, res) => {
-    const p = await db.get('SELECT image FROM products WHERE sku=$1', [req.params.sku]);
-    if (!p) return bad(res, 'Produto não encontrado.', 404);
-    if (p.image) await dropMedia([p.image]);
-    await db.run('UPDATE products SET image=NULL,image_source=NULL,updated_at=now() WHERE sku=$1', [req.params.sku]);
-    await invalidate(); res.json({ ok: true });
-  }));
-  admin.post('/products/:sku/gallery', upload.single('image'), wrap(async (req, res) => {
-    const p = await db.get('SELECT sku,gallery FROM products WHERE sku=$1', [req.params.sku]);
-    if (!p) return bad(res, 'Produto não encontrado.', 404);
+  // foto nomeada com o SKU (000123.jpg = principal; 000123_2.jpg = galeria): envia para a biblioteca e associa ao produto
+  admin.post('/media/by-sku', upload.single('file'), wrap(async (req, res) => {
     if (!req.file) return bad(res, 'Envie um arquivo de imagem.');
-    const g = Array.isArray(p.gallery) ? p.gallery : [];
-    if (g.length >= 8) return bad(res, 'Limite de 8 fotos na galeria.');
+    const stem = path.parse(req.file.originalname).name.trim(), m = stem.match(/^(.+?)_(\d{1,2})$/);
+    const sku = m && !(await db.get('SELECT 1 x FROM products WHERE sku=$1', [stem])) ? m[1] : stem, isGal = sku !== stem;
+    const p = await db.get('SELECT sku,name,category,image,gallery FROM products WHERE sku=$1', [sku]);
+    if (!p) return bad(res, `Nenhum produto com o código ${sku}.`, 404);
+    const folder = p.category === 'tintas' ? 'tintas-e-cores' : p.category === 'pisos-revestimentos' ? 'pisos-e-revestimentos' : p.category === 'ferramentas' ? 'ferramentas' : 'produtos';
     try {
-      const f = await saveImage(req.file.buffer, safeName(p.sku) + '_g', ver());
-      await db.run('UPDATE products SET gallery=$1::jsonb,updated_at=now() WHERE sku=$2', [JSON.stringify([...g, f]), p.sku]);
-      await invalidate(); res.json({ gallery: [...g, f] });
-    } catch (e) { bad(res, 'Imagem inválida: ' + e.message); }
+      const { item } = await addToLibrary(db, { buf: req.file.buffer, origName: req.file.originalname, folder, name: `${p.sku} ${p.name}`.slice(0, 120) });
+      if (isGal) { const g = Array.isArray(p.gallery) ? p.gallery : []; if (g.length >= 8) return bad(res, 'Galeria cheia (8 fotos).'); if (!g.includes(item.file)) await db.run('UPDATE products SET gallery=$1::jsonb,updated_at=now() WHERE sku=$2', [JSON.stringify([...g, item.file]), p.sku]); }
+      else await db.run('UPDATE products SET image=$1,image_source=COALESCE($2,image_source),updated_at=now() WHERE sku=$3', [item.file, str(req.body?.source, 300) || null, p.sku]);
+      await invalidate(); res.json({ sku: p.sku, gallery: isGal, item: itemOut(item) });
+    } catch (e) { bad(res, e.message); }
   }));
-  admin.delete('/products/:sku/gallery/:file', wrap(async (req, res) => {
-    const p = await db.get('SELECT gallery FROM products WHERE sku=$1', [req.params.sku]);
-    if (!p) return bad(res, 'Produto não encontrado.', 404);
-    const g = (Array.isArray(p.gallery) ? p.gallery : []).filter(x => x !== req.params.file);
-    await db.run('UPDATE products SET gallery=$1::jsonb WHERE sku=$2', [JSON.stringify(g), req.params.sku]);
-    await dropMedia([req.params.file]); await invalidate(); res.json({ gallery: g });
+  admin.patch('/media/:id', wrap(async (req, res) => {
+    const r = await db.get('SELECT * FROM media_files WHERE id=$1', [+req.params.id]); if (!r) return bad(res, 'Arquivo não encontrado.', 404);
+    const name = req.body?.name !== undefined ? str(req.body.name, 120) : r.name; if (!name) return bad(res, 'Informe um nome.');
+    let folder = r.folder;
+    if (req.body?.folder !== undefined) { if (!(await db.get('SELECT 1 x FROM media_folders WHERE slug=$1', [req.body.folder]))) return bad(res, 'Pasta inexistente.'); folder = req.body.folder; }
+    await db.run('UPDATE media_files SET name=$1, folder=$2, updated_at=now() WHERE id=$3', [name, folder, r.id]);
+    res.json(itemOut(await db.get('SELECT * FROM media_files WHERE id=$1', [r.id]), (await usageMap(db)).get(r.file) || []));
   }));
-  // upload em massa: o NOME DO ARQUIVO é o SKU (000123.jpg = principal; 000123_2.jpg = galeria). Associação explícita.
-  admin.post('/images/bulk', upload.array('images', 20), wrap(async (req, res) => {
-    const out = { ok: 0, errors: [] };
-    for (const f of req.files || []) {
-      const stem = path.parse(f.originalname).name.trim(), m = stem.match(/^(.+?)_(\d{1,2})$/);
-      const sku = m && !(await db.get('SELECT 1 x FROM products WHERE sku=$1', [stem])) ? m[1] : stem;
-      const isGal = sku !== stem;
-      const p = await db.get('SELECT sku,image,gallery FROM products WHERE sku=$1', [sku]);
-      if (!p) { out.errors.push({ file: f.originalname, msg: 'Nenhum produto com este SKU.' }); continue; }
-      try {
-        if (isGal) {
-          const g = Array.isArray(p.gallery) ? p.gallery : []; if (g.length >= 8) throw new Error('Galeria cheia (8 fotos).');
-          const n = await saveImage(f.buffer, safeName(p.sku) + '_g', ver());
-          await db.run('UPDATE products SET gallery=$1::jsonb WHERE sku=$2', [JSON.stringify([...g, n]), p.sku]);
-        } else {
-          const n = await saveImage(f.buffer, safeName(p.sku), ver());
-          await db.run('UPDATE products SET image=$1,image_source=COALESCE($2,image_source),updated_at=now() WHERE sku=$3', [n, str(req.body?.source, 300) || null, p.sku]);
-          if (p.image) await dropMedia([p.image]);
-        }
-        out.ok++;
-      } catch (e) { out.errors.push({ file: f.originalname, msg: e.message }); }
+  // exclusão: arquivo em uso só é removido com force=1 (as referências são desfeitas)
+  admin.post('/media/delete', wrap(async (req, res) => {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter(Number.isInteger).slice(0, 500) : [];
+    if (!ids.length) return bad(res, 'Nenhum arquivo selecionado.');
+    const rows = await db.all('SELECT * FROM media_files WHERE id = ANY($1::int[])', [ids]), use = await usageMap(db);
+    const inUse = rows.filter(r => use.has(r.file));
+    if (inUse.length && !req.body.force) return res.status(409).json({ error: `${inUse.length} arquivo(s) estão em uso.`, inUse: inUse.map(r => ({ id: r.id, name: r.name, uses: use.get(r.file) })) });
+    for (const r of rows) { if (use.has(r.file)) await detach(db, r.file); await removeFile(db, r.file); }
+    await rebuildGroups(db); await invalidate(); res.json({ deleted: rows.length });
+  }));
+  admin.post('/media-folders', wrap(async (req, res) => {
+    const name = str(req.body?.name, 40); if (!name) return bad(res, 'Informe o nome da pasta.');
+    const slug = normalize(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (!slug || await db.get('SELECT 1 x FROM media_folders WHERE slug=$1', [slug])) return bad(res, 'Já existe uma pasta com este nome.');
+    await db.run('INSERT INTO media_folders(slug,name,position) VALUES ($1,$2,(SELECT COALESCE(MAX(position),0)+1 FROM media_folders))', [slug, name]); res.json({ slug, name });
+  }));
+  // associações (sempre por arquivo da biblioteca: nada é copiado)
+  admin.put('/products/:sku/media', wrap(async (req, res) => {
+    const p = await db.get('SELECT sku FROM products WHERE sku=$1', [req.params.sku]); if (!p) return bad(res, 'Produto não encontrado.', 404);
+    const sets = [], { a, p: pp } = P();
+    if (req.body?.image !== undefined) { if (req.body.image !== null && !(await isFile(req.body.image))) return bad(res, 'Imagem não encontrada na biblioteca.'); sets.push(`image=${pp(req.body.image)}`); }
+    if (req.body?.gallery !== undefined) {
+      const g = Array.isArray(req.body.gallery) ? [...new Set(req.body.gallery.map(String))].slice(0, 8) : null; if (!g) return bad(res, 'Galeria inválida.');
+      for (const f of g) if (!(await isFile(f))) return bad(res, 'Imagem da galeria não encontrada na biblioteca.');
+      sets.push(`gallery=${pp(JSON.stringify(g))}::jsonb`);
     }
-    await invalidate(); res.json(out);
+    if (!sets.length) return bad(res, 'Nada para atualizar.');
+    await db.run(`UPDATE products SET ${sets.join(',')},updated_at=now() WHERE sku=${pp(p.sku)}`, a); await invalidate();
+    const r = await db.get('SELECT image,gallery FROM products WHERE sku=$1', [p.sku]); res.json({ image: r.image, gallery: r.gallery });
+  }));
+  admin.get('/banners', wrap(async (req, res) => res.json(await db.all('SELECT id,title,image,link,position,active FROM banners ORDER BY position,id'))));
+  admin.post('/banners', wrap(async (req, res) => {
+    const title = str(req.body?.title, 100); if (!title) return bad(res, 'Dê um título ao banner.');
+    const img = req.body?.image || null; if (img && !(await isFile(img))) return bad(res, 'Imagem não encontrada na biblioteca.');
+    const link = str(req.body?.link, 300) || null; if (link && !/^(\/|https?:\/\/)/.test(link)) return bad(res, 'O link deve começar com / ou https://');
+    const r = await db.get('INSERT INTO banners(title,image,link,position) VALUES ($1,$2,$3,(SELECT COALESCE(MAX(position),0)+1 FROM banners)) RETURNING id', [title, img, link]); await invalidate(); res.json({ id: r.id });
+  }));
+  admin.patch('/banners/:id', wrap(async (req, res) => {
+    const b = await db.get('SELECT * FROM banners WHERE id=$1', [+req.params.id]); if (!b) return bad(res, 'Banner não encontrado.', 404);
+    const img = req.body?.image === undefined ? b.image : req.body.image; if (img && !(await isFile(img))) return bad(res, 'Imagem não encontrada na biblioteca.');
+    const link = req.body?.link === undefined ? b.link : (str(req.body.link, 300) || null); if (link && !/^(\/|https?:\/\/)/.test(link)) return bad(res, 'O link deve começar com / ou https://');
+    await db.run('UPDATE banners SET title=$1,image=$2,link=$3,position=$4,active=$5 WHERE id=$6', [str(req.body?.title, 100) || b.title, img, link, req.body?.position === undefined ? b.position : +req.body.position, req.body?.active === undefined ? b.active : !!req.body.active, b.id]); await invalidate(); res.json({ ok: true });
+  }));
+  admin.delete('/banners/:id', wrap(async (req, res) => { await db.run('DELETE FROM banners WHERE id=$1', [+req.params.id]); await invalidate(); res.json({ ok: true }); }));
+  admin.post('/brands/logo', wrap(async (req, res) => {
+    const brand = str(req.body?.brand, 80), file = req.body?.file || null; if (!brand) return bad(res, 'Informe a marca.');
+    if (file && !(await isFile(file))) return bad(res, 'Imagem não encontrada na biblioteca.');
+    if (file) await db.run('INSERT INTO settings(k,v) VALUES ($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v', ['brand_logo:' + brand, file]); else await db.run('DELETE FROM settings WHERE k=$1', ['brand_logo:' + brand]);
+    await invalidate(); res.json({ ok: true });
   }));
   const csvQ = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const sendCsv = (res, name, head, rows) => { res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', `attachment; filename="${name}"`); res.send('\uFEFF' + head.join(';') + '\n' + rows.map(r => r.map(csvQ).join(';')).join('\n')); };
@@ -333,7 +375,8 @@ export function createApp(db) {
   admin.patch('/categories/:slug', wrap(async (req, res) => {
     const c = await db.get('SELECT * FROM categories WHERE slug=$1', [req.params.slug]); if (!c) return bad(res, 'Categoria não encontrada.', 404);
     const b = req.body || {};
-    await db.run('UPDATE categories SET name=$1,icon=$2,color=$3,position=$4,visible=$5 WHERE slug=$6', [str(b.name, 60) || c.name, str(b.icon, 20) || c.icon, /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : c.color, Number.isFinite(+b.position) ? +b.position : c.position, b.visible === undefined ? c.visible : !!b.visible, c.slug]);
+    let image = c.image; if (b.image !== undefined) { image = b.image || null; if (image && !(await isFile(image))) return bad(res, 'Imagem não encontrada na biblioteca.'); }
+    await db.run('UPDATE categories SET name=$1,icon=$2,color=$3,position=$4,visible=$5,image=$7 WHERE slug=$6', [str(b.name, 60) || c.name, str(b.icon, 20) || c.icon, /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : c.color, Number.isFinite(+b.position) ? +b.position : c.position, b.visible === undefined ? c.visible : !!b.visible, c.slug, image]);
     await invalidate(); res.json({ ok: true });
   }));
   admin.post('/categories/:slug/rename-sub', wrap(async (req, res) => {
@@ -352,7 +395,7 @@ export function createApp(db) {
     const arr = (v, n = 500) => Array.isArray(v) ? [...new Set(v.map(x => String(x).slice(0, 120)))].slice(0, n) : [];
     return { categories: arr(b?.categories, 50), subs: arr(b?.subs, 200), items: arr(b?.items, 2000) };
   };
-  const catalogOut = (c, s) => ({ slug: c.slug, title: c.title, note: c.note, enabled: !!c.enabled, views: c.views, createdAt: c.created_at, updatedAt: c.updated_at, rules: c.rules, count: resolveCatalog(s, c.rules).length });
+  const catalogOut = (c, s) => ({ slug: c.slug, title: c.title, note: c.note, enabled: !!c.enabled, views: c.views, createdAt: c.created_at, updatedAt: c.updated_at, rules: c.rules, cover: c.cover || null, count: resolveCatalog(s, c.rules).length });
   admin.get('/catalogs', wrap(async (req, res) => { const s = await getStore(); res.json((await db.all('SELECT * FROM catalogs ORDER BY created_at DESC')).map(c => catalogOut(c, s))); }));
   admin.post('/catalogs', wrap(async (req, res) => {
     const title = str(req.body?.title, 100); if (!title) return bad(res, 'Dê um nome ao catálogo.');
@@ -366,7 +409,8 @@ export function createApp(db) {
   admin.patch('/catalogs/:slug', wrap(async (req, res) => {
     const c = await db.get('SELECT * FROM catalogs WHERE slug=$1', [req.params.slug]); if (!c) return bad(res, 'Catálogo não encontrado.', 404);
     const b = req.body || {}, rules = b.categories || b.subs || b.items ? rulesOf(b) : c.rules;
-    await db.run('UPDATE catalogs SET title=$1,note=$2,rules=$3::jsonb,enabled=$4,updated_at=now() WHERE slug=$5', [str(b.title, 100) || c.title, b.note === undefined ? c.note : (str(b.note, 400) || null), JSON.stringify(rules), b.enabled === undefined ? c.enabled : !!b.enabled, c.slug]);
+    let cover = c.cover; if (b.cover !== undefined) { cover = b.cover || null; if (cover && !(await isFile(cover))) return bad(res, 'Imagem não encontrada na biblioteca.'); }
+    await db.run('UPDATE catalogs SET title=$1,note=$2,rules=$3::jsonb,enabled=$4,updated_at=now(),cover=$6 WHERE slug=$5', [str(b.title, 100) || c.title, b.note === undefined ? c.note : (str(b.note, 400) || null), JSON.stringify(rules), b.enabled === undefined ? c.enabled : !!b.enabled, c.slug, cover]);
     res.json(catalogOut(await db.get('SELECT * FROM catalogs WHERE slug=$1', [c.slug]), await getStore()));
   }));
   admin.delete('/catalogs/:slug', wrap(async (req, res) => { await db.run('DELETE FROM catalogs WHERE slug=$1', [req.params.slug]); res.json({ ok: true }); }));
@@ -388,6 +432,10 @@ export function createApp(db) {
       await up('whatsapp', n);
     }
     for (const [k, max] of Object.entries(allowed)) if (b[k] !== undefined) await up(k, str(b[k], max));
+    for (const k of ['logo_file', 'favicon_file', 'og_file']) if (b[k] !== undefined) {
+      if (b[k] && !(await isFile(b[k]))) return bad(res, 'Imagem não encontrada na biblioteca.');
+      if (b[k]) await up(k, b[k]); else await db.run('DELETE FROM settings WHERE k=$1', [k]);
+    }
     if (b.show_prices !== undefined) await up('show_prices', b.show_prices ? '1' : '0');
     await invalidate(); res.json(await getSettings(db));
   }));
@@ -402,24 +450,25 @@ export function createApp(db) {
   const tplText = fs.readFileSync(path.join(ROOT, 'server', 'views', 'index.html'), 'utf8');
   const tpl = () => tplText;
   const money = (v) => v != null ? v.toFixed(2) : null;
-  async function page(req, res, { title, desc, image, noindex, ld, canonical }) {
+  async function page(req, res, { title, desc, image, noindex, ld, canonical, boot }) {
     const u = baseUrl(req), site = (await getStore()).pub.store;
     const meta = `<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${esc(u + canonical)}">`}
-<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(u + (image || '/img/og.jpg'))}"><meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(u + (image || (await getStore()).pub.og || '/img/og.jpg'))}">
+<link rel="icon" href="${esc((await getStore()).pub.favicon || '/img/favicon.png')}"><meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">${ld ? `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}`;
-    res.setHeader('Cache-Control', 'no-cache'); res.type('html').send(tpl().replace('<!--META-->', meta));
+    res.setHeader('Cache-Control', noindex ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=600'); res.type('html').send(tpl().replace('<!--META-->', meta + (boot ? `\n<script type="application/json" id="boot">${JSON.stringify(boot).replace(/</g, '\\u003c')}</script>` : '')));
   }
   const notFound = (res) => res.status(404).type('html').send(tpl().replace('<!--META-->', '<title>Página não encontrada</title><meta name="robots" content="noindex">'));
-  app.get('/', wrap(async (req, res) => { const S = await getStore(), p = S.pub; await page(req, res, { title: `${p.store} | Materiais de construção em Monsenhor Tabosa – CE`, desc: `${p.tagline}. ${S.items.length} produtos, pedido direto pelo WhatsApp. ${p.address}.`, canonical: '/', ld: { '@context': 'https://schema.org', '@type': 'HardwareStore', name: p.store, address: p.address, telephone: '+' + p.whatsapp, url: baseUrl(req), image: baseUrl(req) + '/img/logo.png' } }); }));
-  app.get('/categoria/:slug/:sub?', wrap(async (req, res) => { const S = await getStore(), c = S.categories.find(x => x.slug === req.params.slug); if (!c) return notFound(res); await page(req, res, { title: `${c.name} | ${S.pub.store}`, desc: `${c.count} produtos de ${c.name} na ${S.pub.store}. Escolha as opções e peça pelo WhatsApp.`, canonical: `/categoria/${c.slug}` }); }));
+  app.get('/', wrap(async (req, res) => { const S = await getStore(), p = S.pub; await page(req, res, { title: `${p.store} | Materiais de construção em Monsenhor Tabosa – CE`, desc: `${p.tagline}. ${S.items.length} produtos, pedido direto pelo WhatsApp. ${p.address}.`, canonical: '/', boot: { u: '/api/home', d: await homePayload({ store: S, items: S.items, catalog: null }) }, ld: { '@context': 'https://schema.org', '@type': 'HardwareStore', name: p.store, address: p.address, telephone: '+' + p.whatsapp, url: baseUrl(req), image: baseUrl(req) + '/img/logo.png' } }); }));
+  app.get('/categoria/:slug/:sub?', wrap(async (req, res) => { const S = await getStore(), c = S.categories.find(x => x.slug === req.params.slug); if (!c) return notFound(res); await page(req, res, { title: `${c.name} | ${S.pub.store}`, desc: `${c.count} produtos de ${c.name} na ${S.pub.store}. Escolha as opções e peça pelo WhatsApp.`, canonical: `/categoria/${c.slug}`, boot: req.params.sub ? undefined : { u: `/api/lista?cat=${c.slug}&page=1`, d: Q.list(S, S.items, { cat: c.slug, page: 1 }) } }); }));
   app.get('/produto/:id/:slug?', wrap(async (req, res) => {
     const S = await getStore(), it = S.itemById.get(req.params.id);
     if (!it) return notFound(res);
     const prices = it.v.map(v => v.p).filter(Boolean), cat = S.categories.find(c => c.slug === it.c);
     const ld = { '@context': 'https://schema.org', '@type': 'Product', name: it.n, sku: it.v[0].sku, category: cat?.name, ...(it.b ? { brand: { '@type': 'Brand', name: it.b } } : {}), ...(it.img ? { image: baseUrl(req) + it.img } : {}), ...(prices.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'BRL', lowPrice: money(Math.min(...prices)), highPrice: money(Math.max(...prices)), offerCount: prices.length, availability: 'https://schema.org/InStock' } } : {}) };
-    await page(req, res, { title: `${it.n} | ${S.pub.store}`, desc: `${it.n}${it.b ? ' – ' + it.b : ''}. ${it.v.length > 1 ? it.v.length + ' opções disponíveis. ' : ''}Peça pelo WhatsApp na ${S.pub.store}.`, image: it.img, canonical: `/produto/${it.id}/${S.slugify(it.n)}`, ld });
+    await page(req, res, { title: `${it.n} | ${S.pub.store}`, desc: `${it.n}${it.b ? ' – ' + it.b : ''}. ${it.v.length > 1 ? it.v.length + ' opções disponíveis. ' : ''}Peça pelo WhatsApp na ${S.pub.store}.`, image: it.img, canonical: `/produto/${it.id}/${S.slugify(it.n)}`, ld, boot: { u: `/api/produto/${it.id}`, d: Q.product(S, S.items, it.id) } });
   }));
   app.get(['/c/:slug', '/c/:slug/*'], wrap(async (req, res) => { const c = await db.get('SELECT title FROM catalogs WHERE slug=$1 AND enabled=true', [req.params.slug]); const S = await getStore(); await page(req, res, { title: `${c ? c.title : 'Catálogo'} | ${S.pub.store}`, desc: 'Catálogo selecionado pelo nosso vendedor.', noindex: true }); }));
   app.get(['/carrinho', '/busca', '/ofertas'], wrap(async (req, res) => { const S = await getStore(); await page(req, res, { title: `${S.pub.store}`, desc: S.pub.tagline, noindex: req.path === '/carrinho', canonical: req.path }); }));

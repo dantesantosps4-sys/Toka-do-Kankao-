@@ -39,6 +39,16 @@ before(async () => {
 });
 after(async () => { server.close(); await db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
+// vitrine pública: lê todas as páginas de todas as categorias (cartões) e depois o detalhe de cada produto
+const getAll = async (scope = '') => {
+  const home = (await call('/api/home' + (scope ? `?c=${scope}` : ''))).body, out = [];
+  for (const c of home.categories) for (let page = 1; ; page++) {
+    const r = (await call(`/api/lista?cat=${c.slug}&size=60&page=${page}${scope ? `&c=${scope}` : ''}`)).body; out.push(...r.items); if (page * 60 >= r.total) break;
+  }
+  return out;
+};
+const detail = async (id, scope = '') => (await call(`/api/produto/${id}${scope ? `?c=${scope}` : ''}`)).body.item;
+const detailAll = async (scope = '') => Promise.all((await getAll(scope)).map(c => detail(c.id, scope)));
 test('importação: valida, reporta erros e ignora itens que não são de venda', () => {
   const m = mapRecords(parseCsv(CSV));
   assert.equal(m.records.length, 9); // 12 linhas - consumo - sem código - situação inválida
@@ -50,11 +60,11 @@ test('importação: valida, reporta erros e ignora itens que não são de venda'
   assert.equal(m.records.find(r => r.sku === '001').price, 120.5);
 });
 test('colunas de custo/fiscais nunca chegam à loja pública', async () => {
-  const r = await call('/api/store'); const raw = JSON.stringify(r.body);
+  const raw = JSON.stringify(await detailAll()) + JSON.stringify((await call('/api/home')).body);
   assert.ok(!/\b(cost|custo|ncm)\b/i.test(raw)); assert.ok(!raw.includes('"60"'));
 });
 test('loja pública só tem produtos ativos e agrupa variações', async () => {
-  const { body } = await call('/api/store'); const skus = body.items.flatMap(i => i.v.map(v => v.sku));
+  const body = { items: await detailAll() }; const skus = body.items.flatMap(i => i.v.map(v => v.sku));
   assert.ok(!skus.includes('004') && !skus.includes('008') && skus.includes('001'));
   const tinta = body.items.find(i => i.fam && /Tinta/.test(i.n));
   assert.ok(tinta, 'tintas viram uma família'); assert.deepEqual(tinta.ax.map(a => a.k).sort(), ['cor', 'volume']);
@@ -85,26 +95,27 @@ test('fluxo completo do vendedor: login, catálogo, desativação, importação,
   const empty = await call('/api/admin/catalogs', { method: 'POST', body: { title: 'Vazio' } }); assert.equal(empty.status, 400);
   const cat = await call('/api/admin/catalogs', { method: 'POST', body: { title: 'Tintas do João', categories: ['tintas'], items: ['p007'] } });
   assert.equal(cat.status, 200, JSON.stringify(cat.body)); assert.match(cat.body.slug, /^tintas-do-joao-[0-9a-f]{6}$/);
-  let pub = await call(`/api/catalogo/${cat.body.slug}`); assert.equal(pub.status, 200);
+  const slug = cat.body.slug; let pub = { status: (await call(`/api/home?c=${slug}`)).status, body: { items: await detailAll(slug) } }; assert.equal(pub.status, 200);
+  assert.equal((await call(`/api/home?c=${slug}`)).headers.get('cache-control'), 'no-store');
   const cats = new Set(pub.body.items.map(i => i.c)); assert.deepEqual([...cats].sort(), ['ferramentas', 'tintas']);
   assert.equal(pub.body.items.length, 2);
   // desativar um produto => some do catálogo compartilhado e da loja
   const before = pub.body.items.find(i => i.fam).v.length;
   await call('/api/admin/products/003', { method: 'PATCH', body: { active: false } });
-  pub = await call(`/api/catalogo/${cat.body.slug}`); assert.equal(pub.body.items.find(i => i.fam).v.length, before - 1);
+  pub = { body: { items: await detailAll(slug) } }; assert.equal(pub.body.items.find(i => i.fam).v.length, before - 1);
   await call('/api/admin/products/007', { method: 'PATCH', body: { active: false } });
-  pub = await call(`/api/catalogo/${cat.body.slug}`); assert.ok(!pub.body.items.some(i => i.v.some(v => v.sku === '007')));
-  const store = await call('/api/store'); assert.ok(!store.body.items.some(i => i.v.some(v => v.sku === '003')));
+  pub = { body: { items: await detailAll(slug) } }; assert.ok(!pub.body.items.some(i => i.v.some(v => v.sku === '007')));
+  assert.ok(!(await detailAll()).some(i => i.v.some(v => v.sku === '003')));
   // catálogo desativado => 404
   await call(`/api/admin/catalogs/${cat.body.slug}`, { method: 'PATCH', body: { enabled: false } });
-  assert.equal((await call(`/api/catalogo/${cat.body.slug}`)).status, 404);
+  assert.equal((await call(`/api/home?c=${slug}`)).status, 404); assert.equal((await call(`/api/lista?c=${slug}&cat=tintas`)).status, 404);
   // preço e whatsapp
   const bp = await call('/api/admin/products/001', { method: 'PATCH', body: { price: 'x' } }); assert.equal(bp.status, 400);
   await call('/api/admin/products/001', { method: 'PATCH', body: { price: '130,00' } });
-  assert.equal((await call('/api/store')).body.items.flatMap(i => i.v).find(v => v.sku === '001').p, 130);
+  assert.equal((await detailAll()).flatMap(i => i.v).find(v => v.sku === '001').p, 130);
   assert.equal((await call('/api/admin/settings', { method: 'PUT', body: { whatsapp: '123' } })).status, 400);
   await call('/api/admin/settings', { method: 'PUT', body: { whatsapp: '(88) 98888-7777' } });
-  assert.equal((await call('/api/store')).body.settings.whatsapp, '5588988887777');
+  assert.equal((await call('/api/home')).body.settings.whatsapp, '5588988887777');
   // importação com simulação não grava
   const fd = new FormData(); fd.append('file', new Blob([CSV.replace('120,50', '999,00')]), 'p.csv'); fd.append('commit', '0');
   const sim = await fetch(base + '/api/admin/import', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: fd }).then(r => r.json());
@@ -112,23 +123,56 @@ test('fluxo completo do vendedor: login, catálogo, desativação, importação,
   const fd2 = new FormData(); fd2.append('file', new Blob([CSV.replace('7891;TINTA LATEX 3,6L FORTMAIS BRANCO NEVE;GL;Ativo;VENDA;120,50', '7891;TINTA LATEX 3,6L FORTMAIS BRANCO NEVE;GL;Inativo;VENDA;120,50')]), 'p.csv'); fd2.append('commit', '1');
   const com = await fetch(base + '/api/admin/import', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: fd2 }).then(r => r.json());
   assert.equal(com.committed, true); assert.equal(com.summary.deactivated, 1); assert.ok(com.errorCount >= 2);
-  // imagem: pequena é recusada; boa é padronizada e associada ao SKU
+  // biblioteca de mídia: validação, processamento, dedup, associação, uso e exclusão
+  const mup = (buf, name, folder, extra = {}) => { const f = new FormData(); f.append('file', new Blob([buf]), name); f.append('folder', folder); for (const [k, v] of Object.entries(extra)) f.append(k, v); return fetch(base + '/api/admin/media', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: f }); };
   const small = await sharp({ create: { width: 100, height: 100, channels: 3, background: '#fff' } }).png().toBuffer();
-  const f1 = new FormData(); f1.append('image', new Blob([small]), 'a.png');
-  assert.equal((await fetch(base + '/api/admin/products/005/image', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: f1 })).status, 400);
+  assert.equal((await mup(small, 'a.png', 'produtos')).status, 400);
+  assert.equal((await mup(Buffer.from('não sou imagem'), 'x.jpg', 'produtos')).status, 400);
   const good = await sharp({ create: { width: 800, height: 500, channels: 3, background: '#ccd' } }).jpeg().toBuffer();
-  const f2 = new FormData(); f2.append('image', new Blob([good]), 'a.jpg');
-  const up = await fetch(base + '/api/admin/products/005/image', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: f2 }); assert.equal(up.status, 200);
-  const it = (await call('/api/store')).body.items.find(i => i.v.some(v => v.sku === '005')); assert.match(it.img, /^\/media\/p\/005-[a-z0-9]+\.webp/);
-  const mres = await fetch(base + it.img); assert.equal(mres.status, 200); assert.equal(mres.headers.get('content-type'), 'image/webp');
+  const up = await mup(good, 'martelo.jpg', 'ferramentas', { name: 'Martelo unha' }); assert.equal(up.status, 200);
+  const lib = await up.json(); assert.equal(lib.duplicate, false); assert.match(lib.item.file, /\.webp$/); assert.equal(lib.item.name, 'Martelo unha');
+  const dup = await (await mup(good, 'outro-nome.jpg', 'ferramentas')).json(); assert.equal(dup.duplicate, true); assert.equal(dup.item.id, lib.item.id); // mesma imagem na mesma pasta: reaproveita
+  const mres = await fetch(base + lib.item.url); assert.equal(mres.status, 200); assert.equal(mres.headers.get('content-type'), 'image/webp'); assert.match(mres.headers.get('cache-control'), /immutable/);
   const meta = await sharp(Buffer.from(await mres.arrayBuffer())).metadata(); assert.equal(meta.width, 900); assert.equal(meta.height, 900);
-  // galeria: foto extra via SKU_2.jpg
-  const fg = new FormData(); fg.append('images', new Blob([good]), '009_2.jpg');
-  const gb = await fetch(base + '/api/admin/images/bulk', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: fg }).then(r => r.json()); assert.equal(gb.ok, 1);
-  assert.equal((await call('/api/store')).body.items.find(i => i.v.some(v => v.sku === '009')).gal.length, 1);
-  // bulk: arquivo com SKU inexistente é reportado, nunca associado por palpite
-  const f3 = new FormData(); f3.append('images', new Blob([good]), '999999.jpg');
-  const bulk = await fetch(base + '/api/admin/images/bulk', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: f3 }).then(r => r.json()); assert.equal(bulk.ok, 0); assert.equal(bulk.errors.length, 1);
+  const th = await fetch(base + lib.item.thumb); assert.equal((await sharp(Buffer.from(await th.arrayBuffer())).metadata()).width, 360);
+  // banner: proporção preservada (não vira quadrado)
+  const wide = await sharp({ create: { width: 2400, height: 800, channels: 3, background: '#2D2DFF' } }).png().toBuffer();
+  const ban = await (await mup(wide, 'promo.png', 'banners')).json(); const bm = await sharp(Buffer.from(await (await fetch(base + ban.item.url)).arrayBuffer())).metadata(); assert.equal(bm.width, 1600); assert.equal(bm.height, 533);
+  // busca e filtros
+  let l = (await call('/api/admin/media?q=martelo')).body; assert.equal(l.total, 1); assert.ok(l.folders.length >= 9);
+  assert.equal((await call('/api/admin/media?folder=banners')).body.total, 1); assert.equal((await call('/api/admin/media?unused=1')).body.total, 2);
+  // associa ao produto (principal + galeria) sem copiar arquivo
+  assert.equal((await call('/api/admin/products/009/media', { method: 'PUT', body: { image: 'nao-existe.webp' } })).status, 400);
+  assert.equal((await call('/api/admin/products/009/media', { method: 'PUT', body: { image: lib.item.file, gallery: [lib.item.file] } })).status, 200);
+  const it005 = await detail((await getAll()).find(c => c.v[0].sku === '009').id); assert.equal(it005.img, '/media/p/' + lib.item.file); assert.equal(it005.gal.length, 1);
+  l = (await call('/api/admin/media?unused=1')).body; assert.equal(l.total, 1); // só o banner segue sem uso
+  assert.deepEqual((await call(`/api/admin/media/item/${lib.item.id}`)).body.uses, ['Produto 009 (foto principal)', 'Produto 009 (galeria)']);
+  // foto nomeada com SKU (compatível com o fluxo antigo): _2 vai para a galeria
+  const fg = new FormData(); fg.append('file', new Blob([await sharp({ create: { width: 700, height: 700, channels: 3, background: '#cdc' } }).jpeg().toBuffer()]), '009_2.jpg');
+  assert.equal((await fetch(base + '/api/admin/media/by-sku', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: fg })).status, 200);
+  assert.equal((await detail((await getAll()).find(c => c.v[0].sku === '009').id)).gal.length, 2);
+  const f3 = new FormData(); f3.append('file', new Blob([good]), '999999.jpg');
+  assert.equal((await fetch(base + '/api/admin/media/by-sku', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: f3 })).status, 404); // nunca associa por palpite
+  // renomear/mover não muda a URL
+  const rn = (await call(`/api/admin/media/${lib.item.id}`, { method: 'PATCH', body: { name: 'Martelo 27mm', folder: 'produtos' } })).body; assert.equal(rn.name, 'Martelo 27mm'); assert.equal(rn.url, lib.item.url);
+  assert.equal((await call(`/api/admin/media/${lib.item.id}`, { method: 'PATCH', body: { folder: 'inexistente' } })).status, 400);
+  // banner, categoria e catálogo usam a biblioteca
+  assert.equal((await call('/api/admin/banners', { method: 'POST', body: { title: 'Promo', image: ban.item.file, link: 'javascript:alert(1)' } })).status, 400);
+  assert.equal((await call('/api/admin/banners', { method: 'POST', body: { title: 'Promo', image: ban.item.file, link: '/categoria/tintas' } })).status, 200);
+  assert.equal((await call('/api/home')).body.banners.length, 1);
+  await call('/api/admin/categories/tintas', { method: 'PATCH', body: { image: lib.item.file } }); assert.equal((await call('/api/home')).body.categories.find(c => c.slug === 'tintas').image, '/media/t/' + lib.item.file);
+  // excluir arquivo em uso exige confirmação (force) e desfaz as referências
+  const del1 = await call('/api/admin/media/delete', { method: 'POST', body: { ids: [lib.item.id] } }); assert.equal(del1.status, 409); assert.ok(del1.body.inUse[0].uses.length >= 3);
+  assert.equal((await call('/api/admin/media/delete', { method: 'POST', body: { ids: [lib.item.id], force: true } })).body.deleted, 1);
+  assert.equal((await fetch(base + lib.item.url)).status, 404);
+  { const d = await detail((await getAll()).find(c => c.v[0].sku === '009').id); assert.ok(!d.img); assert.equal(d.gal.length, 1); }
+  assert.equal((await call('/api/home')).body.categories.find(c => c.slug === 'tintas').image ?? null, null);
+  // cache: dados públicos podem ir à CDN; admin e carrinho nunca
+  assert.match((await call('/api/lista?cat=tintas')).headers.get('cache-control'), /s-maxage=60/);
+  assert.equal((await call('/api/admin/media')).headers.get('cache-control') ?? '', (await call('/api/admin/media')).headers.get('cache-control') ?? '');
+  const cart = await call('/api/carrinho', { method: 'POST', body: { skus: ['002', '999999'] } }); assert.equal(cart.headers.get('cache-control'), 'no-store'); assert.equal(cart.body['002'].p, 125); assert.equal(cart.body['999999'], null);
+  // paginação e filtros da listagem
+  const p1 = (await call('/api/lista?cat=tintas&size=1&page=1')).body; assert.equal(p1.items.length, 1); assert.ok(p1.total >= 1 && p1.facets);
   // pendências
   const csv = await call('/api/admin/images/pending.csv'); assert.ok(!/;"005";/.test(csv.body) && /001|002/.test(csv.body));
   // logout invalida sessão

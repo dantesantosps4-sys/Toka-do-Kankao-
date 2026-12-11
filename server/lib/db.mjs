@@ -33,6 +33,16 @@ CREATE TABLE IF NOT EXISTS sessions (token_hash text PRIMARY KEY, user_id int NO
 CREATE TABLE IF NOT EXISTS import_log (id serial PRIMARY KEY, ts timestamptz DEFAULT now(), filename text, usr text, summary jsonb);
 CREATE TABLE IF NOT EXISTS media (name text PRIMARY KEY, kind text NOT NULL, data bytea NOT NULL, ctype text NOT NULL DEFAULT 'image/webp', updated_at timestamptz DEFAULT now());
 CREATE TABLE IF NOT EXISTS meta (k text PRIMARY KEY, v text);
+CREATE TABLE IF NOT EXISTS media_folders (slug text PRIMARY KEY, name text NOT NULL, position int DEFAULT 0, builtin boolean DEFAULT false);
+CREATE TABLE IF NOT EXISTS media_files (
+  id serial PRIMARY KEY, file text UNIQUE NOT NULL, name text NOT NULL, folder text NOT NULL DEFAULT 'outros', mode text NOT NULL DEFAULT 'square',
+  orig_name text, hash text, w int, h int, bytes int, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS ix_media_files_folder ON media_files(folder, created_at DESC);
+CREATE INDEX IF NOT EXISTS ix_media_files_hash ON media_files(hash);
+CREATE TABLE IF NOT EXISTS banners (id serial PRIMARY KEY, title text NOT NULL, image text, link text, position int DEFAULT 0, active boolean DEFAULT true, created_at timestamptz DEFAULT now());
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS image text;
+ALTER TABLE catalogs ADD COLUMN IF NOT EXISTS cover text;
+CREATE INDEX IF NOT EXISTS ix_products_featured ON products(featured) WHERE featured;
 CREATE TABLE IF NOT EXISTS login_attempts (ip text NOT NULL, ts bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_login_ip ON login_attempts(ip, ts);
 `;
@@ -89,6 +99,8 @@ export async function init(db) {
   };
   for (const [k, v] of Object.entries(defaults)) await db.run('INSERT INTO settings(k,v) VALUES ($1,$2) ON CONFLICT DO NOTHING', [k, v]);
   await db.run("INSERT INTO meta(k,v) VALUES ('version','1') ON CONFLICT DO NOTHING");
+  const folders = [['produtos', 'Produtos'], ['tintas-e-cores', 'Tintas e cores'], ['pisos-e-revestimentos', 'Pisos e revestimentos'], ['ferramentas', 'Ferramentas'], ['banners', 'Banners'], ['categorias', 'Categorias'], ['marcas', 'Marcas'], ['identidade-visual', 'Identidade visual'], ['outros', 'Outros arquivos']];
+  for (let i = 0; i < folders.length; i++) await db.run('INSERT INTO media_folders(slug,name,position,builtin) VALUES ($1,$2,$3,true) ON CONFLICT DO NOTHING', [folders[i][0], folders[i][1], i]);
 }
 export const bumpVersion = (db) => db.run("UPDATE meta SET v=((v::bigint)+1)::text WHERE k='version'");
 export const getVersion = async (db) => (await db.get("SELECT v FROM meta WHERE k='version'"))?.v ?? '0';

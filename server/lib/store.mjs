@@ -1,10 +1,9 @@
 // Monta a vitrine pública a partir do banco: SOMENTE produtos ativos.
-import crypto from 'node:crypto';
-import zlib from 'node:zlib';
 import { getSettings, getVersion } from './db.mjs';
 import { saleModel, UNIT_INFO } from './sale.mjs';
 import { renderKey, axisLabel, accent } from './attrs.mjs';
 import { normalize } from './taxonomy.mjs';
+import { buildIndex } from '../../public/js/core.mjs';
 
 export const UNIT_LABEL = Object.fromEntries(Object.entries(UNIT_INFO).map(([k, v]) => [k, v[0]]));
 const natural = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true, sensitivity: 'base' });
@@ -18,8 +17,8 @@ export async function buildStore(db) {
   const ver = await getVersion(db);
   const settings = await getSettings(db);
   const showPrices = settings.show_prices !== '0';
-  const cats = await db.all('SELECT * FROM categories WHERE visible=true ORDER BY position');
-  const rows = await db.all('SELECT * FROM products WHERE active=true');
+  const cats = await db.all('SELECT slug,name,icon,color,position,image FROM categories WHERE visible=true ORDER BY position');
+  const rows = await db.all('SELECT sku,name,brand,category,sub,unit,price,box_m2,price_basis,image,gallery,attrs,fkey,grp,featured,description,manufacturer,model,mfr_code,ref,barcode,gtin_ok FROM products WHERE active=true');
   const groups = new Map(), items = [];
   for (const r of rows) {
     if (r.grp) (groups.get(r.grp) || groups.set(r.grp, []).get(r.grp)).push(r); else groups.set('p' + r.sku, [r]);
@@ -68,14 +67,15 @@ export async function buildStore(db) {
   const counts = {}, subCounts = {};
   for (const it of items) { counts[it.c] = (counts[it.c] || 0) + 1; const k = it.c + '::' + it.s; subCounts[k] = (subCounts[k] || 0) + 1; }
   const categories = cats.filter(c => counts[c.slug]).map(c => ({
-    slug: c.slug, name: c.name, icon: c.icon, color: c.color, count: counts[c.slug],
+    slug: c.slug, name: c.name, icon: c.icon, color: c.color, image: c.image ? `/media/t/${c.image}` : null, count: counts[c.slug],
     subs: Object.entries(subCounts).filter(([k]) => k.startsWith(c.slug + '::')).map(([k, n]) => ({ name: k.split('::')[1], count: n })).sort((a, b) => b.count - a.count),
   }));
-  const pub = { store: settings.store_name, tagline: settings.tagline, whatsapp: settings.whatsapp, address: settings.address, hours: settings.hours, instagram: settings.instagram, heroTitle: settings.hero_title, heroSub: settings.hero_sub, showPrices };
-  const body = JSON.stringify({ settings: pub, categories, items });
-  const etag = '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"';
-  const itemById = new Map(items.map(i => [i.id, i]));
-  return { ver, settings, pub, categories, items, itemById, json: Buffer.from(body), gz: zlib.gzipSync(body, { level: 9 }), etag, slugify };
+  const logo = settings.logo_file ? `/media/p/${settings.logo_file}` : null;
+  const pub = { store: settings.store_name, tagline: settings.tagline, whatsapp: settings.whatsapp, address: settings.address, hours: settings.hours, instagram: settings.instagram, heroTitle: settings.hero_title, heroSub: settings.hero_sub, showPrices, logo, favicon: settings.favicon_file ? `/media/t/${settings.favicon_file}` : null, og: settings.og_file ? `/media/p/${settings.og_file}` : null };
+  buildIndex(items);
+  const itemById = new Map(items.map(i => [i.id, i])), bySku = new Map();
+  for (const it of items) for (const v of it.v) bySku.set(v.sku, it);
+  return { ver, settings, pub, categories, items, itemById, bySku, slugify };
 }
 
 // Resolve as regras de um catálogo personalizado contra a vitrine ATUAL (somente ativos).
