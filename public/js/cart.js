@@ -58,26 +58,36 @@ function checkoutStep(lines) {
   const mkMsg = () => C.buildMessage({ lines: live, form: { ...f, name: f.name || '…', city: f.city || '…', address: f.address || '…' }, store: S.settings, catalog: S.ctx?.title });
   const pv = h('pre'); const upd = () => { pv.textContent = mkMsg(); };
   const radios = ['retirada', 'entrega'].map(v => h('label', null, h('input', { type: 'radio', name: 'mode', value: v, checked: (f.mode || 'retirada') === v, onChange: () => { set('mode', v); toggleAddr(); upd(); } }), v === 'retirada' ? 'Retirar na loja' : 'Receber em casa'));
+  const payRadios = [['avista', 'À vista — 20% de desconto'], ['prazo', 'A prazo']].map(([v, t]) => h('label', null, h('input', { type: 'radio', name: 'pay', value: v, checked: f.pay === v, onChange: () => { set('pay', v); upd(); paintTotal(); } }), t));
   const form = h('form', { id: 'ckform', novalidate: true, onSubmit: (e) => { e.preventDefault(); submit(); }, onInput: upd, style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
     fieldEl('name', 'Seu nome', inp('name', { autocomplete: 'name', placeholder: 'Como podemos te chamar?' }), true),
     fieldEl('phone', 'Telefone / WhatsApp (opcional)', inp('phone', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '(88) 9 9999-9999' })),
     fieldEl('city', 'Cidade', inp('city', { autocomplete: 'address-level2', placeholder: 'Ex.: Monsenhor Tabosa' }), true),
     h('div', { class: 'field', id: 'f-mode' }, h('label', null, 'Como você quer receber?', h('i', null, ' *')), h('div', { class: 'seg' }, ...radios), h('span', { class: 'em', role: 'alert' })), addr,
+    h('div', { class: 'field', id: 'f-pay' }, h('label', null, 'Forma de pagamento', h('i', null, ' *')), h('div', { class: 'seg' }, ...payRadios), h('span', { class: 'em', role: 'alert' })),
     fieldEl('notes', 'Observações (opcional)', h('textarea', { id: 'i-notes', placeholder: 'Ex.: horário, dúvidas sobre cor ou disponibilidade…', onInput: (e) => set('notes', e.target.value) }, f.notes || '')),
     h('details', { class: 'pv' }, h('summary', null, 'Ver a mensagem que será enviada'), pv));
   toggleAddr(); upd();
   function submit() {
     if (!f.mode) f.mode = 'retirada'; const e = C.validateCheckout(f);
-    for (const k of ['name', 'phone', 'city', 'mode', 'address']) { const box = $('#f-' + k); if (!box) continue; box.classList.toggle('err', !!e[k]); const em = $('.em', box); if (em) em.textContent = e[k] || ''; }
+    for (const k of ['name', 'phone', 'city', 'pay', 'mode', 'address']) { const box = $('#f-' + k); if (!box) continue; box.classList.toggle('err', !!e[k]); const em = $('.em', box); if (em) em.textContent = e[k] || ''; }
     const first = Object.keys(e)[0]; if (first) { $('#i-' + first)?.focus(); toast('Confira os campos destacados.', 'err'); return; }
     const msg = C.buildMessage({ lines: live, form: f, store: S.settings, catalog: S.ctx?.title });
     window.open(C.waUrl(S.settings.whatsapp, msg), '_blank', 'noopener');
     toast('Abrindo o WhatsApp… é só enviar a mensagem.', 'ok');
     if (msg.length > 3000) toast('Pedido longo: se o WhatsApp não preencher tudo, use “Copiar mensagem”.');
   }
-  const t = C.cartTotals(live);
+  const t = C.cartTotals(live), tot = h('div', { class: 'sumbox' });
+  function paintTotal() {
+    const pt = C.payTotals(t.total, f.pay), lb = t.partial ? 'Total parcial' : 'Total';
+    tot.replaceChildren(...(t.priced && f.pay === 'avista' ? [
+      h('div', { class: 'sumrow' }, h('span', null, 'Subtotal'), h('span', null, C.brl(pt.subtotal))),
+      h('div', { class: 'sumrow' }, h('span', null, 'Desconto à vista (20%)'), h('span', { style: { color: 'var(--green-700, #1a7f37)', fontWeight: 700 } }, '-' + C.brl(pt.discount))),
+      h('div', { class: 'sumrow' }, h('span', null, lb + ' à vista'), h('b', null, C.brl(pt.total)))] : [h('div', { class: 'sumrow' }, h('span', null, lb), h('b', null, t.priced ? C.brl(t.total) : 'A consultar'))]));
+  }
+  paintTotal();
   return [head('Finalizar pedido', true), h('div', { class: 'body' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), form),
-    h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')),
+    h('footer', null, tot,
       h('button', { class: 'btn btn-wa btn-block', type: 'submit', form: 'ckform' }, icon('whats', 20), 'Finalizar pedido pelo WhatsApp'),
       h('button', { class: 'btn btn-ghost btn-block btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(mkMsg()); toast('Mensagem copiada.', 'ok'); } catch { toast('Não foi possível copiar.', 'err'); } } }, icon('copy', 16), 'Copiar mensagem'))];
 }

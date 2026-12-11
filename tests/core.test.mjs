@@ -46,9 +46,9 @@ test('adicionar a mesma variação soma a quantidade', () => {
 });
 test('totais', () => { const t = cartTotals([line(), line({ price: null })]); assert.equal(t.pending, 1); assert.equal(t.total, 59.12); });
 test('validação do checkout', () => {
-  assert.deepEqual(Object.keys(validateCheckout({ name: '', city: '', mode: 'entrega', address: '' })).sort(), ['address', 'city', 'name']);
-  assert.deepEqual(validateCheckout(form), {});
-  assert.ok(validateCheckout({ ...form, phone: '123' }).phone);
+  assert.deepEqual(Object.keys(validateCheckout({ name: '', city: '', mode: 'entrega', address: '' })).sort(), ['address', 'city', 'name', 'pay']);
+  assert.deepEqual(validateCheckout({ ...form, pay: 'prazo' }), {});
+  assert.ok(validateCheckout({ ...form, pay: 'prazo', phone: '123' }).phone);
   assert.ok(validateCheckout({ ...form, mode: 'entrega', address: '' }).address);
 });
 test('url do WhatsApp usa wa.me com texto codificado', () => {
@@ -69,4 +69,18 @@ test('variações: opções indisponíveis e seleção consistente', () => {
   const sel = { cor: 'Azul', volume: '3,6 L' };
   assert.deepEqual(axisOptions(it, 'volume', sel), [{ value: '3,6 L', available: true }, { value: '18 L', available: false }]);
   const n = selectAxis(it, sel, 'volume', '18 L'); assert.deepEqual(n, { cor: 'Branco', volume: '18 L' }); assert.ok(matchVariant(it, n));
+});
+
+import { payTotals, DISCOUNT_AVISTA } from '../public/js/core.mjs';
+test('pagamento: à vista tem 20% de desconto; a prazo mantém o valor', () => {
+  assert.equal(DISCOUNT_AVISTA, 0.2);
+  assert.deepEqual(payTotals(449.5, 'avista'), { subtotal: 449.5, discount: 89.9, total: 359.6 });
+  assert.deepEqual(payTotals(449.5, 'prazo'), { subtotal: 449.5, discount: 0, total: 449.5 });
+  assert.equal(payTotals(59.12, 'avista').total, 47.3);
+  const l = line({ unit: 'CX', price: 89.9, qty: 5, bx: 2.3, opts: {} });
+  const av = buildMessage({ lines: [l], form: { ...form, pay: 'avista' }, store });
+  assert.match(av, /Subtotal: R\$\s?449,50/); assert.match(av, /Desconto à vista \(20%\): -R\$\s?89,90/); assert.match(av, /Total à vista: R\$\s?359,60/); assert.match(av, /Pagamento: À vista \(20% de desconto\)/);
+  const pr = buildMessage({ lines: [l], form: { ...form, pay: 'prazo' }, store });
+  assert.match(pr, /\*Total: R\$\s?449,50\*/); assert.match(pr, /Pagamento: A prazo/); assert.doesNotMatch(pr, /Desconto/);
+  assert.ok(validateCheckout({ ...form, name: 'Ana' }).pay); assert.equal(validateCheckout({ ...form, name: 'Ana', pay: 'avista' }).pay, undefined);
 });

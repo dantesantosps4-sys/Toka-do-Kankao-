@@ -89,12 +89,19 @@ export function addLine(lines, line) {
   if (i >= 0) { const out = lines.slice(); out[i] = { ...out[i], qty: Math.round((out[i].qty + line.qty) * 100) / 100 }; return out; }
   return [...lines, line];
 }
+// Pagamento: à vista tem 20% de desconto sobre o total dos itens com preço; a prazo mantém o valor.
+export const DISCOUNT_AVISTA = 0.2;
+export function payTotals(total, pay) {
+  const c = Math.round(total * 100 + 1e-9), d = pay === 'avista' ? Math.round(c * DISCOUNT_AVISTA + 1e-9) : 0;
+  return { subtotal: c / 100, discount: d / 100, total: (c - d) / 100 };
+}
 export function validateCheckout(f) {
   const e = {};
   if (!f.name || f.name.trim().length < 2) e.name = 'Informe seu nome.';
   const d = String(f.phone || '').replace(/\D/g, '');
   if (d && (d.length < 10 || d.length > 13)) e.phone = 'Telefone inválido. Use DDD + número.';
   if (!f.city || f.city.trim().length < 2) e.city = 'Informe sua cidade.';
+  if (f.pay !== 'avista' && f.pay !== 'prazo') e.pay = 'Escolha à vista ou a prazo.';
   if (f.mode !== 'entrega' && f.mode !== 'retirada') e.mode = 'Escolha entrega ou retirada.';
   if (f.mode === 'entrega' && (!f.address || f.address.trim().length < 5)) e.address = 'Informe o endereço de entrega.';
   return e;
@@ -119,8 +126,11 @@ export function buildMessage({ lines, form, store, catalog }) {
     }
     out.push('');
   });
-  if (t.priced) out.push(t.partial ? `*Total parcial: ${brl(t.total)}* (${t.pending} ${t.pending === 1 ? 'item' : 'itens'} com preço a consultar)` : `*Total: ${brl(t.total)}*`);
-  else out.push('*Total: a consultar pelo WhatsApp*');
+  const pt = payTotals(t.total, form.pay), lbl = t.partial ? 'Total parcial' : 'Total';
+  if (!t.priced) out.push('*Total: a consultar pelo WhatsApp*');
+  else if (form.pay === 'avista') out.push(`${lbl === 'Total' ? 'Subtotal' : 'Subtotal parcial'}: ${brl(pt.subtotal)}`, `Desconto à vista (20%): -${brl(pt.discount)}`, `*${lbl} à vista: ${brl(pt.total)}*`, ...(t.partial ? [`(${t.pending} ${t.pending === 1 ? 'item' : 'itens'} com preço a consultar)`] : []));
+  else out.push(t.partial ? `*Total parcial: ${brl(t.total)}* (${t.pending} ${t.pending === 1 ? 'item' : 'itens'} com preço a consultar)` : `*Total: ${brl(t.total)}*`);
+  if (form.pay === 'avista' || form.pay === 'prazo') out.push(`Pagamento: ${form.pay === 'avista' ? 'À vista (20% de desconto)' : 'A prazo'}`);
   out.push('');
   out.push(`Cliente: ${form.name.trim()}`);
   if (form.phone?.trim()) out.push(`Telefone: ${form.phone.trim()}`);
