@@ -2,9 +2,21 @@
 export const brl = (v) => v == null ? null : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 export const fmtQty = (q) => String(Math.round(q * 100) / 100).replace('.', ',');
-export const UNIT = { UN: ['un', 'un'], MT: ['m', 'm'], GL: ['galão', 'galões'], PR: ['par', 'pares'], KG: ['kg', 'kg'], BD: ['balde', 'baldes'], SC: ['saco', 'sacos'], LT: ['L', 'L'], CX: ['caixa', 'caixas'], M2: ['m²', 'm²'], M3: ['m³', 'm³'], PC: ['peça', 'peças'], CT: ['CT', 'CT'], CE: ['CE', 'CE'] };
+export const fmtArea = (m2) => (Math.round(m2 * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const CONSULT = 'Consultar preço pelo WhatsApp';
+// [singular, plural, rótulo da unidade de venda]
+export const UNIT = {
+  UN: ['un', 'un', 'Unidade'], CX: ['caixa', 'caixas', 'Caixa'], M2: ['m²', 'm²', 'Metro quadrado (m²)'], MT: ['m', 'm', 'Metro'], M3: ['m³', 'm³', 'Metro cúbico (m³)'],
+  KG: ['kg', 'kg', 'Quilo (kg)'], G: ['g', 'g', 'Grama (g)'], LT: ['L', 'L', 'Litro (L)'], ML: ['mL', 'mL', 'Mililitro (mL)'], SC: ['saco', 'sacos', 'Saco'],
+  RL: ['rolo', 'rolos', 'Rolo'], PR: ['par', 'pares', 'Par'], PAR: ['par', 'pares', 'Par'], KIT: ['kit', 'kits', 'Kit'], BD: ['balde', 'baldes', 'Balde'],
+  GL: ['galão', 'galões', 'Galão'], PC: ['peça', 'peças', 'Peça'],
+};
 export const unitName = (u, q = 1) => (UNIT[u] || [u, u])[q === 1 ? 0 : 1];
-export const stepOf = (u) => (u === 'KG' ? 0.5 : 1);
+export const unitLabel = (u) => (UNIT[u] || [u, u, u])[2];
+// Unidades vendidas só em quantidades inteiras; as demais aceitam meio passo.
+const INTEGER_UNITS = new Set(['UN', 'CX', 'PR', 'PAR', 'SC', 'BD', 'GL', 'PC', 'CT', 'CE', 'KIT', 'RL', 'LT']);
+export const stepOf = (u) => (INTEGER_UNITS.has(u) ? 1 : 0.5);
+export const cents = (p) => Math.round(p * 100 + 1e-9);
 
 // ---------- busca ----------
 const SYN = { cano: ['tubo'], tubo: ['cano'], fio: ['cabo'], cabo: ['fio'], lampada: ['led'], banheiro: ['sanitario'], privada: ['vaso'], pia: ['cuba'], cadeado: ['fechadura'] };
@@ -57,16 +69,21 @@ export function selectAxis(it, sel, axisKey, value) {
 }
 
 // ---------- carrinho ----------
-// Linha: { sku, itemId, name, brand, opts:{Rótulo:Valor}, unit, price|null, img, qty, bx|null, boxes:boolean }
-export function lineQtyUnits(l) { return l.boxes && l.bx ? l.qty * l.bx : l.qty; }
-export function lineTotal(l) { return l.price == null ? null : Math.round(lineQtyUnits(l) * l.price * 100) / 100; }
+// Linha: { sku, itemId, name, brand, opts:{Rótulo:Valor}, unit, price|null, img, qty, bx|null }
+// Em linhas de caixa (unit 'CX'), bx é o rendimento em m² por caixa e price é o preço POR CAIXA.
+// Todo cálculo monetário é feito em centavos inteiros (arredondamento por linha), sem erros de ponto flutuante.
+export const isBox = (l) => l.unit === 'CX' && !!l.bx;
+export function lineCents(l) { return l.price == null ? null : Math.round(cents(l.price) * l.qty + 1e-9); }
+export function lineTotal(l) { const c = lineCents(l); return c == null ? null : c / 100; }
+export function lineArea(l) { return isBox(l) ? Math.round(l.qty * l.bx * 100 + 1e-9) / 100 : null; }
+export const boxesFor = (area, bx) => Math.max(1, Math.ceil(area / bx - 1e-9));
 export function cartTotals(lines) {
   let total = 0, pending = 0;
-  for (const l of lines) { const t = lineTotal(l); if (t == null) pending++; else total += t; }
-  return { total: Math.round(total * 100) / 100, pending, priced: lines.length - pending, partial: pending > 0 };
+  for (const l of lines) { const t = lineCents(l); if (t == null) pending++; else total += t; }
+  return { total: total / 100, pending, priced: lines.length - pending, partial: pending > 0 };
 }
 export function addLine(lines, line) {
-  const i = lines.findIndex(l => l.sku === line.sku && !!l.boxes === !!line.boxes);
+  const i = lines.findIndex(l => l.sku === line.sku);
   if (i >= 0) { const out = lines.slice(); out[i] = { ...out[i], qty: Math.round((out[i].qty + line.qty) * 100) / 100 }; return out; }
   return [...lines, line];
 }
@@ -89,14 +106,19 @@ export function buildMessage({ lines, form, store, catalog }) {
     out.push(`${i + 1}. *${l.name}*${l.brand ? ' — ' + l.brand : ''}`);
     for (const [k, v] of Object.entries(l.opts || {})) out.push(`   ${k}: ${v}`);
     out.push(`   Cód.: ${l.sku}`);
-    const q = l.boxes && l.bx ? `${fmtQty(l.qty)} ${unitName('CX', l.qty)} (${fmtQty(lineQtyUnits(l))} m²)` : `${fmtQty(l.qty)} ${unitName(l.unit, l.qty)}`;
-    out.push(`   Quantidade: ${q}`);
-    const lt = lineTotal(l);
-    out.push(lt == null ? '   Valor: a confirmar pelo vendedor' : `   Valor: ${brl(l.price)}/${unitName(l.unit)} → ${brl(lt)}`);
+    if (isBox(l)) {
+      out.push(`   Quantidade: ${fmtQty(l.qty)} ${unitName('CX', l.qty)}`, `   Rendimento: ${fmtArea(l.bx)} m² por caixa`, `   Área total: ${fmtArea(lineArea(l))} m²`);
+      const lt = lineTotal(l);
+      out.push(lt == null ? `   ${CONSULT}` : `   Valor: ${brl(l.price)}/caixa`, ...(lt == null ? [] : [`   Subtotal: ${brl(lt)}`]));
+    } else {
+      out.push(`   Quantidade: ${fmtQty(l.qty)} ${unitName(l.unit, l.qty)}`);
+      const lt = lineTotal(l);
+      out.push(lt == null ? `   ${CONSULT}` : `   Valor: ${brl(l.price)}/${unitName(l.unit)} → Subtotal: ${brl(lt)}`);
+    }
     out.push('');
   });
-  if (t.priced) out.push(t.partial ? `*Total parcial: ${brl(t.total)}* (${t.pending} ${t.pending === 1 ? 'item' : 'itens'} com valor a confirmar)` : `*Total: ${brl(t.total)}*`);
-  else out.push('*Total: a confirmar pelo vendedor*');
+  if (t.priced) out.push(t.partial ? `*Total parcial: ${brl(t.total)}* (${t.pending} ${t.pending === 1 ? 'item' : 'itens'} com preço a consultar)` : `*Total: ${brl(t.total)}*`);
+  else out.push('*Total: a consultar pelo WhatsApp*');
   out.push('');
   out.push(`Cliente: ${form.name.trim()}`);
   if (form.phone?.trim()) out.push(`Telefone: ${form.phone.trim()}`);

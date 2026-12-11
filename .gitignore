@@ -8,3 +8,8 @@ data/.secret
 data/media/
 data/*.xlsx
 data/*.csv
+
+data/pgdata/
+.vercel
+.env*
+!.env.example

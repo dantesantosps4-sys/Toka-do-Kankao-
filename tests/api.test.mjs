@@ -7,8 +7,9 @@ import sharp from 'sharp';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kk-'));
 process.env.DATA_DIR = dir;
+delete process.env.DATABASE_URL;
 const { openDb } = await import('../server/lib/db.mjs');
-const { createApp, ensureAdmin } = await import('../server/index.mjs');
+const { createApp, ensureAdmin } = await import('../server/app.mjs');
 const { mapRecords, applyImport, parseCsv } = await import('../server/lib/importer.mjs');
 
 const CSV = `Código;Código de barras;Descrição;Unidade;Situação;Tipo;Preço de venda;V. Custo c/ desconto;NCM
@@ -31,12 +32,12 @@ const call = async (p, { method = 'GET', body, headers = {}, raw } = {}) => {
   const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; } return { status: r.status, body: j, headers: r.headers };
 };
 before(async () => {
-  db = openDb(); await ensureAdmin(db);
+  db = await openDb({ dir: 'memory://' }); await ensureAdmin(db);
   const { rows } = { rows: parseCsv(CSV) }; const m = mapRecords(rows);
-  applyImport(db, m.records, { filename: 'fixture.csv', user: 't' });
+  await applyImport(db, m.records, { filename: 'fixture.csv', user: 't' });
   const { app } = createApp(db); server = app.listen(0); base = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(async () => { server.close(); await db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 test('importação: valida, reporta erros e ignora itens que não são de venda', () => {
   const m = mapRecords(parseCsv(CSV));
@@ -59,7 +60,9 @@ test('loja pública só tem produtos ativos e agrupa variações', async () => {
   assert.ok(tinta, 'tintas viram uma família'); assert.deepEqual(tinta.ax.map(a => a.k).sort(), ['cor', 'volume']);
   assert.equal(tinta.v.length, 3); // a 4ª variação (inativa) não aparece
   const cabo = body.items.find(i => /Cabo/.test(i.n)); assert.equal(cabo.v.find(v => v.sku === '006').p, null);
-  const piso = body.items.find(i => i.v[0].sku === '009'); assert.equal(piso.v[0].bx, 2.25);
+  // piso cadastrado em M2 com "(CX 2,25)": vendido por CAIXA, mas o preço fica PENDENTE até confirmar se é por caixa ou por m²
+  const piso = body.items.find(i => i.v[0].sku === '009'); assert.equal(piso.v[0].bx, 2.25); assert.equal(piso.v[0].u, 'CX');
+  assert.equal(piso.v[0].p, null); assert.equal(piso.v[0].pend, 1);
 });
 test('admin exige login, CSRF e limita tentativas', async () => {
   assert.equal((await call('/api/admin/products')).status, 401);
@@ -71,7 +74,7 @@ test('admin exige login, CSRF e limita tentativas', async () => {
 test('fluxo completo do vendedor: login, catálogo, desativação, importação, imagem', async () => {
   // senha temporária gerada: redefine direto no banco para o teste
   const { hashPassword } = await import('../server/lib/auth.mjs'); const { hash, salt } = await hashPassword('SenhaForte123');
-  db.prepare('UPDATE users SET pass_hash=?,salt=?,must_change=0').run(hash, salt);
+  await db.run('UPDATE users SET pass_hash=$1,salt=$2,must_change=false', [hash, salt]);
   const login = await call('/api/admin/login', { method: 'POST', body: { username: 'admin', password: 'SenhaForte123' }, headers: { 'X-Forwarded-For': '9.9.9.9' } });
   assert.equal(login.status, 200, JSON.stringify(login.body));
   cookie = login.headers.get('set-cookie').split(';')[0]; csrf = login.body.csrf;
@@ -105,7 +108,7 @@ test('fluxo completo do vendedor: login, catálogo, desativação, importação,
   // importação com simulação não grava
   const fd = new FormData(); fd.append('file', new Blob([CSV.replace('120,50', '999,00')]), 'p.csv'); fd.append('commit', '0');
   const sim = await fetch(base + '/api/admin/import', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: fd }).then(r => r.json());
-  assert.equal(sim.committed, false); assert.equal(db.prepare("SELECT price FROM products WHERE sku='001'").get().price, 130);
+  assert.equal(sim.committed, false); assert.equal((await db.get("SELECT price FROM products WHERE sku='001'")).price, 130);
   const fd2 = new FormData(); fd2.append('file', new Blob([CSV.replace('7891;TINTA LATEX 3,6L FORTMAIS BRANCO NEVE;GL;Ativo;VENDA;120,50', '7891;TINTA LATEX 3,6L FORTMAIS BRANCO NEVE;GL;Inativo;VENDA;120,50')]), 'p.csv'); fd2.append('commit', '1');
   const com = await fetch(base + '/api/admin/import', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: fd2 }).then(r => r.json());
   assert.equal(com.committed, true); assert.equal(com.summary.deactivated, 1); assert.ok(com.errorCount >= 2);
@@ -116,8 +119,13 @@ test('fluxo completo do vendedor: login, catálogo, desativação, importação,
   const good = await sharp({ create: { width: 800, height: 500, channels: 3, background: '#ccd' } }).jpeg().toBuffer();
   const f2 = new FormData(); f2.append('image', new Blob([good]), 'a.jpg');
   const up = await fetch(base + '/api/admin/products/005/image', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: f2 }); assert.equal(up.status, 200);
-  const it = (await call('/api/store')).body.items.find(i => i.v.some(v => v.sku === '005')); assert.match(it.img, /^\/media\/p\/005\.webp/);
-  const meta = await sharp(path.join(dir, 'media', 'p', '005.webp')).metadata(); assert.equal(meta.width, 900); assert.equal(meta.height, 900);
+  const it = (await call('/api/store')).body.items.find(i => i.v.some(v => v.sku === '005')); assert.match(it.img, /^\/media\/p\/005-[a-z0-9]+\.webp/);
+  const mres = await fetch(base + it.img); assert.equal(mres.status, 200); assert.equal(mres.headers.get('content-type'), 'image/webp');
+  const meta = await sharp(Buffer.from(await mres.arrayBuffer())).metadata(); assert.equal(meta.width, 900); assert.equal(meta.height, 900);
+  // galeria: foto extra via SKU_2.jpg
+  const fg = new FormData(); fg.append('images', new Blob([good]), '009_2.jpg');
+  const gb = await fetch(base + '/api/admin/images/bulk', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: fg }).then(r => r.json()); assert.equal(gb.ok, 1);
+  assert.equal((await call('/api/store')).body.items.find(i => i.v.some(v => v.sku === '009')).gal.length, 1);
   // bulk: arquivo com SKU inexistente é reportado, nunca associado por palpite
   const f3 = new FormData(); f3.append('images', new Blob([good]), '999999.jpg');
   const bulk = await fetch(base + '/api/admin/images/bulk', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf }, body: f3 }).then(r => r.json()); assert.equal(bulk.ok, 0); assert.equal(bulk.errors.length, 1);

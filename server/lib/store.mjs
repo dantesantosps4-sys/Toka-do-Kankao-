@@ -1,11 +1,12 @@
 // Monta a vitrine pública a partir do banco: SOMENTE produtos ativos.
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { getSettings } from './db.mjs';
+import { getSettings, getVersion } from './db.mjs';
+import { saleModel, UNIT_INFO } from './sale.mjs';
 import { renderKey, axisLabel, accent } from './attrs.mjs';
 import { normalize } from './taxonomy.mjs';
 
-export const UNIT_LABEL = { UN: 'Unidade', MT: 'Metro', GL: 'Galão', PR: 'Par', KG: 'Quilo', BD: 'Balde', SC: 'Saco', LT: 'Litro', CX: 'Caixa', M2: 'm²', M3: 'm³', PC: 'Peça' };
+export const UNIT_LABEL = Object.fromEntries(Object.entries(UNIT_INFO).map(([k, v]) => [k, v[0]]));
 const natural = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true, sensitivity: 'base' });
 const numKey = (s) => { const m = String(s ?? '').match(/(\d+(?:[.,]\d+)?)(?:\s*x\s*(\d+(?:[.,]\d+)?))?/); return m ? parseFloat(m[1].replace(',', '.')) * 1000 + (m[2] ? parseFloat(m[2].replace(',', '.')) / 1000 : 0) : Infinity; };
 const slugify = (s) => normalize(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -13,27 +14,28 @@ const cap = (s) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : s);
 const titleVal = (slot, v) => (slot === 'cor' || slot === 'acabamento' || slot === 'linha' || slot === 'marca') ? accent(v.split(' ').map(cap).join(' ')) : v;
 const AXIS_ORDER = ['marca', 'linha', 'cor', 'volume', 'dimensao', 'medida', 'polegada', 'peso', 'voltagem', 'corrente', 'gramatura', 'acabamento'];
 
-export function buildStore(db) {
-  const settings = getSettings(db);
+export async function buildStore(db) {
+  const ver = await getVersion(db);
+  const settings = await getSettings(db);
   const showPrices = settings.show_prices !== '0';
-  const cats = db.prepare('SELECT * FROM categories WHERE visible=1 ORDER BY position').all();
-  const rows = db.prepare('SELECT * FROM products WHERE active=1').all();
+  const cats = await db.all('SELECT * FROM categories WHERE visible=true ORDER BY position');
+  const rows = await db.all('SELECT * FROM products WHERE active=true');
   const groups = new Map(), items = [];
   for (const r of rows) {
     if (r.grp) (groups.get(r.grp) || groups.set(r.grp, []).get(r.grp)).push(r); else groups.set('p' + r.sku, [r]);
   }
   const catIdx = new Map(cats.map(c => [c.slug, c]));
   for (const [gid, list] of groups) {
-    const first = list[0], attrsOf = list.map(r => JSON.parse(r.attrs || '{}'));
+    const first = list[0], attrsOf = list.map(r => (typeof r.attrs === 'string' ? JSON.parse(r.attrs || '{}') : (r.attrs || {})));
     const isFam = list.length > 1 && gid[0] === 'g';
     const slots = isFam ? [...new Set([...first.fkey.matchAll(/§(\w+)§/g)].map(m => m[1]))] : [];
     const axes = slots.filter(s => new Set(attrsOf.map(a => a[s] ?? '')).size > 1)
       .sort((a, b) => AXIS_ORDER.indexOf(a) - AXIS_ORDER.indexOf(b));
-    const price = (r) => (showPrices && r.price > 0 ? r.price : null);
     let v = list.map((r, i) => {
       const a = attrsOf[i];
       const av = {}; for (const s of axes) av[s] = titleVal(s, String(a[s] ?? '—'));
-      return { sku: r.sku, p: price(r), u: r.unit, a: av, img: r.image ? `/media/p/${encodeURIComponent(r.image)}` : null, bx: a.caixa_m2 || null, ean: r.gtin_ok ? r.barcode : null, nm: r.name, ref: r.ref || null };
+      const sm = saleModel({ ...r, attrs: a });
+      return { sku: r.sku, p: showPrices ? sm.price : null, u: sm.unit, a: av, img: r.image ? `/media/p/${encodeURIComponent(r.image)}` : null, bx: sm.bx, pend: sm.pending ? 1 : undefined, ean: r.gtin_ok ? r.barcode : null, nm: r.name, ref: r.ref || null };
     });
     if (isFam) {
       v.sort((x, y) => { for (const s of axes) { const nx = numKey(x.a[s]), ny = numKey(y.a[s]); if (nx !== ny && nx !== Infinity && ny !== Infinity) return nx - ny; const c = natural(x.a[s], y.a[s]); if (c) return c; } return 0; });
@@ -48,13 +50,18 @@ export function buildStore(db) {
     if (!isFam) {
       const a = attrsOf[0];
       for (const s of AXIS_ORDER) if (a[s]) specs[axisLabel(s, first.category, first.sub)] = titleVal(s, String(a[s]));
-      if (a.caixa_m2) specs['Cobertura por caixa'] = `${String(a.caixa_m2).replace('.', ',')} m²`;
+      const r0 = list[0], sm0 = saleModel({ ...r0, attrs: a });
+      if (sm0.bx) specs['Rendimento por caixa'] = `${String(sm0.bx).replace('.', ',')} m²`;
+      if (r0.manufacturer) specs['Fabricante'] = r0.manufacturer;
+      if (r0.model) specs['Modelo'] = r0.model;
+      if (r0.mfr_code) specs['Código do fabricante'] = r0.mfr_code;
+      if (r0.ref) specs['Referência'] = r0.ref;
     }
     items.push({
       id: isFam ? gid : 'p' + first.sku, n: name, c: first.category, s: first.sub || '', b: brands.length === 1 ? brands[0] : (brands.length ? '' : ''),
       bs: brands.length > 1 ? brands : undefined, d: list.find(r => r.description)?.description || '', ax: axes.map(s => ({ k: s, l: axisLabel(s, first.category, first.sub) })),
       v, sp: specs, cm: isFam ? cm : undefined, fam: isFam ? 1 : 0,
-      img: (v.find(x => x.img) || {}).img || null, f: list.some(r => r.featured) ? 1 : 0,
+      img: (v.find(x => x.img) || {}).img || null, gal: !isFam ? (list[0].gallery || []).map(g => `/media/p/${encodeURIComponent(g)}`) : undefined, f: list.some(r => r.featured) ? 1 : 0,
     });
   }
   items.sort((a, b) => natural(a.n, b.n));
@@ -68,7 +75,7 @@ export function buildStore(db) {
   const body = JSON.stringify({ settings: pub, categories, items });
   const etag = '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"';
   const itemById = new Map(items.map(i => [i.id, i]));
-  return { settings, pub, categories, items, itemById, json: Buffer.from(body), gz: zlib.gzipSync(body, { level: 9 }), etag, slugify };
+  return { ver, settings, pub, categories, items, itemById, json: Buffer.from(body), gz: zlib.gzipSync(body, { level: 9 }), etag, slugify };
 }
 
 // Resolve as regras de um catálogo personalizado contra a vitrine ATUAL (somente ativos).

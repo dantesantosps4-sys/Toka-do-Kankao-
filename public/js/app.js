@@ -30,7 +30,7 @@ async function boot() {
   if (m) { S.ctx = S.data.catalog; S.base = `/c/${m[1]}`; document.title = `${S.ctx.title} | ${S.data.settings.store}`; }
   C.buildIndex(S.data.items);
   for (const it of S.data.items) { S.byId.set(it.id, it); for (const v of it.v) S.bySku.set(v.sku, it); }
-  S.cart = LS.get('kk_cart_v1', []); S.form = LS.get('kk_form_v1', { mode: 'retirada' });
+  S.cart = LS.get('kk_cart_v2', []); S.form = LS.get('kk_form_v1', { mode: 'retirada' });
   buildShell(); refreshCart(); render();
 }
 function renderShellSkeleton() {
@@ -96,7 +96,7 @@ function suggestKeys(e) {
 
 // ---------- helpers de UI ----------
 function priceText(it) {
-  const r = C.priceRange(it); if (!r) return 'Sob consulta';
+  const r = C.priceRange(it); if (!r) return C.CONSULT;
   return r[0] === r[1] ? C.brl(r[0]) : `a partir de ${C.brl(r[0])}`;
 }
 function placeholder(it, big = false) {
@@ -112,9 +112,10 @@ function card(it, i = 0) {
     h('div', { class: it.img ? 'ph' : 'ph empty', style: { '--c': c.color } }, it.img ? h('img', { src: thumb(it.img), alt: it.n, loading: 'lazy', width: 360, height: 360, decoding: 'async' }) : [icon(c.icon || 'box', 48), h('small', null, 'Foto em breve')]),
     h('div', { class: 'b' }, it.b ? h('span', { class: 'br' }, it.b) : null,
       link(itemUrl(it), { class: 'nm stretch' }, it.n),
-      h('div', { class: 'pr' }, priceText(it) === 'Sob consulta' ? h('span', { class: 'consult' }, 'Sob consulta') : [priceText(it), !multi ? h('small', null, ` /${C.unitName(v.u)}`) : null])),
+      h('div', { class: 'pr' }, priceText(it) === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [priceText(it), !multi ? h('small', null, ` /${C.unitName(v.u)}`) : null]),
+      !multi && v.bx ? h('div', { class: 'yield' }, `${C.fmtArea(v.bx)} m² por caixa`) : null),
     multi ? h('a', { class: 'btn btn-ghost btn-sm quick', href: itemUrl(it), onClick: (e) => { e.preventDefault(); go(itemUrl(it)); } }, 'Escolher opções')
-      : h('button', { class: 'btn btn-primary btn-sm quick', onClick: () => { addToCart(it, v, 1, false); } }, icon('plus', 16), 'Adicionar'));
+      : h('button', { class: 'btn btn-primary btn-sm quick', onClick: () => { addToCart(it, v, 1); } }, icon('plus', 16), 'Adicionar'));
   return el;
 }
 function setMeta(title) { document.title = title ? `${title} | ${S.data.settings.store}` : `${S.data.settings.store} | ${S.data.settings.tagline}`; }
@@ -255,45 +256,51 @@ function productView(id) {
   if (!it) return stateBox('box', 'Produto indisponível', 'Este produto saiu de linha ou o link está desatualizado.', link(url(), { class: 'btn btn-primary' }, 'Ver outros produtos'));
   setMeta(it.n);
   const c = catOf(it.c) || {};
-  let sel = { ...it.v[0].a }, qty = 1, boxes = false;
+  let sel = { ...it.v[0].a }, qty = 1, need = '', resTxt = '';
   const root = h('div', { class: 'wrap' });
   const buy = h('div'), gal = h('div', { class: 'gal' }), priceEl = h('div'), skuEl = h('div', { class: 'meta' }), optsEl = h('div'), specEl = h('div'), stick = h('div', { class: 'stickybuy', id: 'stickybuy' });
   const cur = () => C.matchVariant(it, sel) || it.v[0];
   function paint() {
-    const v = cur(), single = it.v.length === 1, hasBx = v.u === 'M2' && v.bx;
+    const v = cur(), single = it.v.length === 1, isBox = v.u === 'CX' && v.bx;
     // galeria
     const imgSrc = v.img || it.img;
     gal.replaceChildren(imgSrc ? h('div', { class: 'ph' }, h('img', { src: imgSrc, alt: it.n, width: 900, height: 900, fetchpriority: 'high' })) : placeholder(it, true));
     // título/preço
-    priceEl.replaceChildren(v.p != null ? h('div', { class: 'price' }, C.brl(v.p), h('small', null, ` / ${C.unitName(v.u)}`)) : h('div', { class: 'price' }, h('span', { class: 'consult' }, 'Preço sob consulta')),
-      v.p == null ? h('p', { class: 'note', style: { marginTop: '8px' } }, icon('info', 16), 'O vendedor confirma o valor quando você enviar o pedido.') : null);
-    skuEl.replaceChildren(h('span', null, `Cód. ${v.sku}`), v.ean ? h('span', null, `EAN ${v.ean}`) : null, h('span', null, `Venda por ${C.UNIT[v.u] ? v.u === 'M2' ? 'm²' : C.unitName(v.u) : v.u}`), it.b ? h('span', null, it.b) : null);
+    priceEl.replaceChildren(v.p != null ? h('div', { class: 'price' }, C.brl(v.p), h('small', null, ` / ${C.unitName(v.u)}`)) : h('div', { class: 'price' }, h('span', { class: 'consult' }, C.CONSULT)),
+      isBox ? h('p', { class: 'yield' }, `Rendimento: ${C.fmtArea(v.bx)} m² por caixa`) : null,
+      v.p == null ? h('p', { class: 'note', style: { marginTop: '8px' } }, icon('info', 16), v.pend ? 'O valor deste item está em validação pela loja. Envie o pedido e confirmamos o preço pelo WhatsApp.' : 'O vendedor informa o valor quando você enviar o pedido.') : null);
+    skuEl.replaceChildren(h('span', null, `Cód. ${v.sku}`), v.ean ? h('span', null, `EAN ${v.ean}`) : null, h('span', null, `Venda por ${C.unitLabel(v.u).toLowerCase()}`), it.b ? h('span', null, it.b) : null);
     optsEl.replaceChildren(it.ax.length ? h('div', { class: 'opts' }, optionPicker(it, sel, (n) => { sel = n; paint(); })) : '');
     // quantidade
-    const useBoxes = hasBx && boxes, unitQty = useBoxes ? qty * v.bx : qty;
-    const total = v.p != null ? Math.round(unitQty * v.p * 100) / 100 : null;
+    const area = isBox ? Math.round(qty * v.bx * 100) / 100 : null;
     const qtyBlock = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-      hasBx ? h('div', { class: 'chips' }, h('button', { class: 'chip', 'aria-pressed': boxes, onClick: () => { boxes = true; qty = Math.max(1, Math.ceil(qty / v.bx)); paint(); } }, 'Comprar em caixas'), h('button', { class: 'chip', 'aria-pressed': !boxes, onClick: () => { boxes = false; paint(); } }, 'Comprar em m²')) : null,
-      h('div', { class: 'buyrow' }, qtyControl(useBoxes ? 'CX' : v.u, qty, (n) => { qty = n; paintTotal(); }),
-        h('button', { class: 'btn btn-primary', onClick: (e) => { addToCart(it, cur(), qty, useBoxes); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar ao pedido')),
-      hasBx ? h('p', { class: 'note' }, icon('info', 16), `Cada caixa cobre ${String(v.bx).replace('.', ',')} m².`) : null,
+      isBox ? calc(v) : null,
+      h('div', { class: 'buyrow' }, qtyControl(v.u, qty, (n) => { qty = n; paintTotal(); }),
+        h('button', { class: 'btn btn-primary', onClick: (e) => { addToCart(it, cur(), qty); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar ao pedido')),
       h('div', { class: 'total-line', id: 'tl' }));
+    void area;
     buy.replaceChildren(qtyBlock);
+    function calc(v) {
+      const inp = h('input', { type: 'text', inputmode: 'decimal', value: need, placeholder: 'ex.: 25', 'aria-label': 'Área em metros quadrados', id: 'm2need' }), out = h('div', { class: 'calc-out', 'aria-live': 'polite' });
+      const go = () => { need = inp.value; const m = parseFloat(String(inp.value).replace(',', '.')); if (!(m > 0)) { out.textContent = ''; return; } const n = C.boxesFor(m, v.bx); qty = n; paint(); resTxt = `Para ${C.fmtArea(m)} m² você precisa de ${n} ${C.unitName('CX', n)} (${C.fmtArea(n * v.bx)} m²).`; const o = $('#calc-res', buy); if (o) o.textContent = resTxt; };
+      return h('div', { class: 'calc' }, h('label', { for: 'm2need' }, 'Quantos m² você precisa?'), h('div', { class: 'calc-row' }, inp, h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: go }, 'Calcular caixas')), h('div', { id: 'calc-res', class: 'calc-out', 'aria-live': 'polite' }, need ? resTxt : ''), h('p', { class: 'note' }, icon('info', 16), 'Vendido por caixa. Calculamos o número de caixas inteiras; confira se precisa de margem para recortes.'));
+    }
     function paintTotal() {
-      const uq = useBoxes ? qty * v.bx : qty, t = v.p != null ? Math.round(uq * v.p * 100) / 100 : null;
-      const tl = $('#tl', buy); if (tl) tl.replaceChildren(t != null ? ['Subtotal: ', h('b', null, C.brl(t)), useBoxes ? h('small', { style: { color: 'var(--ink-3)', fontWeight: 600 } }, `  (${C.fmtQty(uq)} m²)`) : null] : h('span', { style: { color: 'var(--ink-3)' } }, 'Subtotal a confirmar pelo vendedor'));
-      const st = stick.querySelector('#stick-total'); if (st) st.textContent = t != null ? C.brl(t) : 'A confirmar';
+      const l = { unit: v.u, price: v.p, qty, bx: v.bx }, t = C.lineTotal(l), ar = C.lineArea(l);
+      const tl = $('#tl', buy);
+      if (tl) tl.replaceChildren(...(t != null ? [isBox ? h('div', { class: 'box-sum' }, h('span', null, 'Quantidade: ', h('b', null, `${C.fmtQty(qty)} ${C.unitName('CX', qty)}`)), h('span', null, 'Área total: ', h('b', null, `${C.fmtArea(ar)} m²`)), h('span', null, 'Subtotal: ', h('b', null, C.brl(t)))) : h('span', null, 'Subtotal: ', h('b', null, C.brl(t)))] : [isBox ? h('div', { class: 'box-sum' }, h('span', null, 'Quantidade: ', h('b', null, `${C.fmtQty(qty)} ${C.unitName('CX', qty)}`)), h('span', null, 'Área total: ', h('b', null, `${C.fmtArea(ar)} m²`)), h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT)) : h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT)]));
+      const st = stick.querySelector('#stick-total'); if (st) st.textContent = t != null ? C.brl(t) : 'Consultar';
     }
     paintTotal();
     stick.replaceChildren(h('div', { style: { flex: 1, lineHeight: 1.2 } }, h('small', { style: { color: 'var(--ink-3)', fontWeight: 700 } }, 'Subtotal'), h('div', { id: 'stick-total', style: { fontWeight: 900, fontStyle: 'italic', color: 'var(--blue-700)', fontSize: '18px' } }, '')),
-      h('button', { class: 'btn btn-primary', onClick: (e) => { addToCart(it, cur(), qty, useBoxes); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar'));
+      h('button', { class: 'btn btn-primary', onClick: (e) => { addToCart(it, cur(), qty); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar'));
     paintTotal();
     // specs
     const rows = []; const vv = cur();
     if (single) for (const [k, val] of Object.entries(it.sp)) rows.push([k, val]);
     else { for (const [k, val] of Object.entries(it.cm || {})) rows.push([k, val]); for (const a of it.ax) rows.push([a.l, vv.a[a.k]]); }
     rows.push(['Código (SKU)', vv.sku]); if (vv.ean) rows.push(['Código de barras (EAN)', vv.ean]); if (vv.ref) rows.push(['Referência', vv.ref]);
-    rows.push(['Unidade de venda', vv.u === 'M2' ? 'Metro quadrado (m²)' : `${C.unitName(vv.u, 1)} (${vv.u})`]);
+    rows.push(['Unidade de venda', C.unitLabel(vv.u)]);
     if (it.b) rows.push(['Marca', it.b]); else if (it.bs) rows.push(['Marcas', it.bs.join(', ')]);
     rows.push(['Categoria', `${c.name} › ${it.s}`]);
     specEl.replaceChildren(h('section', { class: 'specs' }, h('h2', null, 'Características'), h('dl', null, ...rows.flatMap(([k, val]) => [h('dt', null, k), h('dd', null, val)]))));
@@ -310,12 +317,12 @@ function updateSticky() { const s = $('#stickybuy'); if (s) s.style.display = ''
 function pulse(btn) { btn.classList.add('ok'); const o = btn.innerHTML; setTimeout(() => btn.classList.remove('ok'), 700); }
 
 // ---------- carrinho ----------
-function lineFrom(it, v, qty, boxes) {
-  return { sku: v.sku, itemId: it.id, name: it.fam || it.v.length > 1 ? it.n : it.n, brand: it.b || '', opts: { ...(it.cm || {}), ...Object.fromEntries(it.ax.map(a => [a.l, v.a[a.k]])) }, unit: v.u, price: v.p, img: it.v.find(x => x.sku === v.sku)?.img || it.img, qty, bx: v.bx || null, boxes: !!(boxes && v.bx) };
+function lineFrom(it, v, qty) {
+  return { sku: v.sku, itemId: it.id, name: it.fam || it.v.length > 1 ? it.n : it.n, brand: it.b || '', opts: { ...(it.cm || {}), ...Object.fromEntries(it.ax.map(a => [a.l, v.a[a.k]])) }, unit: v.u, price: v.p, img: it.v.find(x => x.sku === v.sku)?.img || it.img, qty, bx: v.bx || null };
 }
-function saveCart() { LS.set('kk_cart_v1', S.cart); refreshCart(); }
-function addToCart(it, v, qty, boxes) {
-  S.cart = C.addLine(S.cart, lineFrom(it, v, qty, boxes)); saveCart();
+function saveCart() { LS.set('kk_cart_v2', S.cart); refreshCart(); }
+function addToCart(it, v, qty) {
+  S.cart = C.addLine(S.cart, lineFrom(it, v, qty)); saveCart();
   toast(`Adicionado ao pedido: ${it.n}${it.ax.length ? ' · ' + C.variantLabel(it, v) : ''}`, 'ok');
   badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
 }
@@ -329,7 +336,7 @@ function refreshCart() {
 function liveLines() {
   return S.cart.map(l => {
     const it = S.bySku.get(l.sku); if (!it) return { ...l, gone: !S.ctx };
-    const v = it.v.find(x => x.sku === l.sku); return { ...l, price: v.p, bx: v.bx || l.bx, img: v.img || it.img || l.img, gone: false };
+    const v = it.v.find(x => x.sku === l.sku); return { ...l, unit: v.u, price: v.p, bx: v.bx || null, img: v.img || it.img || l.img, gone: false };
   });
 }
 let drawer = null, scrim = null, step = 'cart', opener = null;
@@ -352,21 +359,21 @@ function cartStep(lines) {
   const t = C.cartTotals(lines.filter(l => !l.gone));
   if (!lines.length) return [head('Seu pedido'), h('div', { class: 'body' }, stateBox('cart', 'Seu pedido está vazio', 'Escolha produtos e adicione aqui. No final, você envia tudo pelo WhatsApp.', h('button', { class: 'btn btn-primary', onClick: closeCart }, 'Continuar comprando')))];
   const items = lines.map((l) => {
-    const idx = S.cart.findIndex(x => x.sku === l.sku && !!x.boxes === !!l.boxes), it = S.bySku.get(l.sku);
+    const idx = S.cart.findIndex(x => x.sku === l.sku), it = S.bySku.get(l.sku);
     return h('div', { class: 'line' + (l.gone ? ' gone' : '') }, l.img ? h('div', { class: 'ph' }, h('img', { src: thumb(l.img), alt: '', loading: 'lazy' })) : h('div', { class: 'ph empty', style: { '--c': catOf(it?.c)?.color } }, icon(catOf(it?.c)?.icon || 'box', 28)),
       h('div', null, h('div', { class: 'nm' }, l.name), h('div', { class: 'op' }, [l.brand, ...Object.entries(l.opts || {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(' · ')), h('div', { class: 'op' }, `Cód. ${l.sku}`),
         l.gone ? h('div', { class: 'warn' }, 'Produto indisponível — será ignorado no pedido') : null,
-        h('div', { class: 'row' }, l.gone ? null : qtyControl(l.boxes ? 'CX' : l.unit, l.qty, (n) => { S.cart[idx].qty = n; saveCart(); }, true),
-          h('div', { style: { textAlign: 'right', fontWeight: 800 } }, C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, 'A confirmar'), l.boxes ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtQty(C.lineQtyUnits(l))} m²`) : null)),
+        h('div', { class: 'row' }, l.gone ? null : qtyControl(l.unit, l.qty, (n) => { S.cart[idx].qty = n; saveCart(); }, true),
+          h('div', { style: { textAlign: 'right', fontWeight: 800 } }, C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, C.CONSULT), C.isBox(l) ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtArea(C.lineArea(l))} m² · ${C.brl(l.price) ?? ''}/cx`) : null)),
         h('div', { class: 'acts' }, it && it.ax.length ? h('button', { onClick: () => editLine(idx, it) }, icon('edit', 15), 'Editar opções') : null, h('button', { onClick: () => { S.cart.splice(idx, 1); saveCart(); } }, icon('trash', 15), 'Remover'))));
   });
   return [head(`Seu pedido (${lines.length})`), h('div', { class: 'body' }, ...items, h('button', { class: 'btn btn-danger-ghost btn-sm', style: { alignSelf: 'flex-start' }, onClick: () => { if (confirm('Limpar todo o pedido?')) { S.cart = []; saveCart(); } } }, icon('trash', 16), 'Limpar pedido')),
-    h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A confirmar')), t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} valor a confirmar pelo vendedor.`) : null,
+    h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')), t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} preço a consultar pelo WhatsApp.`) : null,
       h('button', { class: 'btn btn-wa btn-block', disabled: !lines.some(l => !l.gone), onClick: () => { step = 'checkout'; drawCart(); } }, icon('whats', 20), 'Finalizar pedido'), h('button', { class: 'btn btn-ghost btn-block', onClick: closeCart }, 'Continuar comprando'))];
 }
 function editLine(idx, it) {
   const old = S.cart[idx]; let sel = { ...(it.v.find(v => v.sku === old.sku)?.a || it.v[0].a) };
-  const body = h('div'), done = h('button', { class: 'btn btn-primary btn-block', style: { marginTop: '16px' }, onClick: () => { const v = C.matchVariant(it, sel); if (v) { const nl = lineFrom(it, v, old.qty, old.boxes); S.cart.splice(idx, 1); S.cart = C.addLine(S.cart, nl); saveCart(); } closeModal(); } }, 'Salvar alterações');
+  const body = h('div'), done = h('button', { class: 'btn btn-primary btn-block', style: { marginTop: '16px' }, onClick: () => { const v = C.matchVariant(it, sel); if (v) { const nl = lineFrom(it, v, old.qty); S.cart.splice(idx, 1); S.cart = C.addLine(S.cart, nl); saveCart(); } closeModal(); } }, 'Salvar alterações');
   const paint = () => body.replaceChildren(h('h2', { style: { fontSize: '19px', marginBottom: '14px' } }, it.n), optionPicker(it, sel, (n) => { sel = n; paint(); }), done);
   paint(); openModal(body);
 }
@@ -402,7 +409,7 @@ function checkoutStep(lines) {
   }
   const t = C.cartTotals(live);
   return [head('Finalizar pedido', true), h('div', { class: 'body' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), form),
-    h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A confirmar')),
+    h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')),
       h('button', { class: 'btn btn-wa btn-block', type: 'submit', form: 'ckform' }, icon('whats', 20), 'Finalizar pedido pelo WhatsApp'),
       h('button', { class: 'btn btn-ghost btn-block btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(mkMsg()); toast('Mensagem copiada.', 'ok'); } catch { toast('Não foi possível copiar.', 'err'); } } }, icon('copy', 16), 'Copiar mensagem'))];
 }

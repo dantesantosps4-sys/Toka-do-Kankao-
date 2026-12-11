@@ -18,14 +18,15 @@ const mk = (slot) => `§${slot}§`;
 
 function fmtNum(s) { return s.replace('.', ',').replace(/,0+$/, '').replace(/(,\d*?)0+$/, '$1'); }
 
-export function extract(descRaw, category, sub) {
+export function extract(descRaw, category, sub, unit) {
   let d = ' ' + normalize(descRaw).replace(/\s+/g, ' ') + ' ';
   const a = {};
   const take = (slot, re, fmt) => {
     d = d.replace(re, (...m) => { if (a[slot] != null) return m[0]; a[slot] = fmt(m); return ` ${mk(slot)} `; });
   };
   // caixa de piso (não é eixo de variação, só informação de venda)
-  d = d.replace(/\(\s*CX\.?\s*(\d+(?:[.,]\d+)?)\s*\)/, (_, n) => { a.caixa_m2 = parseFloat(n.replace(',', '.')); return ' '; });
+  // Rendimento por caixa escrito na descrição: "(CX 2,30)". Sem "CX", só aceita quando a unidade cadastrada é M2.
+  d = d.replace(/\(\s*(CX\.?\s*)?(\d+(?:[.,]\d+)?)\s*\)/, (m, cx, n) => { if (!cx && unit !== 'M2') return m; a.caixa_m2 = parseFloat(n.replace(',', '.')); return ' '; });
   // marca (somente se escrita)
   const bre = new RegExp(`(^|[\\s(\\-])(${[...BRAND_SET].join('|')})(?=$|[\\s)\\-])`);
   d = d.replace(bre, (m, pre, b) => { a.marca = b; return `${pre} ${mk('marca')} `; });
