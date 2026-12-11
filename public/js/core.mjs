@@ -1,0 +1,109 @@
+// Lógica pura (sem DOM): formatação, busca, carrinho e mensagem do WhatsApp. Testada em tests/.
+export const brl = (v) => v == null ? null : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+export const fmtQty = (q) => String(Math.round(q * 100) / 100).replace('.', ',');
+export const UNIT = { UN: ['un', 'un'], MT: ['m', 'm'], GL: ['galão', 'galões'], PR: ['par', 'pares'], KG: ['kg', 'kg'], BD: ['balde', 'baldes'], SC: ['saco', 'sacos'], LT: ['L', 'L'], CX: ['caixa', 'caixas'], M2: ['m²', 'm²'], M3: ['m³', 'm³'], PC: ['peça', 'peças'], CT: ['CT', 'CT'], CE: ['CE', 'CE'] };
+export const unitName = (u, q = 1) => (UNIT[u] || [u, u])[q === 1 ? 0 : 1];
+export const stepOf = (u) => (u === 'KG' ? 0.5 : 1);
+
+// ---------- busca ----------
+const SYN = { cano: ['tubo'], tubo: ['cano'], fio: ['cabo'], cabo: ['fio'], lampada: ['led'], banheiro: ['sanitario'], privada: ['vaso'], pia: ['cuba'], cadeado: ['fechadura'] };
+export function buildIndex(items) {
+  for (const it of items) it._s = norm([it.n, it.b, it.s, ...(it.bs || []), ...it.v.flatMap(v => [v.sku, v.ean, v.ref, ...Object.values(v.a)])].filter(Boolean).join(' '));
+  for (const it of items) it._n = norm(it.n);
+  return items;
+}
+export function search(items, q, limit = Infinity) {
+  const toks = norm(q).split(' ').filter(Boolean);
+  if (!toks.length) return [];
+  const scored = [];
+  for (const it of items) {
+    let score = 0, ok = true;
+    for (const t of toks) {
+      const alts = [t, ...(SYN[t] || []).map(x => x + '!')];
+      let best = 0;
+      for (const a of alts) {
+        const syn = a.endsWith('!'), w = syn ? a.slice(0, -1) : a;
+        if (it._n.startsWith(w)) best = Math.max(best, syn ? 6 : 10);
+        else if (it._n.includes(' ' + w)) best = Math.max(best, syn ? 5 : 8);
+        else if (it._s.includes(w)) best = Math.max(best, syn ? 2 : 4);
+      }
+      if (!best) { ok = false; break; } score += best;
+    }
+    if (ok) { if (it._n === toks.join(' ')) score += 20; scored.push([score, it]); }
+  }
+  scored.sort((a, b) => b[0] - a[0] || a[1].n.localeCompare(b[1].n, 'pt-BR'));
+  return scored.slice(0, limit).map(x => x[1]);
+}
+export function priceRange(it) { const p = it.v.map(v => v.p).filter(x => x != null); return p.length ? [Math.min(...p), Math.max(...p)] : null; }
+
+// ---------- variações ----------
+export function variantLabel(it, v) { return it.ax.map(a => v.a[a.k]).join(' · '); }
+export function matchVariant(it, sel) { return it.v.find(v => it.ax.every(a => v.a[a.k] === sel[a.k])); }
+// valores disponíveis de um eixo dado o que já foi escolhido nos outros eixos
+export function axisOptions(it, axisKey, sel) {
+  const others = it.ax.filter(a => a.k !== axisKey), seen = new Map();
+  for (const v of it.v) {
+    if (!seen.has(v.a[axisKey])) seen.set(v.a[axisKey], false);
+    if (others.every(o => v.a[o.k] === sel[o.k])) seen.set(v.a[axisKey], true);
+  }
+  return [...seen].map(([value, available]) => ({ value, available }));
+}
+export function selectAxis(it, sel, axisKey, value) {
+  const next = { ...sel, [axisKey]: value };
+  if (matchVariant(it, next)) return next;
+  const v = it.v.find(v => v.a[axisKey] === value && it.ax.every(a => a.k === axisKey || v.a[a.k] === sel[a.k])) || it.v.find(v => v.a[axisKey] === value);
+  return v ? { ...v.a } : sel;
+}
+
+// ---------- carrinho ----------
+// Linha: { sku, itemId, name, brand, opts:{Rótulo:Valor}, unit, price|null, img, qty, bx|null, boxes:boolean }
+export function lineQtyUnits(l) { return l.boxes && l.bx ? l.qty * l.bx : l.qty; }
+export function lineTotal(l) { return l.price == null ? null : Math.round(lineQtyUnits(l) * l.price * 100) / 100; }
+export function cartTotals(lines) {
+  let total = 0, pending = 0;
+  for (const l of lines) { const t = lineTotal(l); if (t == null) pending++; else total += t; }
+  return { total: Math.round(total * 100) / 100, pending, priced: lines.length - pending, partial: pending > 0 };
+}
+export function addLine(lines, line) {
+  const i = lines.findIndex(l => l.sku === line.sku && !!l.boxes === !!line.boxes);
+  if (i >= 0) { const out = lines.slice(); out[i] = { ...out[i], qty: Math.round((out[i].qty + line.qty) * 100) / 100 }; return out; }
+  return [...lines, line];
+}
+export function validateCheckout(f) {
+  const e = {};
+  if (!f.name || f.name.trim().length < 2) e.name = 'Informe seu nome.';
+  const d = String(f.phone || '').replace(/\D/g, '');
+  if (d && (d.length < 10 || d.length > 13)) e.phone = 'Telefone inválido. Use DDD + número.';
+  if (!f.city || f.city.trim().length < 2) e.city = 'Informe sua cidade.';
+  if (f.mode !== 'entrega' && f.mode !== 'retirada') e.mode = 'Escolha entrega ou retirada.';
+  if (f.mode === 'entrega' && (!f.address || f.address.trim().length < 5)) e.address = 'Informe o endereço de entrega.';
+  return e;
+}
+export function buildMessage({ lines, form, store, catalog }) {
+  const t = cartTotals(lines), out = [];
+  out.push('Olá! Gostaria de realizar o seguinte pedido:', '', `*PEDIDO — ${store.store}*`);
+  if (catalog) out.push(`_Catálogo: ${catalog}_`);
+  out.push('');
+  lines.forEach((l, i) => {
+    out.push(`${i + 1}. *${l.name}*${l.brand ? ' — ' + l.brand : ''}`);
+    for (const [k, v] of Object.entries(l.opts || {})) out.push(`   ${k}: ${v}`);
+    out.push(`   Cód.: ${l.sku}`);
+    const q = l.boxes && l.bx ? `${fmtQty(l.qty)} ${unitName('CX', l.qty)} (${fmtQty(lineQtyUnits(l))} m²)` : `${fmtQty(l.qty)} ${unitName(l.unit, l.qty)}`;
+    out.push(`   Quantidade: ${q}`);
+    const lt = lineTotal(l);
+    out.push(lt == null ? '   Valor: a confirmar pelo vendedor' : `   Valor: ${brl(l.price)}/${unitName(l.unit)} → ${brl(lt)}`);
+    out.push('');
+  });
+  if (t.priced) out.push(t.partial ? `*Total parcial: ${brl(t.total)}* (${t.pending} ${t.pending === 1 ? 'item' : 'itens'} com valor a confirmar)` : `*Total: ${brl(t.total)}*`);
+  else out.push('*Total: a confirmar pelo vendedor*');
+  out.push('');
+  out.push(`Cliente: ${form.name.trim()}`);
+  if (form.phone?.trim()) out.push(`Telefone: ${form.phone.trim()}`);
+  out.push(`Cidade: ${form.city.trim()}`);
+  out.push(form.mode === 'entrega' ? `Recebimento: Entrega — ${form.address.trim()}` : 'Recebimento: Retirada na loja');
+  if (form.notes?.trim()) out.push(`Observações: ${form.notes.trim()}`);
+  out.push('', '_Valores e disponibilidade sujeitos a confirmação pelo vendedor._');
+  return out.join('\n');
+}
+export const waUrl = (number, text) => `https://wa.me/${String(number).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;

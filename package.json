@@ -1,0 +1,23 @@
+{
+  "name": "toca-do-kankao-loja",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Loja virtual da Toca do Kankão — catálogo, catálogos personalizados e pedido via WhatsApp",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.mjs",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.mjs",
+    "seed": "node --disable-warning=ExperimentalWarning scripts/seed.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "sharp": "^0.34.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/montserrat": "^5.2.0"
+  }
+}
