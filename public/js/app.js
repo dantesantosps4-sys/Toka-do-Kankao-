@@ -123,7 +123,7 @@ function card(it, i = 0, eager = false) {
   const c = catOf(it.c) || {}, multi = it.nv > 1, v = it.v[0], txt = priceText(it);
   return h('article', { class: 'card' },
     multi ? h('span', { class: 'tag' }, `${it.nv} opções`) : null,
-    h('div', { class: it.img ? 'ph' : 'ph empty', style: { '--c': c.color } }, it.img ? h('img', { src: thumb(it.img), alt: it.n, loading: eager ? 'eager' : 'lazy', fetchpriority: eager ? 'high' : null, width: 360, height: 360, decoding: 'async' }) : [icon(c.icon || 'box', 48), h('small', null, 'Foto em breve')]),
+    h('div', { class: it.img ? 'ph' : 'ph empty', style: { '--c': c.color } }, it.img ? [h('img', { src: thumb(it.img), alt: it.n, loading: eager ? 'eager' : 'lazy', fetchpriority: eager ? 'high' : null, width: 360, height: 360, decoding: 'async' }), it.il ? h('span', { class: 'illus' }, 'Foto ilustrativa') : null] : [icon(c.icon || 'box', 48), h('small', null, 'Foto em breve')]),
     h('div', { class: 'b' }, it.b ? h('span', { class: 'br' }, it.b) : null,
       link(itemUrl(it), { class: 'nm stretch' }, it.n),
       h('div', { class: 'pr' }, txt === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [txt, !multi ? h('small', null, ` /${C.unitName(v.u)}`) : null]),
@@ -275,7 +275,7 @@ function productContent(it, relItems) {
   function paint() {
     const v = cur(), single = it.v.length === 1, isBox = v.u === 'CX' && v.bx;
     const main = v.img || galList[gIdx] || it.img;
-    gal.replaceChildren(main ? h('div', { class: 'ph' }, h('img', { src: main, alt: it.n, width: 900, height: 900, fetchpriority: 'high', decoding: 'async' })) : placeholder(it, true),
+    gal.replaceChildren(main ? h('div', { class: 'ph' }, h('img', { src: main, alt: it.n, width: 900, height: 900, fetchpriority: 'high', decoding: 'async' }), (v.img ? v.il : it.il) ? h('span', { class: 'illus' }, 'Foto ilustrativa — pode variar do produto') : null) : placeholder(it, true),
       galList.length > 1 && !v.img ? h('div', { class: 'thumbs' }, ...galList.map((g, i) => h('button', { class: 'tb', 'aria-label': `Foto ${i + 1}`, 'aria-pressed': i === gIdx, onClick: () => { gIdx = i; paint(); } }, h('img', { src: thumb(g), alt: '', width: 64, height: 64, loading: 'lazy' })))) : null);
     priceEl.replaceChildren(v.p != null ? h('div', { class: 'price' }, C.brl(v.p), h('small', null, ` / ${C.unitName(v.u)}`)) : h('div', { class: 'price' }, h('span', { class: 'consult' }, C.CONSULT)),
       isBox ? h('p', { class: 'yield' }, `Cada caixa contém ${C.fmtArea(v.bx)} m²`) : null,

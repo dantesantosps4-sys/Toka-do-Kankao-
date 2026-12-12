@@ -98,6 +98,7 @@ main{flex:1}
 .ph.empty{background:linear-gradient(145deg,color-mix(in srgb,var(--c,#2D2DFF) 10%,#fff),color-mix(in srgb,var(--c,#2D2DFF) 22%,#fff));color:var(--c,var(--blue))}
 .ph.empty small{position:absolute;bottom:8px;font-size:10.5px;font-weight:700;opacity:.75}
 .ph.empty svg{opacity:.8}
+.illus{position:absolute;left:6px;bottom:6px;background:rgba(17,24,39,.78);color:#fff;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:99px;line-height:1.2}
 .card .b{padding:12px 12px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
 .card .nm{font-weight:700;font-size:13.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:3.9em}
 .card .br{font-size:11.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}

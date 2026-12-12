@@ -18,7 +18,7 @@ export async function buildStore(db) {
   const settings = await getSettings(db);
   const showPrices = settings.show_prices !== '0';
   const cats = await db.all('SELECT slug,name,icon,color,position,image FROM categories WHERE visible=true ORDER BY position');
-  const rows = await db.all('SELECT sku,name,brand,category,sub,unit,price,box_m2,price_basis,image,gallery,attrs,fkey,grp,featured,description,manufacturer,model,mfr_code,ref,barcode,gtin_ok FROM products WHERE active=true');
+  const rows = await db.all('SELECT sku,name,brand,category,sub,unit,price,box_m2,price_basis,image,image_source,gallery,attrs,fkey,grp,featured,description,manufacturer,model,mfr_code,ref,barcode,gtin_ok FROM products WHERE active=true');
   const groups = new Map(), items = [];
   for (const r of rows) {
     if (r.grp) (groups.get(r.grp) || groups.set(r.grp, []).get(r.grp)).push(r); else groups.set('p' + r.sku, [r]);
@@ -34,7 +34,7 @@ export async function buildStore(db) {
       const a = attrsOf[i];
       const av = {}; for (const s of axes) av[s] = titleVal(s, String(a[s] ?? '—'));
       const sm = saleModel({ ...r, attrs: a });
-      return { sku: r.sku, p: showPrices ? sm.price : null, u: sm.unit, a: av, img: r.image ? `/media/p/${encodeURIComponent(r.image)}` : null, bx: sm.bx, pend: sm.pending ? 1 : undefined, ean: r.gtin_ok ? r.barcode : null, nm: r.name, ref: r.ref || null };
+      return { sku: r.sku, p: showPrices ? sm.price : null, u: sm.unit, a: av, img: r.image ? `/media/p/${encodeURIComponent(r.image)}` : null, il: r.image && /^Ilustrativa/i.test(r.image_source || '') ? 1 : undefined, bx: sm.bx, pend: sm.pending ? 1 : undefined, ean: r.gtin_ok ? r.barcode : null, nm: r.name, ref: r.ref || null };
     });
     if (isFam) {
       v.sort((x, y) => { for (const s of axes) { const nx = numKey(x.a[s]), ny = numKey(y.a[s]); if (nx !== ny && nx !== Infinity && ny !== Infinity) return nx - ny; const c = natural(x.a[s], y.a[s]); if (c) return c; } return 0; });
@@ -60,7 +60,7 @@ export async function buildStore(db) {
       id: isFam ? gid : 'p' + first.sku, n: name, c: first.category, s: first.sub || '', b: brands.length === 1 ? brands[0] : (brands.length ? '' : ''),
       bs: brands.length > 1 ? brands : undefined, d: list.find(r => r.description)?.description || '', ax: axes.map(s => ({ k: s, l: axisLabel(s, first.category, first.sub) })),
       v, sp: specs, cm: isFam ? cm : undefined, fam: isFam ? 1 : 0,
-      img: (v.find(x => x.img) || {}).img || null, gal: !isFam ? (list[0].gallery || []).map(g => `/media/p/${encodeURIComponent(g)}`) : undefined, f: list.some(r => r.featured) ? 1 : 0,
+      img: (v.find(x => x.img) || {}).img || null, il: (v.find(x => x.img) || {}).il, gal: !isFam ? (list[0].gallery || []).map(g => `/media/p/${encodeURIComponent(g)}`) : undefined, f: list.some(r => r.featured) ? 1 : 0,
     });
   }
   items.sort((a, b) => natural(a.n, b.n));
