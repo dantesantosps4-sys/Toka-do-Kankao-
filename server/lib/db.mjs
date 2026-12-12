@@ -1,6 +1,7 @@
 // Camada de banco: Postgres em produção (Supabase, schema "toca") e PGlite (Postgres embutido) em
 // desenvolvimento/testes. Um único dialeto SQL (Postgres) nos dois ambientes.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { CATEGORIES } from './taxonomy.mjs';
 
@@ -54,11 +55,15 @@ export async function openDb(opts = {}) {
   if (url) {
     const pg = (await import('pg')).default;
     pg.types.setTypeParser(20, (v) => parseInt(v, 10)); // int8 -> number
-    const pool = new pg.Pool({ connectionString: url, max: +process.env.PG_POOL_MAX || 3, ssl: process.env.PG_SSL === 'off' ? false : { rejectUnauthorized: false }, idleTimeoutMillis: 10000, connectionTimeoutMillis: 8000 });
+    // Na Vercel cada instância da função abre o próprio pool, e o papel do app no Supabase aceita poucas
+    // conexões (10). Depois de cada publicação a CDN esvazia e as imagens acordam muitas instâncias ao mesmo
+    // tempo, então o padrão na Vercel é 2 conexões por instância (PG_POOL_MAX continua mandando).
+    const max = +process.env.PG_POOL_MAX || (process.env.VERCEL ? 2 : 3);
+    const pool = new pg.Pool({ connectionString: url, max, ssl: process.env.PG_SSL === 'off' ? false : { rejectUnauthorized: false }, idleTimeoutMillis: 10000, connectionTimeoutMillis: 8000 });
     drv = {
       kind: 'pg',
-      query: async (sql, p = []) => { const r = await pool.query(sql, p); return { rows: r.rows, rowCount: r.rowCount }; },
-      tx: async (fn) => { const c = await pool.connect(); try { await c.query('BEGIN'); const t = wrap({ query: async (s, p = []) => { const r = await c.query(s, p); return { rows: r.rows, rowCount: r.rowCount }; } }); const out = await fn(t); await c.query('COMMIT'); return out; } catch (e) { try { await c.query('ROLLBACK'); } catch { /* conexão perdida */ } throw e; } finally { c.release(); } },
+      query: async (sql, p = []) => { const r = await retryBusy(() => pool.query(sql, p)); return { rows: r.rows, rowCount: r.rowCount }; },
+      tx: async (fn) => { const c = await retryBusy(() => pool.connect()); try { await c.query('BEGIN'); const t = wrap({ query: async (s, p = []) => { const r = await c.query(s, p); return { rows: r.rows, rowCount: r.rowCount }; } }); const out = await fn(t); await c.query('COMMIT'); return out; } catch (e) { try { await c.query('ROLLBACK'); } catch { /* conexão perdida */ } throw e; } finally { c.release(); } },
       close: () => pool.end(),
     };
   } else {
@@ -79,6 +84,18 @@ export async function openDb(opts = {}) {
   if (!opts.noInit) await init(db);
   return db;
 }
+// "too many connections" (53300) é passageiro: outra instância solta a conexão em instantes. Tenta de novo
+// algumas vezes, com espera crescente, em vez de devolver erro ao cliente.
+const BUSY = new Set(['53300', '53400']);
+export async function retryBusy(fn, waits = [150, 400, 900, 1800]) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (!BUSY.has(e?.code) || i >= waits.length) throw e;
+      await new Promise((r) => setTimeout(r, waits[i] + Math.floor(Math.random() * 100)));
+    }
+  }
+}
 function wrap(d) {
   return {
     all: async (sql, p) => (await d.query(sql, p)).rows,
@@ -87,20 +104,30 @@ function wrap(d) {
     exec: async (sql) => { await d.query(sql); },
   };
 }
-export async function init(db) {
+// Assinatura de tudo que init() grava: muda quando o schema, as categorias, os padrões ou as pastas mudam.
+const FOLDERS = [['produtos', 'Produtos'], ['tintas-e-cores', 'Tintas e cores'], ['pisos-e-revestimentos', 'Pisos e revestimentos'], ['ferramentas', 'Ferramentas'], ['banners', 'Banners'], ['categorias', 'Categorias'], ['marcas', 'Marcas'], ['identidade-visual', 'Identidade visual'], ['outros', 'Outros arquivos']];
+const DEFAULTS = {
+  whatsapp: '5588999344679', store_name: 'Toca do Kankão', tagline: 'Tudo para construção',
+  address: 'Rua São Sebastião, 20 – Centro, Monsenhor Tabosa – CE', hours: 'Seg a Sex: 7h às 18h · Sáb: 7h às 13h',
+  instagram: 'tocadokankao', show_prices: '1', hero_title: 'A obra dos seus sonhos é garantida',
+  hero_sub: 'Milhares de itens para construção e acabamento. Monte seu pedido e finalize direto no WhatsApp.',
+};
+export const SCHEMA_TAG = crypto.createHash('sha1').update(JSON.stringify([SCHEMA, CATEGORIES, DEFAULTS, FOLDERS])).digest('hex').slice(0, 16);
+
+// Cada instância nova chamava init() inteiro (~70 comandos) antes de responder, segurando conexões no pior
+// momento. Agora uma consulta confere a assinatura e só roda o resto quando algo mudou.
+export async function init(db, { force = false } = {}) {
+  if (!force) {
+    try { if ((await db.get("SELECT v FROM meta WHERE k='schema'"))?.v === SCHEMA_TAG) return; }
+    catch (e) { if (e?.code !== '42P01') throw e; /* banco novo: tabela meta ainda não existe */ }
+  }
   for (const stmt of SCHEMA.split(/;\s*\n/).map(s => s.trim()).filter(Boolean)) await db.run(stmt);
   // categorias novas entram sozinhas (ON CONFLICT preserva edições do painel); "hidden" nasce fora da vitrine
   for (let i = 0; i < CATEGORIES.length; i++) { const c = CATEGORIES[i]; await db.run('INSERT INTO categories(slug,name,icon,color,position,visible) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [c.slug, c.name, c.icon, c.color, i, !c.hidden]); }
-  const defaults = {
-    whatsapp: '5588999344679', store_name: 'Toca do Kankão', tagline: 'Tudo para construção',
-    address: 'Rua São Sebastião, 20 – Centro, Monsenhor Tabosa – CE', hours: 'Seg a Sex: 7h às 18h · Sáb: 7h às 13h',
-    instagram: 'tocadokankao', show_prices: '1', hero_title: 'A obra dos seus sonhos é garantida',
-    hero_sub: 'Milhares de itens para construção e acabamento. Monte seu pedido e finalize direto no WhatsApp.',
-  };
-  for (const [k, v] of Object.entries(defaults)) await db.run('INSERT INTO settings(k,v) VALUES ($1,$2) ON CONFLICT DO NOTHING', [k, v]);
+  for (const [k, v] of Object.entries(DEFAULTS)) await db.run('INSERT INTO settings(k,v) VALUES ($1,$2) ON CONFLICT DO NOTHING', [k, v]);
   await db.run("INSERT INTO meta(k,v) VALUES ('version','1') ON CONFLICT DO NOTHING");
-  const folders = [['produtos', 'Produtos'], ['tintas-e-cores', 'Tintas e cores'], ['pisos-e-revestimentos', 'Pisos e revestimentos'], ['ferramentas', 'Ferramentas'], ['banners', 'Banners'], ['categorias', 'Categorias'], ['marcas', 'Marcas'], ['identidade-visual', 'Identidade visual'], ['outros', 'Outros arquivos']];
-  for (let i = 0; i < folders.length; i++) await db.run('INSERT INTO media_folders(slug,name,position,builtin) VALUES ($1,$2,$3,true) ON CONFLICT DO NOTHING', [folders[i][0], folders[i][1], i]);
+  for (let i = 0; i < FOLDERS.length; i++) await db.run('INSERT INTO media_folders(slug,name,position,builtin) VALUES ($1,$2,$3,true) ON CONFLICT DO NOTHING', [FOLDERS[i][0], FOLDERS[i][1], i]);
+  await db.run("INSERT INTO meta(k,v) VALUES ('schema',$1) ON CONFLICT (k) DO UPDATE SET v=EXCLUDED.v", [SCHEMA_TAG]);
 }
 export const bumpVersion = (db) => db.run("UPDATE meta SET v=((v::bigint)+1)::text WHERE k='version'");
 export const getVersion = async (db) => (await db.get("SELECT v FROM meta WHERE k='version'"))?.v ?? '0';
