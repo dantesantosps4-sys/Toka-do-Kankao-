@@ -30,8 +30,14 @@ export async function buildStore(db) {
     const slots = isFam ? [...new Set([...first.fkey.matchAll(/§(\w+)§/g)].map(m => m[1]))] : [];
     const axes = slots.filter(s => new Set(attrsOf.map(a => a[s] ?? '')).size > 1)
       .sort((a, b) => AXIS_ORDER.indexOf(a) - AXIS_ORDER.indexOf(b));
+    // duas opções idênticas (ex.: 1.000 L de marcas diferentes): a marca vira uma opção, para nenhuma ficar escondida
+    if (isFam && !axes.includes('marca')) {
+      const seenK = new Map(); let clash = false;
+      list.forEach((r, i) => { const k = axes.map(s => attrsOf[i][s] ?? '').join('|'); if (seenK.has(k) && seenK.get(k) !== (r.brand || '')) clash = true; seenK.set(k, r.brand || ''); });
+      if (clash) axes.unshift('marca');
+    }
     let v = list.map((r, i) => {
-      const a = attrsOf[i];
+      const a = axes.includes('marca') && !slots.includes('marca') ? { ...attrsOf[i], marca: r.brand || '—' } : attrsOf[i];
       const av = {}; for (const s of axes) av[s] = titleVal(s, String(a[s] ?? '—'));
       const sm = saleModel({ ...r, attrs: a });
       return { sku: r.sku, p: showPrices ? sm.price : null, u: sm.unit, a: av, img: r.image ? `/media/p/${encodeURIComponent(r.image)}` : null, il: r.image && /^Ilustrativa/i.test(r.image_source || '') ? 1 : undefined, bx: sm.bx, pend: sm.pending ? 1 : undefined, ean: r.gtin_ok ? r.barcode : null, nm: r.name, ref: r.ref || null };
