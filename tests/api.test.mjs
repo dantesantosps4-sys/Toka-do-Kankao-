@@ -241,6 +241,7 @@ test('reclassificar: prévia não grava; aplicar corrige sem apagar e respeita a
   const total = (await db.get('SELECT count(*)::int n FROM products')).n;
   // simula dado antigo: abraçadeira em pisos, outra com ajuste manual
   await db.run("UPDATE products SET category='pisos-revestimentos',sub='Pisos' WHERE sku='802'");
+  await db.run("UPDATE products SET brand='MARCA DA PLANILHA' WHERE sku='802'"); // marca vinda da coluna Marca não pode ser apagada
   await db.run("INSERT INTO products(sku,name_src,name,category,sub,unit,price,active,cat_manual,attrs) VALUES ('899','ABRACADEIRA MANUAL','Abraçadeira manual','tintas','Tintas','UN',1,true,true,'{}'::jsonb)");
   const { reclassifyAll } = await import('../server/lib/importer.mjs');
   const pre = await reclassifyAll(db, { dryRun: true });
@@ -248,6 +249,7 @@ test('reclassificar: prévia não grava; aplicar corrige sem apagar e respeita a
   const done = await reclassifyAll(db, { dryRun: false });
   assert.ok(done.changed >= 1);
   assert.equal((await db.get("SELECT category c FROM products WHERE sku='802'")).c, 'ferragens');
+  assert.equal((await db.get("SELECT brand b FROM products WHERE sku='802'")).b, 'MARCA DA PLANILHA', 'reaplicar regras mantém a marca da planilha');
   assert.equal((await db.get("SELECT category c FROM products WHERE sku='899'")).c, 'tintas', 'ajuste manual preservado');
   assert.equal((await db.get('SELECT count(*)::int n FROM products')).n, total + 1, 'nenhum produto apagado');
 });

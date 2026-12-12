@@ -188,7 +188,7 @@ export async function reclassifyAll(db, { dryRun = false } = {}) {
     if (d.category === r.category && d.sub === r.sub && (r.name_manual || r.name === d.pretty) && (r.fkey || null) === (d.ex.key || null) && same(oldAttrs) === same(d.ex.attrs)) continue;
     const k = `${r.category}/${r.sub || '-'} → ${d.category}/${d.sub}`;
     (moves[k] ||= { n: 0, ex: [] }).n++; if (moves[k].ex.length < 3) moves[k].ex.push(r.name_src);
-    upd.push({ sku: r.sku, category: d.category, sub: d.sub, attrs: JSON.stringify(d.ex.attrs), fkey: d.ex.key, name: r.name_manual ? r.name : d.pretty, brand: r.brand_manual ? r.brand : d.brand });
+    upd.push({ sku: r.sku, category: d.category, sub: d.sub, attrs: JSON.stringify(d.ex.attrs), fkey: d.ex.key, name: r.name_manual ? r.name : d.pretty, brand: r.brand_manual ? r.brand : (r.brand ?? d.brand) });
   }
   const run = async (t) => {
     for (const part of chunks(upd)) {
