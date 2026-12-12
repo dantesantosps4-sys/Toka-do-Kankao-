@@ -178,12 +178,14 @@ export async function applyImport(db, records, { deactivateMissing = false, dryR
 // Respeita correções manuais (cat_manual), nunca apaga nem desativa produtos e preserva preço/unidade/foto.
 export async function reclassifyAll(db, { dryRun = false } = {}) {
   const cats = new Map((await db.all('SELECT slug,name FROM categories')).map(c => [c.slug, c.name]));
-  const rows = await db.all('SELECT sku,name_src,name,ncm,unit,brand,category,sub,cat_manual,name_manual,brand_manual FROM products');
+  const rows = await db.all('SELECT sku,name_src,name,ncm,unit,brand,category,sub,attrs,fkey,cat_manual,name_manual,brand_manual FROM products');
   const moves = {}, upd = [];
   for (const r of rows) {
     if (r.cat_manual) continue;
     const d = derive({ name: r.name_src, ncm: r.ncm, unit: r.unit, category: null, sub: null, brand: null }, cats);
-    if (d.category === r.category && d.sub === r.sub && (r.name_manual || r.name === d.pretty)) continue;
+    const same = (o) => JSON.stringify(Object.entries(o || {}).sort(([x], [y]) => (x < y ? -1 : 1)));
+    const oldAttrs = typeof r.attrs === 'string' ? JSON.parse(r.attrs || '{}') : r.attrs;
+    if (d.category === r.category && d.sub === r.sub && (r.name_manual || r.name === d.pretty) && (r.fkey || null) === (d.ex.key || null) && same(oldAttrs) === same(d.ex.attrs)) continue;
     const k = `${r.category}/${r.sub || '-'} → ${d.category}/${d.sub}`;
     (moves[k] ||= { n: 0, ex: [] }).n++; if (moves[k].ex.length < 3) moves[k].ex.push(r.name_src);
     upd.push({ sku: r.sku, category: d.category, sub: d.sub, attrs: JSON.stringify(d.ex.attrs), fkey: d.ex.key, name: r.name_manual ? r.name : d.pretty, brand: r.brand_manual ? r.brand : d.brand });
