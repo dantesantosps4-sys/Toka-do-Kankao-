@@ -16,6 +16,9 @@ export const FINISH_RE = /\b(FOSCO|BRILHANTE|ACETINADO|SEMI ?BRILHO|POLIDO|CROMA
 const NUM = '\\d+(?:[.,]\\d+)?';
 const mk = (slot) => `§${slot}§`;
 
+// "1.000" / "5.000" (ponto de milhar, padrão BR) = mil; "3.6" / "0.9" continuam decimais
+const thousands = (s) => (/^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s);
+const fmtQty = (s) => { const t = fmtNum(thousands(s)); return /^\d{4,}$/.test(t) ? t.replace(/\B(?=(\d{3})+$)/g, '.') : t; };
 function fmtNum(s) { return s.replace('.', ',').replace(/,0+$/, '').replace(/(,\d*?)0+$/, '$1'); }
 
 export function extract(descRaw, category, sub, unit) {
@@ -42,7 +45,7 @@ export function extract(descRaw, category, sub, unit) {
     const m = d.match(new RegExp(`^(.*?)\\s(${NUM})\\s*(L|LT|LTS|ML)\\b\\s*(.*)$`));
     if (m && !/§/.test(m[1])) {
       const [, pre, n, u, rest] = m;
-      a.volume = u === 'ML' ? `${fmtNum(n)} ml` : `${fmtNum(n)} L`;
+      a.volume = u === 'ML' ? `${fmtQty(n)} ml` : `${fmtQty(n)} L`;
       const toks = rest.trim().split(' ').filter(Boolean);
       let i = 0; const linha = [];
       while (i < toks.length && !COLOR_WORDS.has(toks[i]) && !FINISH_RE.test(toks[i])) { linha.push(toks[i]); i++; if (linha.length >= 2) break; }
@@ -60,8 +63,8 @@ export function extract(descRaw, category, sub, unit) {
     }
   }
   take('gramatura', new RegExp(`\\bGR\\.?\\s*(\\d{2,4})\\b`), m => m[1]);
-  take('volume', new RegExp(`(?<![\\d.,])(${NUM})\\s*(L|LT|LTS|LITROS?|ML)\\b\\.?`), m => /^M/.test(m[2]) ? `${fmtNum(m[1])} ml` : `${fmtNum(m[1])} L`);
-  take('peso', new RegExp(`(?<![\\d.,])(${NUM})\\s*(KG|G)\\b\\.?`), m => `${fmtNum(m[1])} ${m[2].toLowerCase()}`);
+  take('volume', new RegExp(`(?<![\\d.,])(${NUM})\\s*(L|LT|LTS|LITROS?|ML)\\b\\.?`), m => /^M/.test(m[2]) ? `${fmtQty(m[1])} ml` : `${fmtQty(m[1])} L`);
+  take('peso', new RegExp(`(?<![\\d.,])(${NUM})\\s*(KG|G)\\b\\.?`), m => `${fmtQty(m[1])} ${m[2].toLowerCase()}`);
   take('voltagem', /\b(110|127|220|380)\s*V\b|\bBIVOLT\b/, m => m[1] ? `${m[1]} V` : 'Bivolt');
   take('corrente', new RegExp(`(?<![\\d.,/-])(${NUM})\\s*A\\b`), m => `${fmtNum(m[1])} A`);
   take('dimensao', new RegExp(`(?<![\\d.,])(${NUM}(?:\\s*X\\s*${NUM}){1,2})\\s*(MM|CM|MTS?|M)?(?![A-Z0-9])`), m => `${m[1].replace(/\s*X\s*/g, ' x ').replace(/\./g, ',')}${m[2] ? ' ' + (m[2].startsWith('M') && m[2] !== 'MM' && m[2] !== 'CM' ? 'm' : m[2].toLowerCase()) : ''}`);

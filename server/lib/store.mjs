@@ -7,7 +7,7 @@ import { buildIndex } from '../../public/js/core.mjs';
 
 export const UNIT_LABEL = Object.fromEntries(Object.entries(UNIT_INFO).map(([k, v]) => [k, v[0]]));
 const natural = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true, sensitivity: 'base' });
-const numKey = (s) => { const m = String(s ?? '').match(/(\d+(?:[.,]\d+)?)(?:\s*x\s*(\d+(?:[.,]\d+)?))?/); return m ? parseFloat(m[1].replace(',', '.')) * 1000 + (m[2] ? parseFloat(m[2].replace(',', '.')) / 1000 : 0) : Infinity; };
+const numKey = (s) => { const m = String(s ?? '').replace(/\b\d{1,3}(?:\.\d{3})+\b/g, (t) => t.replace(/\./g, '')).match(/(\d+(?:[.,]\d+)?)(?:\s*x\s*(\d+(?:[.,]\d+)?))?/); return m ? parseFloat(m[1].replace(',', '.')) * 1000 + (m[2] ? parseFloat(m[2].replace(',', '.')) / 1000 : 0) : Infinity; };
 const slugify = (s) => normalize(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 const cap = (s) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : s);
 const titleVal = (slot, v) => (slot === 'cor' || slot === 'acabamento' || slot === 'linha' || slot === 'marca') ? accent(v.split(' ').map(cap).join(' ')) : v;

@@ -98,3 +98,12 @@ test('caixa fracionada é bloqueada: passo 1 e normalização inteira', () => {
   const m = buildMessage({ lines: [box(2.5)], form, store: { store: 'Toca do Kankão' } });
   assert.match(m, /Quantidade: 3 caixas/); assert.doesNotMatch(m, /2,5 caixas/);
 });
+
+test('volume com ponto de milhar (1.000L) vale mil litros, não 1 litro', async () => {
+  const { extract } = await import('../server/lib/attrs.mjs');
+  const vol = (d) => extract(d, 'material-hidraulico', 'Caixas D\'água e Reservatórios', 'UN').attrs?.volume ?? extract(d, 'material-hidraulico', 'x', 'UN').volume;
+  assert.equal(vol('CAIXA D AGUA  1.000L'), '1.000 L');
+  assert.equal(vol('CAIXA D AGUA  5.000L'), '5.000 L');
+  assert.equal(vol('CAIXA D AGUA 750L'), '750 L');
+  assert.equal(vol('TINTA LATEX 3.6L'), '3,6 L');
+});
