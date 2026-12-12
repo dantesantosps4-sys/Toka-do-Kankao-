@@ -185,7 +185,7 @@ export function createApp(db) {
     if (b.active !== undefined) sets.push(`active=${p(!!b.active)}`);
     if (b.featured !== undefined) sets.push(`featured=${p(!!b.featured)}`);
     if (!sets.length) return bad(res, 'Nada para atualizar.');
-    await db.run(`UPDATE products SET ${sets.join(',')},updated_at=now() WHERE sku=${p(old.sku)}`, a);
+    await db.run(`UPDATE products SET ${[...new Set(sets)].join(',')},updated_at=now() WHERE sku=${p(old.sku)}`, a);
     await rebuildGroups(db); await invalidate();
     res.json(prodRow(await db.get('SELECT * FROM products WHERE sku=$1', [old.sku])));
   }));

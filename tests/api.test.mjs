@@ -253,3 +253,14 @@ test('reclassificar: prévia não grava; aplicar corrige sem apagar e respeita a
   assert.equal((await db.get("SELECT category c FROM products WHERE sku='899'")).c, 'tintas', 'ajuste manual preservado');
   assert.equal((await db.get('SELECT count(*)::int n FROM products')).n, total + 1, 'nenhum produto apagado');
 });
+
+test('PATCH de produto com categoria e subcategoria juntas funciona e não mexe em preço/nome/ativo', async () => {
+  const lg = await call('/api/admin/login', { method: 'POST', body: { username: 'admin', password: 'SenhaForte123' }, headers: { 'X-Forwarded-For': '9.9.9.10' } });
+  cookie = lg.headers.get('set-cookie').split(';')[0]; csrf = lg.body.csrf;
+  const antes = await db.get("SELECT name,price,active,image FROM products WHERE sku='802'");
+  const r = await call('/api/admin/products/802', { method: 'PATCH', body: { category: 'jardinagem', sub: 'Jardinagem' } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const dep = await db.get("SELECT category,sub,cat_manual,name,price,active,image FROM products WHERE sku='802'");
+  assert.equal(dep.category, 'jardinagem'); assert.equal(dep.sub, 'Jardinagem'); assert.equal(dep.cat_manual, true);
+  assert.deepEqual({ name: dep.name, price: dep.price, active: dep.active, image: dep.image }, antes);
+});
