@@ -9,7 +9,7 @@ const slim = (v) => ({ sku: v.sku, p: v.p, u: v.u, bx: v.bx, pend: v.pend });
 
 export function card(it) {
   const pr = priceRange(it);
-  return { id: it.id, n: it.n, b: it.b, c: it.c, s: it.s, img: it.img, nv: it.v.length, pr, v: [slim(it.v[0])], f: it.f || undefined };
+  return { id: it.id, n: it.n, b: it.b, c: it.c, s: it.s, img: it.img, il: it.il, nv: it.v.length, pr, v: [slim(it.v[0])], f: it.f || undefined };
 }
 
 // escopo: toda a loja ou apenas os itens de um catálogo personalizado
