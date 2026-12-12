@@ -1,4 +1,5 @@
 import { h, $, clear, toast } from './dom.js';
+import './select.js';
 import { icon } from './icons.js';
 import { brl } from './core.mjs';
 

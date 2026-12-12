@@ -1,4 +1,5 @@
 import { h, $, $$, clear, toast } from './dom.js';
+import './select.js';
 import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
