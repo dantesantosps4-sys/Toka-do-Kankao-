@@ -274,7 +274,7 @@ function homeContent(d) {
   const s = S.settings, cats = d.categories, total = d.total;
   const title = S.ctx ? S.ctx.title : s.heroTitle;
   const intro = S.ctx ? (S.ctx.note || 'Seleção preparada pelo nosso vendedor. Escolha os produtos e finalize pelo WhatsApp.') : s.heroSub;
-  const hero = h('section', { class: 'hero' },
+  const hero = h('section', { class: 'hero' + (S.ctx && !S.ctx.cover && S.ctx.theme ? ' th-' + S.ctx.theme : '') },
     S.ctx?.cover ? h('img', { class: 'cover', src: S.ctx.cover, alt: '', width: 1600, height: 640, fetchpriority: 'low' }) : null,
     h('img', { class: 'hero-k', src: '/img/k/welcome.webp', alt: '', width: 520, height: 740, decoding: 'async' }),
     h('div', { class: 'wrap' }, h('h1', null, title), h('p', null, intro),

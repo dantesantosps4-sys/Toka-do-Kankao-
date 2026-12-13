@@ -41,118 +41,73 @@ const M = async () => { if (!_M) { _M = await import('./media-ui.js'); _M.init({
 const folderFor = (cat) => ({ tintas: 'tintas-e-cores', 'pisos-revestimentos': 'pisos-e-revestimentos', ferramentas: 'ferramentas' })[cat] || 'produtos';
 
 // ---------- shell ----------
-const TABS = [['painel', 'Painel', 'home'], ['catalogos', 'Catálogos', 'share'], ['produtos', 'Produtos', 'box'], ['importar', 'Importar', 'up'], ['auditoria', 'Auditoria', 'info'], ['midia', 'Mídia', 'image'], ['imagens', 'Fotos por SKU', 'up'], ['categorias', 'Categorias e marcas', 'tile'], ['config', 'Configurações', 'gear']];
+const GROUPS = [['Loja', [['painel', 'Painel', 'home'], ['catalogos', 'Catálogos', 'share'], ['produtos', 'Produtos', 'box']]],
+  ['Conteúdo', [['midia', 'Mídia', 'image'], ['imagens', 'Fotos por SKU', 'up'], ['categorias', 'Categorias e marcas', 'tile']]],
+  ['Sistema', [['importar', 'Importar', 'up'], ['auditoria', 'Auditoria', 'info'], ['config', 'Configurações', 'gear']]]];
+const TABS = GROUPS.flatMap(([, t]) => t);
+let navOpen = false;
+function setNav(on) {
+  navOpen = on; const side = $('.side'), sc = $('.nav-scrim'); if (!side) return;
+  side.classList.toggle('open', on); sc.classList.toggle('in', on); document.body.classList.toggle('adm-lock', on);
+  $('.apbar .menu')?.setAttribute('aria-expanded', String(on)); side.toggleAttribute('inert', !on && matchMedia('(max-width:999.98px)').matches);
+  if (on) side.querySelector('.tab[aria-current]')?.focus(); else $('.apbar .menu')?.focus({ preventScroll: true });
+}
 async function start() {
   A.cats = await api('/categories');
-  const view = h('div', { class: 'content', id: 'view' });
-  root.replaceChildren(h('div', { class: 'shell' }, h('nav', { class: 'side', 'aria-label': 'Painel' }, h('div', { class: 'logo' }, h('img', { src: '/img/logo-192.png?v=2', alt: '' }), h('b', null, 'Painel')),
-    ...TABS.map(([k, t, i]) => h('button', { class: 'tab', dataset: { k }, onClick: () => open(k) }, icon(i, 19), t)), h('span', { class: 'sp' }),
-    h('a', { class: 'tab', href: '/', target: '_blank', style: { color: '#cfd0ff', padding: '10px 14px', fontWeight: 700 } }, 'Ver a loja ↗'),
-    h('button', { class: 'tab', onClick: safe(async () => { await api('/logout', { method: 'POST' }); showLogin(); }) }, icon('close', 19), `Sair (${A.user})`)), view));
+  const view = h('div', { class: 'content', id: 'view', tabindex: '-1' });
+  const tab = ([k, t, i]) => h('button', { class: 'tab', dataset: { k }, onClick: () => { setNav(false); open(k); } }, icon(i, 19), h('span', null, t));
+  const side = h('nav', { class: 'side', 'aria-label': 'Menu do painel' },
+    h('div', { class: 'brandbox' }, h('img', { src: '/img/logo-96.webp?v=2', alt: '', width: 44, height: 44 }), h('div', null, h('b', null, 'Toca do Kankão'), h('small', null, 'Painel do vendedor'))),
+    ...GROUPS.map(([g, t]) => h('div', { class: 'grp' }, h('span', { class: 'gh' }, g), ...t.map(tab))),
+    h('span', { class: 'sp' }),
+    h('a', { class: 'tab ext', href: '/', target: '_blank', rel: 'noopener' }, icon('home', 19), h('span', null, 'Ver a loja')),
+    h('button', { class: 'tab out', onClick: safe(async () => { await api('/logout', { method: 'POST' }); showLogin(); }) }, icon('close', 19), h('span', null, `Sair (${A.user})`)));
+  const bar = h('header', { class: 'apbar' }, h('button', { class: 'menu', 'aria-label': 'Abrir menu', 'aria-expanded': 'false', onClick: () => setNav(!navOpen) }, icon('menu', 24)),
+    h('img', { src: '/img/logo-96.webp?v=2', alt: '', width: 32, height: 32 }), h('b', { id: 'apt' }, 'Painel'), h('a', { class: 'vis', href: '/', target: '_blank', rel: 'noopener', 'aria-label': 'Ver a loja' }, icon('home', 20)));
+  root.replaceChildren(h('div', { class: 'shell' }, bar, side, h('div', { class: 'nav-scrim', onClick: () => setNav(false) }), view));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && navOpen) setNav(false); });
+  matchMedia('(min-width:1000px)').addEventListener('change', (m) => { if (m.matches) setNav(false); });
+  side.toggleAttribute('inert', matchMedia('(max-width:999.98px)').matches);
   open(location.hash.slice(1) || 'painel');
 }
 function open(k) {
   if (!TABS.some(t => t[0] === k)) k = 'painel'; A.tab = k; location.hash = k;
-  document.querySelectorAll('.tab[data-k]').forEach(b => b.toggleAttribute('aria-current', b.dataset.k === k) || (b.dataset.k === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   document.querySelectorAll('.tab[data-k]').forEach(b => b.dataset.k === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  const v = $('#view'); v.replaceChildren(h('div', { class: 'sk', style: { height: '120px' } }));
-  safe(async () => v.replaceChildren(...await VIEWS[k]()))();
+  const ap = $('#apt'); if (ap) ap.textContent = TABS.find(t => t[0] === k)[1];
+  const v = $('#view'); v.replaceChildren(h('div', { class: 'sk', style: { height: '120px' } }), h('div', { class: 'sk', style: { height: '220px', marginTop: '14px' } }));
+  safe(async () => { const nodes = await VIEWS[k](); v.replaceChildren(...nodes); v.classList.remove('swap'); void v.offsetWidth; v.classList.add('swap'); })();
   window.scrollTo(0, 0);
 }
-const title = (t, s) => [h('h1', null, t), s ? h('p', { class: 'sub' }, s) : null];
+const title = (t, s) => [h('div', { class: 'pg-h' }, h('div', null, h('h1', null, t), s ? h('p', { class: 'sub' }, s) : null))];
 const catName = (slug) => A.cats.find(c => c.slug === slug)?.name || slug;
 
 // ---------- painel ----------
 async function painel() {
-  const s = await api('/stats'), p = s.products;
-  return [...title('Visão geral', 'Resumo da loja virtual'),
-    h('div', { class: 'stats' }, stat(p.active, 'Produtos ativos na loja'), stat(p.total - p.active, 'Inativos (ocultos)'), stat(p.pending_img, 'Ativos sem foto', p.pending_img > 0), stat(s.catalogs.n, `Catálogos personalizados · ${s.catalogs.v} acessos`)),
-    h('div', { class: 'panel' }, h('h2', null, 'Atalhos'), h('div', { class: 'row' },
-      h('button', { class: 'btn btn-primary', onClick: () => open('catalogos') }, icon('share', 18), 'Montar catálogo para um cliente'), h('button', { class: 'btn btn-ghost', onClick: () => open('importar') }, 'Importar planilha'), h('button', { class: 'btn btn-ghost', onClick: () => open('imagens') }, 'Imagens pendentes'))),
-    h('div', { class: 'panel' }, h('h2', null, 'Última importação'), s.lastImport ? h('p', null, `${s.lastImport.ts} · ${s.lastImport.filename || ''} por ${s.lastImport.usr || '—'}`) : h('p', null, 'Nenhuma importação registrada ainda.')),
-    h('div', { class: 'panel' }, h('p', { class: 'note' }, icon('info', 16), 'Os preços estão ocultos temporariamente em toda a loja e nos catálogos. Eles continuam salvos no cadastro e voltam quando forem reativados.'))];
+  const [s, cats] = await Promise.all([api('/stats'), api('/catalogs')]), p = s.products;
+  const kpi = (ic, n, l, tone, go) => h(go ? 'button' : 'div', { class: 'kpi ' + (tone || ''), onClick: go }, h('span', { class: 'ki' }, icon(ic, 22)), h('span', { class: 'kt' }, h('b', null, Number(n || 0).toLocaleString('pt-BR')), h('small', null, l)));
+  const todo = [];
+  if (p.pending_img > 0) todo.push(['Produtos ativos sem foto', `${p.pending_img.toLocaleString('pt-BR')} aguardando imagem`, 'imagens']);
+  if (p.total - p.active > 0) todo.push(['Produtos inativos', `${(p.total - p.active).toLocaleString('pt-BR')} ocultos da loja`, 'produtos']);
+  const quick = [['share', 'Criar catálogo', 'Monte uma seleção para um cliente', () => open('catalogos')], ['up', 'Importar planilha', 'Atualize produtos e situação', () => open('importar')], ['image', 'Fotos pendentes', 'Envie imagens por código', () => open('imagens')], ['box', 'Produtos', 'Busque, edite e organize', () => open('produtos')]];
+  const rec = cats.slice(0, 4);
+  return [h('div', { class: 'pg-h' }, h('div', null, h('h1', null, `Olá, ${A.user}`), h('p', { class: 'sub' }, 'Resumo da loja virtual e atalhos para o dia a dia.')), h('button', { class: 'btn btn-primary', onClick: () => open('catalogos') }, icon('plus', 18), 'Criar catálogo')),
+    h('div', { class: 'kpis' }, kpi('box', p.active, 'Produtos ativos na loja', '', () => open('produtos')), kpi('image', p.pending_img, 'Ativos sem foto', p.pending_img > 0 ? 'warn' : '', () => open('imagens')), kpi('share', s.catalogs.n, 'Catálogos criados', '', () => open('catalogos')), kpi('search', s.catalogs.v, 'Acessos aos catálogos')),
+    h('div', { class: 'dash' },
+      h('section', { class: 'panel' }, h('div', { class: 'row sp' }, h('h2', null, 'Seus catálogos'), h('button', { class: 'lnk', onClick: () => open('catalogos') }, 'Ver todos')),
+        rec.length ? h('ul', { class: 'rl' }, ...rec.map(c => h('li', null, h('button', { class: 'rl-b', onClick: safe(() => editor(c.slug)) }, h('span', { class: 'rl-t' }, h('b', null, c.title), h('small', null, `${c.count} produtos · ${c.views} acessos`)), h('span', { class: 'pill ' + (c.enabled ? 'ok' : 'off') }, c.enabled ? 'Publicado' : 'Rascunho'))))) : h('div', { class: 'empty sm' }, h('p', null, 'Nenhum catálogo ainda. Crie o primeiro em um minuto.'))),
+      h('section', { class: 'panel' }, h('h2', null, 'Atalhos'), h('div', { class: 'qa' }, ...quick.map(([i, t, d, fn]) => h('button', { class: 'qa-b', onClick: fn }, h('span', { class: 'ki' }, icon(i, 20)), h('span', null, h('b', null, t), h('small', null, d)))))),
+      h('section', { class: 'panel' }, h('h2', null, 'Para ficar de olho'), todo.length ? h('ul', { class: 'rl' }, ...todo.map(([t, d, k]) => h('li', null, h('button', { class: 'rl-b', onClick: () => open(k) }, h('span', { class: 'rl-t' }, h('b', null, t), h('small', null, d)), icon('chev', 16))))) : h('p', { class: 'muted' }, 'Tudo em dia por aqui.'),
+        h('p', { class: 'muted small' }, s.lastImport ? `Última importação: ${s.lastImport.ts} · ${s.lastImport.filename || ''}` : 'Nenhuma importação registrada ainda.')),
+      h('section', { class: 'panel' }, h('p', { class: 'note' }, icon('info', 16), 'Os preços estão ocultos temporariamente em toda a loja e nos catálogos. Eles continuam salvos no cadastro e voltam quando forem reativados.')))];
 }
+
 const stat = (n, l, warn) => h('div', { class: 'stat' + (warn ? ' warn' : '') }, h('b', null, Number(n || 0).toLocaleString('pt-BR')), h('span', null, l));
 
-// ---------- catálogos personalizados ----------
-async function catalogos() {
-  const list = await api('/catalogs');
-  const linkOf = (c) => `${location.origin}/catalogo/${c.slug}`;
-  const copy = async (c) => { try { await navigator.clipboard.writeText(linkOf(c)); toast('Link copiado!', 'ok'); } catch { toast(linkOf(c)); } };
-  const wa = (c) => `https://wa.me/?text=${encodeURIComponent(`Olá! Separei uma seleção de produtos para você: ${c.title}\n${linkOf(c)}`)}`;
-  const rows = list.map(c => h('tr', null,
-    h('td', null, h('b', null, c.title), h('br'), h('small', { style: { color: 'var(--ink-3)' } }, `/catalogo/${c.slug}`)),
-    h('td', null, `${c.count} de ${c.selected}`), h('td', null, c.views),
-    h('td', null, h('span', { class: 'pill ' + (c.enabled ? 'ok' : 'off') }, c.enabled ? 'Publicado' : 'Rascunho')),
-    h('td', null, h('div', { class: 'row' },
-      h('button', { class: 'btn btn-sm btn-ghost', onClick: safe(() => editor(c.slug)) }, icon('edit', 15), 'Editar'),
-      h('a', { class: 'btn btn-sm btn-ghost', href: `/catalogo/${c.slug}`, target: '_blank', rel: 'noopener' }, 'Visualizar'),
-      h('button', { class: 'btn btn-sm btn-ghost', onClick: () => copy(c) }, icon('copy', 15), 'Copiar link'),
-      h('a', { class: 'btn btn-sm btn-wa', href: wa(c), target: '_blank', rel: 'noopener' }, icon('whats', 15), 'WhatsApp'),
-      h('button', { class: 'btn btn-sm btn-ghost', onClick: safe(async () => { const r = await api(`/catalogs/${c.slug}/duplicate`, { method: 'POST', body: {} }); toast('Cópia criada como rascunho.', 'ok'); await editor(r.slug); }) }, 'Duplicar'),
-      h('button', { class: 'btn btn-sm btn-ghost', onClick: safe(async () => { await api('/catalogs/' + c.slug, { method: 'PATCH', body: { enabled: !c.enabled } }); toast(c.enabled ? 'Catálogo despublicado.' : 'Catálogo publicado.', 'ok'); open('catalogos'); }) }, c.enabled ? 'Despublicar' : 'Publicar'),
-      h('button', { class: 'btn btn-sm btn-danger-ghost', 'aria-label': `Excluir ${c.title}`, onClick: safe(async () => { if (confirm(`Excluir o catálogo “${c.title}”? O link deixará de funcionar.`)) { await api('/catalogs/' + c.slug, { method: 'DELETE' }); open('catalogos'); } }) }, icon('trash', 15))))));
-  return [...title('Catálogos', 'Cada catálogo é a própria loja, mostrando só os produtos que você escolher. Cada um tem o seu link.'),
-    h('div', { class: 'panel' }, h('div', { class: 'row sp' }, h('h2', null, 'Meus catálogos'), h('button', { class: 'btn btn-primary', onClick: safe(() => editor(null)) }, icon('plus', 18), 'Criar catálogo')),
-      list.length ? h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null, ...['Catálogo', 'Produtos (ativos de selecionados)', 'Acessos', 'Situação', ''].map(x => h('th', null, x)))), h('tbody', null, ...rows))) : h('p', null, 'Você ainda não criou nenhum catálogo. Clique em “Criar catálogo”.'),
-      h('p', { class: 'note', style: { marginTop: '10px' } }, icon('info', 16), 'Produtos desativados somem sozinhos dos catálogos. Preços, unidades e variações vêm sempre do cadastro central.'))];
-}
-// editor: nome → categorias → produtos (um a um) → salvar/publicar → link
-async function editor(slug) {
-  const MU = await M(), v = $('#view');
-  const cur = slug ? await api('/catalogs/' + slug) : { title: '', note: '', enabled: true, items: [], cover: null };
-  const sel = new Map(cur.items.map(i => [i.id, i])), f = { category: '', sub: '', q: '', page: 1 };
-  let cats = [], found = [], total = 0, loading = false;
-  const name = h('input', { class: 'f', value: cur.title, maxlength: 100, placeholder: 'Ex.: Eletricidade', onInput: (e) => { cur.title = e.target.value; upd(); } });
-  const note = h('input', { class: 'f', value: cur.note || '', maxlength: 400, placeholder: 'Ex.: Separei as opções que conversamos.', onInput: (e) => { cur.note = e.target.value; } });
-  const counter = h('b', null), saveBtn = h('button', { class: 'btn btn-primary', onClick: safe(save) }, icon('check', 18), slug ? 'Salvar alterações' : 'Salvar catálogo');
-  const catSel = h('select', { class: 'f', 'aria-label': 'Categoria', onChange: (e) => { f.category = e.target.value; f.sub = ''; f.page = 1; fillSubs(); search(true); } });
-  const subSel = h('select', { class: 'f', 'aria-label': 'Subcategoria', onChange: (e) => { f.sub = e.target.value; f.page = 1; search(true); } });
-  const q = h('input', { class: 'f', type: 'search', placeholder: 'Buscar por nome, marca ou código…', 'aria-label': 'Buscar produtos', onInput: (e) => { clearTimeout(q.t); q.t = setTimeout(() => { f.q = e.target.value.trim(); f.page = 1; search(true); }, 250); } });
-  const listEl = h('div', { class: 'pick-list' }), moreEl = h('div', { class: 'row', style: { justifyContent: 'center', margin: '10px 0' } }), bulkEl = h('div', { class: 'row' });
-  const pub = h('input', { type: 'checkbox', checked: cur.enabled, onChange: (e) => { cur.enabled = e.target.checked; } });
-  function upd() { counter.textContent = `${sel.size.toLocaleString('pt-BR')} ${sel.size === 1 ? 'produto selecionado' : 'produtos selecionados'}`; saveBtn.disabled = !sel.size || !cur.title.trim(); }
-  function fillSubs() { const c = cats.find(x => x.slug === f.category); subSel.replaceChildren(h('option', { value: '' }, 'Todas as subcategorias'), ...(c ? c.subs.map(s => h('option', { value: s.name }, `${s.name} (${s.count})`)) : [])); subSel.disabled = !c; }
-  const row = (i) => { const id = 'pk-' + i.id; return h('label', { class: 'pk', for: id }, h('input', { type: 'checkbox', id, checked: sel.has(i.id), onChange: (e) => { e.target.checked ? sel.set(i.id, i) : sel.delete(i.id); upd(); paintChosen(); } }),
-    i.img ? h('img', { class: 'thumb', src: i.img.replace('/media/p/', '/media/t/'), alt: '', width: 44, height: 44, loading: 'lazy' }) : h('div', { class: 'thumb e' }, ''), h('span', null, h('b', null, i.n), h('small', null, `${catName(i.c)}${i.s ? ' · ' + i.s : ''} · ${i.nv === 1 ? 'SKU ' + (i.sku || '') : i.nv + ' opções'}`))); };
-  async function search(reset) {
-    if (loading) return; loading = true;
-    try {
-      const qs = new URLSearchParams({ page: f.page, size: 60 }); if (f.category) qs.set('category', f.category); if (f.sub) qs.set('sub', f.sub); if (f.q) qs.set('q', f.q);
-      const r = await api('/catalog-items?' + qs); if (!cats.length) { cats = r.categories; catSel.replaceChildren(h('option', { value: '' }, 'Todas as categorias'), ...cats.map(c => h('option', { value: c.slug }, `${c.name} (${c.count})`))); fillSubs(); }
-      total = r.total; found = reset ? r.items : found.concat(r.items);
-      if (reset) listEl.replaceChildren(); listEl.append(...(reset ? found : r.items).map(row));
-      if (!found.length) listEl.replaceChildren(h('p', { class: 'ml-empty' }, 'Nenhum produto ativo encontrado.'));
-      moreEl.replaceChildren(found.length < total ? h('button', { class: 'btn btn-ghost btn-sm', onClick: () => { f.page++; search(false); } }, `Carregar mais (${total - found.length})`) : null);
-      bulkEl.replaceChildren(h('span', null, `${total.toLocaleString('pt-BR')} produtos neste filtro`),
-        h('button', { class: 'btn btn-sm btn-ghost', onClick: safe(async () => { const qs2 = new URLSearchParams({ size: 1, ids: 1 }); if (f.category) qs2.set('category', f.category); if (f.sub) qs2.set('sub', f.sub); if (f.q) qs2.set('q', f.q); const all = await api('/catalog-items?' + qs2); if (all.total > 400 && !confirm(`Marcar os ${all.total} produtos deste filtro?`)) return; const full = await api('/catalog-items?' + qs2.toString().replace('size=1', 'size=200')); for (const i of full.items) sel.set(i.id, i); for (let p = 2; p * 200 - 200 < all.total; p++) { const more = await api('/catalog-items?' + qs2.toString().replace('size=1', 'size=200') + '&page=' + p); for (const i of more.items) sel.set(i.id, i); } upd(); paintChosen(); search(true); }) }, 'Marcar todos deste filtro'),
-        h('button', { class: 'btn btn-sm btn-ghost', onClick: () => { for (const i of found) sel.delete(i.id); upd(); paintChosen(); listEl.replaceChildren(...found.map(row)); } }, 'Desmarcar os listados'));
-    } finally { loading = false; }
-  }
-  const chosen = h('div', { class: 'row', style: { marginTop: '6px' } });
-  function paintChosen() { const arr = [...sel.values()]; chosen.replaceChildren(...arr.slice(0, 40).map(i => h('span', { class: 'chipx' }, i.n, h('button', { 'aria-label': `Remover ${i.n}`, onClick: () => { sel.delete(i.id); upd(); paintChosen(); const cb = $('#pk-' + i.id); if (cb) cb.checked = false; } }, icon('close', 12)))), arr.length > 40 ? h('small', null, `+ ${arr.length - 40} outros`) : null); }
-  async function save() {
-    const body = { title: cur.title, note: cur.note || '', items: [...sel.keys()], categories: [], subs: [], enabled: cur.enabled };
-    const r = slug ? await api('/catalogs/' + slug, { method: 'PATCH', body }) : await api('/catalogs', { method: 'POST', body });
-    if (!slug && cur._cover) await api('/catalogs/' + r.slug, { method: 'PATCH', body: { cover: cur._cover } });
-    toast(slug ? 'Catálogo atualizado.' : 'Catálogo criado.', 'ok'); showLink(r); open('catalogos');
-  }
-  v.replaceChildren(...title(slug ? 'Editar catálogo' : 'Criar catálogo', 'Escolha os produtos que o cliente vai ver. Só o que estiver marcado aparece.'),
-    h('div', { class: 'panel' }, h('div', { class: 'grid2' }, h('div', { class: 'field' }, h('label', null, 'Nome do catálogo ', h('i', null, '*')), name), h('div', { class: 'field' }, h('label', null, 'Mensagem para o cliente (opcional)'), note)),
-      h('div', { class: 'field' }, h('label', null, 'Imagem de capa (opcional)'), MU.imageField({ value: cur.cover, folder: 'banners', label: 'Capa do catálogo', thumbSize: 72, onChange: async (fl) => { cur.cover = fl; if (slug) { await api('/catalogs/' + slug, { method: 'PATCH', body: { cover: fl } }); toast('Capa salva.', 'ok'); } else cur._cover = fl; } }))),
-    h('div', { class: 'panel' }, h('h2', null, 'Produtos do catálogo'), h('div', { class: 'row' }, catSel, subSel, q), h('div', { style: { margin: '8px 0' } }, bulkEl), listEl, moreEl),
-    h('div', { class: 'panel' }, h('h2', null, 'Selecionados'), chosen, h('p', { class: 'note', style: { marginTop: '8px' } }, icon('info', 16), 'Cada item inclui todas as variações ativas (cores, tamanhos…). Nada é adicionado automaticamente.')),
-    h('div', { class: 'panel stickybar' }, h('div', { class: 'row sp' }, counter, h('label', { class: 'opt' }, pub, 'Publicar (visível por link)'), h('div', { class: 'row' }, h('button', { class: 'btn btn-ghost', onClick: () => open('catalogos') }, 'Cancelar'), saveBtn))));
-  upd(); paintChosen(); await search(true);
-}
-function showLink(c) {
-  const link = `${location.origin}/catalogo/${c.slug}`, msg = `Olá! Separei uma seleção de produtos para você: ${c.title}\n${link}`;
-  const m = h('div', { class: 'modal wide', role: 'dialog', 'aria-modal': 'true' }, h('h2', { style: { fontSize: '20px', marginBottom: '6px' } }, c.enabled ? 'Catálogo publicado!' : 'Catálogo salvo como rascunho'), h('p', { class: 'sub' }, `${c.title} — ${c.count} produtos${c.enabled ? '' : ' · publique para o cliente conseguir abrir o link'}`),
-    h('div', { class: 'linkbox' }, h('span', { style: { flex: 1 } }, link), h('button', { class: 'btn btn-sm btn-primary', onClick: async () => { try { await navigator.clipboard.writeText(link); toast('Link copiado!', 'ok'); } catch { toast('Copie manualmente o link acima.', 'err'); } } }, icon('copy', 15), 'Copiar')),
-    h('div', { class: 'row', style: { marginTop: '14px' } }, h('a', { class: 'btn btn-wa', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(msg)}` }, icon('whats', 18), 'Enviar pelo WhatsApp'), h('a', { class: 'btn btn-ghost', target: '_blank', rel: 'noopener', href: link }, 'Visualizar como o cliente'), h('button', { class: 'btn btn-ghost', onClick: () => { m.remove(); sc.remove(); } }, 'Fechar')));
-  const sc = h('div', { class: 'scrim in', style: { zIndex: 95 }, onClick: () => { m.remove(); sc.remove(); } });
-  document.body.append(sc, m); requestAnimationFrame(() => m.classList.add('in'));
-}
+// ---------- catálogos personalizados (módulo próprio) ----------
+let _C = null;
+const CAT = async () => { if (!_C) { _C = await import('./admin-cat.js'); _C.init({ api, safe, M, open, A, title }); } return _C; };
+async function catalogos() { return (await CAT()).listView(); }
+const editor = async (slug) => (await CAT()).editor(slug);
 
 // ---------- produtos ----------
 async function produtos() {

@@ -91,6 +91,17 @@ export async function buildStore(db) {
 // Resolve as regras de um catálogo personalizado contra a vitrine ATUAL (somente ativos).
 export function resolveCatalog(store, rules) {
   const cs = new Set(rules.categories || []), ss = new Set(rules.subs || []), ids = new Set(rules.items || []);
-  return store.items.filter(it => cs.has(it.c) || ss.has(it.c + '::' + it.s) || ids.has(it.id));
+  let out = store.items.filter(it => cs.has(it.c) || ss.has(it.c + '::' + it.s) || ids.has(it.id));
+  // ordem definida pelo vendedor: a lista de ids manda (só ativos); o que veio por categoria/subcategoria vem depois
+  if (rules.order === 'manual') {
+    const pos = new Map((rules.items || []).map((id, i) => [id, i]));
+    out = out.map((it, i) => [it, i]).sort((a, b) => (pos.has(a[0].id) ? pos.get(a[0].id) : 1e9) - (pos.has(b[0].id) ? pos.get(b[0].id) : 1e9) || a[1] - b[1]).map(x => x[0]);
+  }
+  // seções: agrupa por categoria, mantendo a ordem relativa dentro de cada uma
+  if (rules.group === 'cat') {
+    const first = new Map(); out.forEach((it) => { if (!first.has(it.c)) first.set(it.c, first.size); });
+    out = out.map((it, i) => [it, i]).sort((a, b) => first.get(a[0].c) - first.get(b[0].c) || a[1] - b[1]).map(x => x[0]);
+  }
+  return out;
 }
 export { slugify };

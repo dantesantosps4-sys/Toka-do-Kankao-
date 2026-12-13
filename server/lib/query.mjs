@@ -50,7 +50,7 @@ export function list(store, items, q = {}) {
   if (q.foto === '1') l = l.filter(i => i.img);
   const p = (i) => (priceRange(i) || [Infinity])[0];
   const ordem = q.ordem || 'rel';
-  if (ordem === 'rel' && !hasQ) { const tier = (i) => (i.img && !i.il ? 0 : i.img ? 1 : 2); l = [...l].sort((a, b) => tier(a) - tier(b) || natural(a.n, b.n)); }
+  if (ordem === 'rel' && !hasQ && !q.manual) { const tier = (i) => (i.img && !i.il ? 0 : i.img ? 1 : 2); l = [...l].sort((a, b) => tier(a) - tier(b) || natural(a.n, b.n)); }
   if (ordem === 'nome') l = [...l].sort((a, b) => natural(a.n, b.n));
   else if (ordem === 'menor') l = [...l].sort((a, b) => p(a) - p(b));
   else if (ordem === 'maior') l = [...l].sort((a, b) => (p(b) === Infinity ? -1 : p(b)) - (p(a) === Infinity ? -1 : p(a)));

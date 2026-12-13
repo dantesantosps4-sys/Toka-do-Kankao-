@@ -329,3 +329,32 @@ test('conformidade: páginas legais, cabeçalhos e canal do titular', async () =
   // listagem só para administrador
   assert.equal((await call('/api/admin/titular', { headers: { Cookie: '' } })).status, 401);
 });
+
+test('catálogo personalizado: ordem manual, prévia real, rascunho e despublicação', async () => {
+  // reaproveita a sessão do vendedor aberta no teste do fluxo completo
+  const ids = (await getAll()).map(c => c.id).slice(0, 3); assert.equal(ids.length, 3);
+  const rev = [...ids].reverse();
+  const cat = await call('/api/admin/catalogs', { method: 'POST', body: { title: 'Ordem manual', items: rev, order: 'manual', enabled: true } });
+  assert.equal(cat.status, 200, JSON.stringify(cat.body)); const slug = cat.body.slug;
+  // a vitrine pública respeita exatamente a ordem escolhida pelo vendedor
+  const lista = async (c) => { const out = []; for (const k of (await call(`/api/home?c=${c}`)).body.categories) out.push(...(await call(`/api/lista?cat=${k.slug}&size=60&c=${c}&ord=rel`)).body.items.map(i => i.id)); return out; };
+  const pub = await call(`/api/lista?size=60&c=${slug}`); assert.equal(pub.status, 200);
+  assert.deepEqual(pub.body.items.map(i => i.id), rev);
+  assert.equal((await lista(slug)).length, 3);
+  // seletor: filtro por marca devolve a lista de marcas
+  const sel = await call('/api/admin/catalog-items?size=20'); assert.equal(sel.status, 200); assert.ok(Array.isArray(sel.body.brands));
+  // prévia (rascunho não salvo): exige login e valida a capa
+  const semLogin = await fetch(base + '/api/admin/catalogs/preview-draft', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'x', items: ids }) });
+  assert.ok([401, 403].includes(semLogin.status));
+  assert.equal((await call('/api/admin/catalogs/preview-draft', { method: 'PUT', body: { title: 'x', items: ids, cover: 'nao-existe.webp' } })).status, 400);
+  const pv = await call('/api/admin/catalogs/preview-draft', { method: 'PUT', body: { title: 'Prévia sem salvar', items: ids.slice(0, 2), order: 'manual' } });
+  assert.equal(pv.status, 200); assert.equal(pv.body.count, 2);
+  assert.equal((await call('/api/home?c=_previa')).body.catalog.title, 'Prévia sem salvar');
+  const anon = await fetch(base + '/api/home?c=_previa'); assert.equal(anon.status, 404); // o público nunca vê a prévia
+  // despublicar: o público recebe 404; o vendedor ainda enxerga como rascunho
+  await call(`/api/admin/catalogs/${slug}`, { method: 'PATCH', body: { enabled: false } });
+  assert.equal((await fetch(base + `/api/lista?size=60&c=${slug}`)).status, 404);
+  assert.equal((await call(`/api/lista?size=60&c=${slug}`)).status, 200);
+  await call(`/api/admin/catalogs/${slug}`, { method: 'DELETE' });
+  assert.equal((await call(`/api/home?c=${slug}`)).status, 404);
+});

@@ -34,10 +34,10 @@ export function createApp(db) {
 
   // ---------- segurança ----------
   app.use((req, res, next) => {
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors " + (req.path === '/catalogo/_previa' ? "'self'" : "'none'") + "; form-action 'self'");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Frame-Options', req.path === '/catalogo/_previa' ? 'SAMEORIGIN' : 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     if (isProd) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
@@ -72,7 +72,12 @@ export function createApp(db) {
   async function scope(req, res) {
     const store = await getStore(), slug = req.query.c;
     if (!slug) { res.setHeader('Cache-Control', CACHE_PUBLIC); return { store, items: store.items, catalog: null }; }
-    let catalog = await db.get('SELECT * FROM catalogs WHERE slug=$1', [String(slug)]);
+    let catalog;
+    if (String(slug) === '_previa') {
+      const who = await getSession(db, cookie(req, 'kk_sid'));
+      const row = who && await db.get('SELECT v FROM settings WHERE k=$1', ['catalog_preview:' + who.id]);
+      if (row) { const d = JSON.parse(row.v); catalog = { slug: '_previa', title: d.title || 'Novo catálogo', note: d.note || null, rules: d.rules, cover: d.cover || null, enabled: true }; }
+    } else catalog = await db.get('SELECT * FROM catalogs WHERE slug=$1', [String(slug)]);
     if (catalog && !catalog.enabled && !(await getSession(db, cookie(req, 'kk_sid')))) catalog = null; // rascunho: só o vendedor logado vê
     if (!catalog) { res.status(404).json({ error: 'Catálogo não encontrado ou desativado.' }); return null; }
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
@@ -81,16 +86,16 @@ export function createApp(db) {
   const banners = async () => (await db.all('SELECT id,title,image,link FROM banners WHERE active AND image IS NOT NULL ORDER BY position,id')).map(b => ({ id: b.id, t: b.title, img: `/media/p/${b.image}`, th: `/media/t/${b.image}`, link: b.link || null }));
   async function homePayload(sc) {
     const data = Q.home(sc.store, sc.items, !!sc.catalog);
-    if (sc.catalog) data.catalog = { slug: sc.catalog.slug, title: sc.catalog.title, note: sc.catalog.note, cover: sc.catalog.cover ? `/media/p/${sc.catalog.cover}` : null };
+    if (sc.catalog) data.catalog = { slug: sc.catalog.slug, title: sc.catalog.title, note: sc.catalog.note, cover: sc.catalog.cover ? `/media/p/${sc.catalog.cover}` : null, theme: sc.catalog.rules?.theme || null };
     else data.banners = await banners();
     return data;
   }
   app.get('/api/home', wrap(async (req, res) => {
     const sc = await scope(req, res); if (!sc) return;
-    if (sc.catalog) db.run('UPDATE catalogs SET views=views+1 WHERE slug=$1', [sc.catalog.slug]).catch(() => {});
+    if (sc.catalog && sc.catalog.slug !== '_previa') db.run('UPDATE catalogs SET views=views+1 WHERE slug=$1', [sc.catalog.slug]).catch(() => {});
     res.json(await homePayload(sc));
   }));
-  app.get('/api/lista', wrap(async (req, res) => { const sc = await scope(req, res); if (!sc) return; res.json(Q.list(sc.store, sc.items, req.query)); }));
+  app.get('/api/lista', wrap(async (req, res) => { const sc = await scope(req, res); if (!sc) return; res.json(Q.list(sc.store, sc.items, { ...req.query, manual: sc.catalog?.rules?.order === 'manual' || sc.catalog?.rules?.group === 'cat' })); }));
   app.get('/api/sugestoes', wrap(async (req, res) => { const sc = await scope(req, res); if (!sc) return; res.json(Q.suggest(sc.store, sc.items, req.query.q)); }));
   app.get('/api/produto/:id', wrap(async (req, res) => {
     const sc = await scope(req, res); if (!sc) return;
@@ -427,7 +432,7 @@ export function createApp(db) {
   // ---------- catálogos personalizados: a mesma loja, só com a seleção do vendedor ----------
   const rulesOf = (b) => {
     const arr = (v, n = 500) => Array.isArray(v) ? [...new Set(v.map(x => String(x).slice(0, 120)))].slice(0, n) : [];
-    return { categories: arr(b?.categories, 50), subs: arr(b?.subs, 200), items: arr(b?.items, 3000) };
+    return { categories: arr(b?.categories, 50), subs: arr(b?.subs, 200), items: arr(b?.items, 3000), ...(b?.order === 'manual' ? { order: 'manual' } : {}), ...(b?.group === 'cat' ? { group: 'cat' } : {}), ...(['azul', 'amarelo', 'vermelho', 'marinho'].includes(b?.theme) ? { theme: b.theme } : {}) };
   };
   const catalogOut = (c, s) => ({ slug: c.slug, title: c.title, note: c.note, enabled: !!c.enabled, views: c.views, createdAt: c.created_at, updatedAt: c.updated_at, rules: c.rules, selected: (c.rules.items || []).length, cover: c.cover || null, count: resolveCatalog(s, c.rules).length, path: `/catalogo/${c.slug}` });
   async function uniqueSlug(s, title) {
@@ -457,10 +462,17 @@ export function createApp(db) {
     await db.run('INSERT INTO catalogs(slug,title,note,rules,enabled,created_by,cover) VALUES ($1,$2,$3,$4::jsonb,false,$5,$6)', [slug, title, c.note, JSON.stringify(c.rules), req.user.username, c.cover]);
     res.json(catalogOut(await db.get('SELECT * FROM catalogs WHERE slug=$1', [slug]), s));
   }));
+  admin.put('/catalogs/preview-draft', wrap(async (req, res) => {
+    const rules = rulesOf(req.body), cover = req.body?.cover || null;
+    if (cover && !(await isFile(cover))) return bad(res, 'Imagem não encontrada na biblioteca.');
+    const v = JSON.stringify({ title: str(req.body?.title, 100), note: str(req.body?.note, 400) || null, cover, rules });
+    await db.run('INSERT INTO settings(k,v) VALUES ($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v', ['catalog_preview:' + req.user.id, v]);
+    res.json({ ok: true, count: resolveCatalog(await getStore(), rules).length });
+  }));
   admin.post('/catalogs/preview', wrap(async (req, res) => res.json({ count: resolveCatalog(await getStore(), rulesOf(req.body)).length })));
   admin.patch('/catalogs/:slug', wrap(async (req, res) => {
     const c = await db.get('SELECT * FROM catalogs WHERE slug=$1', [req.params.slug]); if (!c) return bad(res, 'Catálogo não encontrado.', 404);
-    const b = req.body || {}, rules = b.categories || b.subs || b.items ? rulesOf(b) : c.rules;
+    const b = req.body || {}, rules = b.categories || b.subs || b.items || b.theme !== undefined || b.order !== undefined || b.group !== undefined ? rulesOf({ categories: c.rules.categories, subs: c.rules.subs, items: c.rules.items, order: c.rules.order, group: c.rules.group, theme: c.rules.theme, ...b }) : c.rules;
     if ((b.categories || b.subs || b.items) && !resolveCatalog(await getStore(), rules).length) return bad(res, 'Selecione ao menos um produto ativo.');
     let cover = c.cover; if (b.cover !== undefined) { cover = b.cover || null; if (cover && !(await isFile(cover))) return bad(res, 'Imagem não encontrada na biblioteca.'); }
     await db.run('UPDATE catalogs SET title=$1,note=$2,rules=$3::jsonb,enabled=$4,updated_at=now(),cover=$6 WHERE slug=$5', [str(b.title, 100) || c.title, b.note === undefined ? c.note : (str(b.note, 400) || null), JSON.stringify(rules), b.enabled === undefined ? c.enabled : !!b.enabled, c.slug, cover]);
@@ -469,11 +481,13 @@ export function createApp(db) {
   admin.delete('/catalogs/:slug', wrap(async (req, res) => { await db.run('DELETE FROM catalogs WHERE slug=$1', [req.params.slug]); res.json({ ok: true }); }));
   // produtos disponíveis para o seletor (somente ativos), paginados; categoria/subcategoria/busca
   admin.get('/catalog-items', wrap(async (req, res) => {
-    const s = await getStore(), q = normalize(req.query.q || ''), cat = req.query.category, sub = req.query.sub;
+    const s = await getStore(), q = normalize(req.query.q || ''), cat = req.query.category, sub = req.query.sub, brand = req.query.brand;
     let list = s.items; if (cat) list = list.filter(i => i.c === cat); if (sub) list = list.filter(i => i.s === sub);
+    const bc = new Map(); for (const i of list) for (const b of (i.bs || [i.b])) if (b) bc.set(b, (bc.get(b) || 0) + 1);
+    if (brand) list = list.filter(i => i.b === brand || (i.bs || []).includes(brand));
     if (q) list = list.filter(i => normalize(i.n + ' ' + (i.b || '') + ' ' + i.v.map(v => v.sku).join(' ')).includes(q));
     const page = Math.max(1, +req.query.page || 1), size = Math.min(200, +req.query.size || 60);
-    res.json({ total: list.length, page, size, ids: req.query.ids === '1' ? list.map(i => i.id) : undefined, items: list.slice((page - 1) * size, page * size).map(i => ({ id: i.id, n: i.n, c: i.c, s: i.s, b: i.b, nv: i.v.length, img: i.img, sku: i.v[0].sku })), categories: s.categories.map(c => ({ slug: c.slug, name: c.name, count: c.count, subs: c.subs })) });
+    res.json({ brands: [...bc].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([name, count]) => ({ name, count })), total: list.length, page, size, ids: req.query.ids === '1' ? list.map(i => i.id) : undefined, items: list.slice((page - 1) * size, page * size).map(i => ({ id: i.id, n: i.n, c: i.c, s: i.s, b: i.b, nv: i.v.length, img: i.img, sku: i.v[0].sku })), categories: s.categories.map(c => ({ slug: c.slug, name: c.name, count: c.count, subs: c.subs })) });
   }));
 
   // configurações

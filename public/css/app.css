@@ -963,3 +963,8 @@ button:disabled,.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-all
 @media(min-width:720px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
 @media(min-width:1000px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
 @media(min-width:1480px){.lp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* temas de capa dos catálogos personalizados (sem imagem de capa) */
+.hero.th-amarelo{background:linear-gradient(135deg,#FFE30F 0%,#FFC400 100%);color:var(--blue-900)}.hero.th-amarelo h1 em{color:var(--blue)}
+.hero.th-vermelho{background:linear-gradient(135deg,#C8101A 0%,#8E0B13 100%)}
+.hero.th-marinho{background:linear-gradient(135deg,#0B0B48 0%,#16167A 100%)}
