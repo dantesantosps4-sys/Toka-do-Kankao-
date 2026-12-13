@@ -667,3 +667,7 @@ body:has(.drawer.in) .toast{transform:translateY(10px)}body:has(.drawer.in) .toa
 .sec-h a{display:inline-flex;align-items:center;min-height:36px}
 .qty input{height:100%;min-height:38px}
 .pv summary{display:flex;align-items:center;min-height:40px}
+/* v9b: barra de filtros em telas de 320px — botão nunca encolhe e a ordenação desce para a linha de baixo */
+.toolbar .sheet-filters{flex:none;white-space:nowrap}
+.toolbar .xs{min-width:0}
+@media(max-width:359px){.toolbar{flex-wrap:wrap;row-gap:8px}.toolbar .count{flex:1;min-width:0;white-space:normal;font-size:12.5px}.toolbar .xs,.toolbar #ord{flex:1 1 100%}}
