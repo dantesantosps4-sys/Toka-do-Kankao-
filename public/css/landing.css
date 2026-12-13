@@ -485,3 +485,7 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
 .lp .lp-cat .ic{align-self:center}
 .lp-num b,.lp-num:has(b:not([data-count])) b{overflow-wrap:normal;word-break:normal}
 .lp-num:has(b:not([data-count])) b{font-size:clamp(14px,3.9vw,22px)}
+@media(min-width:760px) and (max-width:1099px){.lp-grid>.card:nth-child(n+7){display:none}}
+
+@media(min-width:1000px){.lp-grid>.card:nth-child(n+5){display:none}}
+@media(min-width:760px) and (max-width:999px){.lp-grid>.card:nth-child(n+7){display:none}}

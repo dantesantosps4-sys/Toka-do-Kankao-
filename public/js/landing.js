@@ -181,7 +181,7 @@ export function mount(ctx) {
     const ws = el.textContent.trim().split(/\s+/); el.setAttribute('aria-label', el.textContent.trim());
     el.replaceChildren(...ws.flatMap((w, i) => [i ? ' ' : null, h('span', { class: 'mw', 'aria-hidden': 'true' }, h('i', { style: { '--i': i } }, w))]));
   });
-  [feat, deal, inst, fin].forEach((el) => { el.classList.add('lp-cur'); el.dataset.cur = ''; });
+  [deal, inst, fin].forEach((el) => { el.classList.add('lp-cur'); el.dataset.cur = ''; });
 
   // ---------- motor de animação (só quando há movimento permitido) ----------
   // revelação por entrada na tela
