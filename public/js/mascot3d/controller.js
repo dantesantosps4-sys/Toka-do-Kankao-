@@ -5,11 +5,12 @@ import { AnimationMixer, LoopRepeat, LoopOnce, Quaternion, Euler, Vector3, Box3 
 import { buildClip, META } from './library.js';
 import { MascotProps } from './props.js';
 
-const FACE = { y: -32 }, bb = new Box3(), TOE = [new Vector3(0, -.07, .11), new Vector3(0, -.07, -.03)], v3 = new Vector3(), R = Math.PI / 180, qa = new Quaternion(), qb = new Quaternion(), ea = new Euler();
+export const FACE = { y: 46, body: 0 };
+const bb = new Box3(), TOE = [new Vector3(0, -.07, .11), new Vector3(0, -.07, -.03)], v3 = new Vector3(), R = Math.PI / 180, qa = new Quaternion(), qb = new Quaternion(), ea = new Euler();
 export class MascotAnimationController {
   constructor(root, bones) {
     this.root = root; this.bones = bones; root.traverse?.((o) => { if (o.isSkinnedMesh) this.mesh = o; }); let up = root; while (up.parent) up = up.parent; up.traverse((o) => { if (o.isSkinnedMesh) this.mesh = o; }); this.mixer = new AnimationMixer(root); this.props = new MascotProps(bones);
-    this.actions = new Map(); this.cur = null; this.queued = null; this.hold = 0; this.lift = 0; this.lk = { head: new Quaternion(), neck: new Quaternion() }; this.lkOn = {}; this.listeners = new Set();
+    this.actions = new Map(); this.cur = null; this.queued = null; this.hold = 0; this.lift = 0; this.lk = { head: new Quaternion(), neck: new Quaternion(), spine: new Quaternion(), hips: new Quaternion() }; this.lkOn = {}; this.listeners = new Set();
     this.look = { x: 0, y: 0, tx: 0, ty: 0, w: 1, on: true };
     this.mixer.addEventListener('finished', (e) => this._finished(e.action));
     this.play('idle', { fade: 0 });
@@ -47,7 +48,7 @@ export class MascotAnimationController {
     if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0) this.play('idle', { fade: .45, force: true }); }
     const m = this.cur && META[this.cur.name];
     // desfaz o olhar aplicado no quadro anterior (ossos sem trilha no clipe não podem acumular rotação)
-    for (const b of ['head', 'neck']) if (this.lkOn[b]) { this.bones[b].quaternion.premultiply(qb.copy(this.lk[b]).invert()); this.lkOn[b] = false; }
+    for (const b of ['head', 'neck', 'spine', 'hips']) if (this.lkOn[b]) { this.bones[b].quaternion.premultiply(qb.copy(this.lk[b]).invert()); this.lkOn[b] = false; }
     this.bones.root.position.y -= this.lift;
     this.mixer.update(dt);
     // trava no chão: nenhum pé afunda abaixo do piso (confere ponta e calcanhar de cada pé, pelo osso)
@@ -59,8 +60,8 @@ export class MascotAnimationController {
     L.x += (L.tx - L.x) * k; L.y += (L.ty - L.y) * k;
     const w = (!m || m.prio <= 1) ? 1 : .25; L.w += (w - L.w) * Math.min(1, dt * 4);
     // postura de frente: o modelo oficial repousa com a cabeça virada para a esquerda; corrige sempre e soma o olhar do mouse
-    const yaw = FACE.y * R + (L.on ? -L.x * 30 * R * L.w : 0), pit = L.on ? -L.y * 12 * R * L.w : 0;
-    for (const [b, f] of [['head', 1], ['neck', .4]]) { const bo = this.bones[b]; if (!bo) continue; ea.set(pit * f, yaw * f, 0, 'YXZ'); const d = this.lk[b].copy(qa.setFromEuler(ea)); bo.quaternion.premultiply(d); this.lkOn[b] = true; }
+    const yaw = FACE.y * R + (L.on ? L.x * 26 * R * L.w : 0), pit = L.on ? -L.y * 12 * R * L.w : 0;
+    const by = FACE.body * R; for (const [b, f] of [['head', 1], ['neck', .4], ['spine', 0], ['hips', 0]]) { const bo = this.bones[b]; if (!bo) continue; ea.set(pit * f, (b === 'spine' || b === 'hips' ? by * .5 : yaw * f), 0, 'YXZ'); const d = this.lk[b].copy(qa.setFromEuler(ea)); bo.quaternion.premultiply(d); this.lkOn[b] = true; }
     this.props.update(dt);
   }
 }

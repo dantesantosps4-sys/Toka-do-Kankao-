@@ -25,12 +25,12 @@ export class MascotScene {
     this._p = (async () => {
       const p = this.perf.profile;
       this.renderer = new WebGLRenderer({ antialias: p.aa, alpha: true, powerPreference: 'low-power', premultipliedAlpha: true });
-      this.renderer.setClearColor(0x000000, 0); this.renderer.outputColorSpace = SRGBColorSpace; this.renderer.toneMapping = NeutralToneMapping; this.renderer.toneMappingExposure = 1;
+      this.renderer.setClearColor(0x000000, 0); this.renderer.outputColorSpace = SRGBColorSpace; this.renderer.toneMapping = NeutralToneMapping; this.renderer.toneMappingExposure = 1.18;
       const cv = this.canvas = this.renderer.domElement; cv.className = 'mk3d-cv'; cv.setAttribute('aria-hidden', 'true');
       cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.fail('contexto perdido'); });
       const pm = new PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
-      this.scene.add(new HemisphereLight(0xffffff, 0xd8d2c4, .55));
-      const key = new DirectionalLight(0xffffff, 1.5); key.position.set(1.4, 2.2, 2.4); this.scene.add(key);
+      this.scene.add(new HemisphereLight(0xffffff, 0xd8d2c4, .8));
+      const key = new DirectionalLight(0xffffff, 2.2); key.position.set(1.4, 2.2, 2.4); this.scene.add(key);
       const rim = new DirectionalLight(0xbfd0ff, .9); rim.position.set(-2, 1.4, -1.8); this.scene.add(rim);
       // A CSP do site não libera fetch() de blob:. Sem createImageBitmap o GLTFLoader usa <img>, coberto por img-src blob:.
       const cib = window.createImageBitmap; window.createImageBitmap = undefined;
@@ -66,7 +66,7 @@ export class MascotScene {
     const h = this.host; if (!h || !this.renderer) return; const r = h.getBoundingClientRect(); const w = Math.max(2, Math.round(r.width)), ht = Math.max(2, Math.round(r.height));
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.perf.profile.dpr)); this.renderer.setSize(w, ht, false);
     this.cam.aspect = w / ht;
-    const fit = 1.38 / (2 * Math.tan(this.cam.fov * Math.PI / 360)); // distância p/ caber ~1.2 de altura
+    const fit = 1.18 / (2 * Math.tan(this.cam.fov * Math.PI / 360)); // distância p/ caber ~1.2 de altura
     const need = this.cam.aspect < .8 ? fit / this.cam.aspect * .8 : fit; this.cam.position.z = Math.max(fit, need * (this.cam.aspect < .8 ? 1 : 1)); this.cam.updateProjectionMatrix();
   }
   start() { if (this.raf || this.failed) return; this._t = performance.now(); const loop = (now) => { this.raf = requestAnimationFrame(loop); if (!this.perf.gate(now)) return; const dt = Math.min(.1, (now - this._t) / 1000); this._t = now; this.ctl.update(dt); this.renderer.render(this.scene, this.cam); }; this.raf = requestAnimationFrame(loop); }
