@@ -180,7 +180,8 @@ export function mount(ctx) {
       h('p', { class: 'role', 'data-r': '', style: { '--d': '.14s' } }, h('span', null, 'Proprietário da Toca do Kankão')),
       h('p', { class: 'tx', 'data-r': '', style: { '--d': '.22s' } }, 'À frente da Toca do Kankão está Tibério Carvalho Melo, responsável pela condução da empresa.'),
       h('p', { class: 'tx', 'data-r': '', style: { '--d': '.3s' } }, 'A loja atua no comércio de materiais de construção em Monsenhor Tabosa, Ceará, oferecendo uma estrutura voltada às necessidades de quem constrói e reforma.'),
-      h('ul', { class: 'chips', 'data-r': '', style: { '--d': '.38s' } }, h('li', null, icon('pin', 16), 'Monsenhor Tabosa, Ceará'), h('li', null, icon('home', 16), 'Materiais de construção')))));
+      h('ul', { class: 'chips', 'data-r': '', style: { '--d': '.38s' } }, h('li', null, icon('pin', 16), 'Monsenhor Tabosa, Ceará'), h('li', null, icon('home', 16), 'Materiais de construção'))),
+    h('p', { class: 'lp-own-leg', 'data-r': '', style: { '--d': '.45s' } }, h('span', null, 'TIBERIO CARVALHO MELO LTDA.'), h('span', null, 'CNPJ 06.139.129/0001-61 (matriz)'))));
 
   // ---------- 6. CHAMADA FINAL ----------
   const fin = h('section', { class: 'lp-final' }, h('div', { class: 'lp-final-roof', 'aria-hidden': 'true' }), h('img', { class: 'lp-final-k', src: '/img/k/point-hd.webp', alt: '', width: 520, height: 698, loading: 'lazy', decoding: 'async' }),
