@@ -9,7 +9,7 @@ const bb = new Box3(), TOE = [new Vector3(0, -.07, .11), new Vector3(0, -.07, -.
 export class MascotAnimationController {
   constructor(root, bones) {
     this.root = root; this.bones = bones; root.traverse?.((o) => { if (o.isSkinnedMesh) this.mesh = o; }); let up = root; while (up.parent) up = up.parent; up.traverse((o) => { if (o.isSkinnedMesh) this.mesh = o; }); this.mixer = new AnimationMixer(root); this.props = new MascotProps(bones);
-    this.actions = new Map(); this.cur = null; this.queued = null; this.hold = 0; this.lift = 0; this.listeners = new Set();
+    this.actions = new Map(); this.cur = null; this.queued = null; this.hold = 0; this.lift = 0; this.lk = { head: new Quaternion(), neck: new Quaternion() }; this.lkOn = {}; this.listeners = new Set();
     this.look = { x: 0, y: 0, tx: 0, ty: 0, w: 1, on: true };
     this.mixer.addEventListener('finished', (e) => this._finished(e.action));
     this.play('idle', { fade: 0 });
@@ -46,6 +46,8 @@ export class MascotAnimationController {
   update(dt) {
     if (this.hold > 0) { this.hold -= dt; if (this.hold <= 0) this.play('idle', { fade: .45, force: true }); }
     const m = this.cur && META[this.cur.name];
+    // desfaz o olhar aplicado no quadro anterior (ossos sem trilha no clipe não podem acumular rotação)
+    for (const b of ['head', 'neck']) if (this.lkOn[b]) { this.bones[b].quaternion.premultiply(qb.copy(this.lk[b]).invert()); this.lkOn[b] = false; }
     this.bones.root.position.y -= this.lift;
     this.mixer.update(dt);
     // trava no chão: nenhum pé afunda abaixo do piso (confere ponta e calcanhar de cada pé, pelo osso)
@@ -58,7 +60,7 @@ export class MascotAnimationController {
     const w = (!m || m.prio <= 1) ? 1 : .25; L.w += (w - L.w) * Math.min(1, dt * 4);
     if (L.on && (Math.abs(L.x) > .005 || Math.abs(L.y) > .005)) {
       const yaw = -L.x * 30 * R * L.w, pit = -L.y * 12 * R * L.w; // x>0 (direita da tela) → olha para a direita
-      for (const [b, f] of [['head', 1], ['neck', .45]]) { const bo = this.bones[b]; if (!bo) continue; ea.set(pit * f, yaw * f, 0, 'YXZ'); qa.setFromEuler(ea); bo.quaternion.premultiply(qa); }
+      for (const [b, f] of [['head', 1], ['neck', .45]]) { const bo = this.bones[b]; if (!bo) continue; ea.set(pit * f, yaw * f, 0, 'YXZ'); const d = this.lk[b].copy(qa.setFromEuler(ea)); bo.quaternion.premultiply(d); this.lkOn[b] = true; }
     }
     this.props.update(dt);
   }

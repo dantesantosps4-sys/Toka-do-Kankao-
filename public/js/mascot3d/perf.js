@@ -8,10 +8,10 @@ export function detectTier() {
   const mem = n.deviceMemory || 4, cores = n.hardwareConcurrency || 4;
   const mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
   let tier = 'high';
-  if (mem <= 2 || cores <= 2) tier = 'low'; else if (mobile || mem <= 4 || cores <= 4) tier = 'mid';
+  if (mem <= 2 || cores <= 2) tier = 'low'; else if (mobile) tier = 'mid';
   return { ok: gl && !reduce && !save && tier !== 'low', reason: !gl ? 'webgl' : reduce ? 'reduced-motion' : save ? 'save-data' : tier === 'low' ? 'low-end' : '', tier, mobile };
 }
-const PROFILES = { high: { dpr: 2, fps: 60, aa: true }, mid: { dpr: 1.25, fps: 40, aa: false }, low: { dpr: 1, fps: 30, aa: false } };
+const PROFILES = { high: { dpr: 2, fps: 60, aa: true }, mid: { dpr: 1.75, fps: 60, aa: true }, low: { dpr: 1.25, fps: 30, aa: false } };
 
 export class MascotPerformanceManager {
   constructor(info, onFallback) {

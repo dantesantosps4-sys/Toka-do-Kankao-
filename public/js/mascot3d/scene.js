@@ -1,5 +1,5 @@
 // MascotScene — uma única instância de WebGLRenderer/canvas, reaproveitada entre os "hosts" (hero, estados, companheiro).
-import { WebGLRenderer, Scene, PerspectiveCamera, SRGBColorSpace, ACESFilmicToneMapping, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry, MeshBasicMaterial, CanvasTexture, PMREMGenerator, Group } from 'three';
+import { WebGLRenderer, Scene, PerspectiveCamera, SRGBColorSpace, NeutralToneMapping, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry, MeshBasicMaterial, CanvasTexture, PMREMGenerator, Group } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MascotAnimationController } from './controller.js';
@@ -25,7 +25,7 @@ export class MascotScene {
     this._p = (async () => {
       const p = this.perf.profile;
       this.renderer = new WebGLRenderer({ antialias: p.aa, alpha: true, powerPreference: 'low-power', premultipliedAlpha: true });
-      this.renderer.setClearColor(0x000000, 0); this.renderer.outputColorSpace = SRGBColorSpace; this.renderer.toneMapping = ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
+      this.renderer.setClearColor(0x000000, 0); this.renderer.outputColorSpace = SRGBColorSpace; this.renderer.toneMapping = NeutralToneMapping; this.renderer.toneMappingExposure = 1;
       const cv = this.canvas = this.renderer.domElement; cv.className = 'mk3d-cv'; cv.setAttribute('aria-hidden', 'true');
       cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.fail('contexto perdido'); });
       const pm = new PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
