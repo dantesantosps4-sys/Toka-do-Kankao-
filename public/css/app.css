@@ -769,3 +769,13 @@ meta{color:var(--brand-primary)}
 .added-t .tbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--brand-accent);transform-origin:left;animation:tbar 3.6s linear forwards}
 @keyframes tbar{to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.added-t .tbar,.added-t .okc,.cartbtn.pulse::after,.added-t em.pop{animation:none}.added-t .tbar{display:none}}
+/* buscas recentes */
+.sg-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 4px;font-size:13px}
+.sg-clear{min-height:44px;padding:0 10px;font-weight:700;color:var(--brand-primary);text-decoration:underline}
+.sg-rec{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px}
+/* botão confirmado: todo verde (fundo, borda e sombra), sem resquício do amarelo */
+.btn.added,.quick.added,.sg-add.added,.btn-primary.added{background:#0F7A40!important;color:#fff!important;border-color:#0F7A40!important;box-shadow:0 3px 0 #0A5A2F!important}
+.btn.added:hover,.btn-primary.added:hover{background:#0F7A40!important;box-shadow:0 3px 0 #0A5A2F!important}
+.btn.added::after{display:none}
+.sg-add.added{box-shadow:none!important}
+.btn.ok,.btn-primary.ok{background:#0F7A40!important;color:#fff!important;box-shadow:0 3px 0 #0A5A2F!important}

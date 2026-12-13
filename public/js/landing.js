@@ -99,6 +99,11 @@ export function mount(ctx) {
     h('div', { class: 'rail' }, ...r.items.map((it, i) => card(it, i)))));
   const feat = h('section', { class: 'lp-feat' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Destaques da loja')), ...rails);
 
+  // ---------- 4b. CONFIANÇA E FACILIDADE (somente o que a loja já oferece no site) ----------
+  const why = [['box', `Catálogo amplo`, `${total.toLocaleString('pt-BR')} produtos em ${cats.length} categorias.`], ['whats', 'Pedido pelo WhatsApp', 'Você monta o pedido aqui e a conversa já chega pronta ao vendedor.'], ['pin', 'Retirada na loja', 'Marque "retirada" no pedido e busque na loja.'], ['home', 'Entrega, conforme disponibilidade', 'Informe o endereço no pedido; prazo e frete são combinados no atendimento.'], ['search', 'Fácil de achar', 'A busca entende nomes populares e pequenos erros de digitação.']];
+  const trust = h('section', { class: 'lp-trust', 'aria-label': 'Por que comprar aqui' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Compra sem complicação'),
+    h('ul', { class: 'lp-why' }, ...why.map(([ic, t, d], i) => h('li', { 'data-r': '', style: { '--d': `${i * .06}s` } }, h('span', { class: 'ic' }, icon(ic, 24)), h('b', null, t), h('span', null, d))))));
+
   // ---------- 5. INSTITUCIONAL (textos vêm das configurações do painel) ----------
   const inst = h('section', { class: 'lp-inst' }, h('div', { class: 'lp-wrap lp-inst-in' },
     h('div', null, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Sobre a loja'),
@@ -115,7 +120,7 @@ export function mount(ctx) {
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
 
-  root.append(hero, uni, pin, feat, inst, fin);
+  root.append(hero, uni, pin, feat, trust, inst, fin);
   // títulos de seção: revelação por máscara, palavra por palavra
   root.querySelectorAll('h2[data-r]').forEach((el) => {
     if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';

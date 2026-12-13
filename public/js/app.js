@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
 import { stateBox, qtyControl, optionPicker } from './ui.js';
-import { initConsent, openPrefsDialog } from './consent.js';
+import { initConsent, openPrefsDialog, allows } from './consent.js';
 
 // ---------- dados (API enxuta; a 1ª resposta vem embutida no HTML) ----------
 let BOOT = null;
@@ -24,8 +24,15 @@ function load(path, alive, paint, fail) {
 // ---------- navegação ----------
 function link(href, props, ...kids) { return h('a', { href, ...props, onClick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(href); } }, ...kids); }
 const home = () => S.ctx ? url() : '/loja';
-function go(href, { replace = false } = {}) { history[replace ? 'replaceState' : 'pushState']({}, '', href); render(); window.scrollTo({ top: 0, behavior: 'instant' }); }
-addEventListener('popstate', render);
+// continuidade: guarda a rolagem de cada tela e a devolve ao voltar (filtros já ficam na URL)
+history.scrollRestoration = 'manual';
+function go(href, { replace = false } = {}) { if (!replace) history.replaceState({ ...(history.state || {}), y: scrollY }, ''); history[replace ? 'replaceState' : 'pushState']({}, '', href); render(); window.scrollTo({ top: 0, behavior: 'instant' }); }
+addEventListener('popstate', (e) => {
+  render(); const y = e.state?.y; if (!y) return;
+  let n = 0; const t = setInterval(() => { // o conteúdo chega de forma assíncrona: tenta até a página ter altura suficiente
+    if (document.documentElement.scrollHeight >= y + innerHeight || ++n > 40) { clearInterval(t); scrollTo({ top: y, behavior: 'instant' }); }
+  }, 50);
+});
 
 // ---------- carga ----------
 async function boot() {
@@ -58,10 +65,10 @@ function buildShell() {
   searchInput = h('input', { type: 'search', placeholder: 'Buscar produto, marca ou código…', 'aria-label': 'Buscar produtos', autocomplete: 'off', enterkeyhint: 'search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'suggest' });
   suggestBox = h('div', { class: 'suggest', id: 'suggest', role: 'listbox', hidden: true });
   badge = h('span', { class: 'badge', hidden: true });
-  const form = h('form', { class: 'searchbox', role: 'search', onSubmit: (e) => { e.preventDefault(); const q = searchInput.value.trim(); if (q) { closeSuggest(); go(url(`/busca?q=${encodeURIComponent(q)}`)); } } }, searchInput, h('button', { class: 'go', type: 'submit', 'aria-label': 'Buscar' }, icon('search', 20)), suggestBox);
+  const form = h('form', { class: 'searchbox', role: 'search', onSubmit: (e) => { e.preventDefault(); const q = searchInput.value.trim(); if (q) { rememberSearch(q); closeSuggest(); go(url(`/busca?q=${encodeURIComponent(q)}`)); } } }, searchInput, h('button', { class: 'go', type: 'submit', 'aria-label': 'Buscar' }, icon('search', 20)), suggestBox);
   let t; searchInput.addEventListener('input', () => { clearTimeout(t); t = setTimeout(suggest, 160); });
   searchInput.addEventListener('keydown', suggestKeys);
-  searchInput.addEventListener('focus', () => searchInput.value && suggest());
+  searchInput.addEventListener('focus', () => searchInput.value ? suggest() : showRecent());
   document.addEventListener('click', (e) => { if (!form.contains(e.target)) closeSuggest(); });
   S.ui.badge = badge;
   const catNav = h('nav', { class: 'nav', 'aria-label': 'Categorias' }, h('div', { class: 'wrap' }, link(home(), { class: 'chip-nav', id: 'nav-home' }, S.ctx ? 'Início' : 'Loja'), ...S.categories.map(c => link(url(`/categoria/${c.slug}`), { class: 'chip-nav', dataset: { slug: c.slug } }, c.name))));
@@ -99,6 +106,15 @@ async function suggest() {
     it.nv === 1 ? h('button', { class: 'sg-add', type: 'button', 'aria-label': `Adicionar ${it.n}`, onClick: (e) => { e.stopPropagation(); addToCart(lineFromCard(it), it.n, e.currentTarget, e); } }, icon('plus', 20)) : null));
   if (!res.items.length && !res.cats.length) suggestBox.append(h('div', { style: { padding: '16px', fontWeight: 600 } }, 'Nada encontrado. Tente outra palavra ou o código do produto.'));
   else suggestBox.append(link(url(`/busca?q=${encodeURIComponent(q)}`), { class: 'more', onClick: closeSuggest }, `Ver todos os resultados para “${q}”`));
+  suggestBox.hidden = false; searchInput.setAttribute('aria-expanded', 'true');
+}
+// buscas recentes: só neste aparelho e só com o aceite de "preferências"
+const recents = () => (allows('preferencias') ? LS.get('kk_recent_v1', []) : []);
+function rememberSearch(q) { if (!allows('preferencias')) return; LS.set('kk_recent_v1', [q, ...recents().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 6)); }
+function showRecent() {
+  const r = recents(); if (!r.length) return; clear(suggestBox);
+  suggestBox.append(h('div', { class: 'sg-h' }, h('b', null, 'Buscas recentes'), h('button', { type: 'button', class: 'sg-clear', onClick: () => { LS.set('kk_recent_v1', []); closeSuggest(); } }, 'Limpar')),
+    ...r.map((q) => link(url(`/busca?q=${encodeURIComponent(q)}`), { role: 'option', class: 'sg-rec', onClick: closeSuggest }, icon('clock', 18), h('span', null, q))));
   suggestBox.hidden = false; searchInput.setAttribute('aria-expanded', 'true');
 }
 function closeSuggest() { sTok++; suggestBox.hidden = true; searchInput.setAttribute('aria-expanded', 'false'); }

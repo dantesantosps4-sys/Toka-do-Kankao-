@@ -242,3 +242,16 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
 @media(min-width:900px){.lp-uni-k{display:block;position:absolute;right:max(4vw,calc((100vw - 1240px)/2));bottom:0;height:min(80%,360px);width:auto;pointer-events:none;filter:drop-shadow(0 12px 20px rgba(0,0,0,.35))}.lp-uni .lp-uni-in{padding-right:min(24vw,300px)}}
 @media(min-width:900px){.lp-uni-k{height:min(70%,290px);right:max(1vw,calc((100vw - 1240px)/2 - 180px))}}
 .lp-num{flex-wrap:wrap;row-gap:2px}.lp-num b{overflow-wrap:anywhere}.lp-num:has(b:not([data-count])) b{font-size:clamp(26px,2.6vw,40px)}
+
+/* ===== confiança e facilidade ===== */
+.lp-trust{background:#fff;padding-block:48px 40px}
+.lp-why{list-style:none;padding:0;margin-top:18px;display:grid;gap:12px;grid-template-columns:1fr}
+.lp-why li{display:grid;grid-template-columns:48px 1fr;column-gap:14px;row-gap:2px;align-items:start;padding:16px;border-radius:18px;background:var(--surface-alt,#F5F6FC)}
+.lp-why .ic{grid-row:span 2;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--brand-accent,#FFE30F);color:var(--brand-navy,#0B0B48)}
+.lp-why li:nth-child(even) .ic{background:var(--brand-primary,#1818B4);color:#fff}
+.lp-why b{font-size:16px;line-height:1.25}.lp-why li>span:last-child{font-size:14px;color:var(--ink-2);font-weight:500;line-height:1.45}
+@media(min-width:700px){.lp-why{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){.lp-why{grid-template-columns:repeat(5,1fr)}.lp-why li{grid-template-columns:1fr;row-gap:8px}.lp-why .ic{grid-row:auto}}
+.lp-trust .lp-eyebrow{color:var(--brand-primary,#1818B4)}
+.lp-why b{color:var(--ink,#0B0B2E);align-self:end}.lp-why li>span:last-child{align-self:start}
+@media(min-width:1100px){.lp-why li{display:flex;flex-direction:column;gap:8px}.lp-why b{align-self:auto}}

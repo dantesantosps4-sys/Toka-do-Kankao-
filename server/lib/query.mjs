@@ -26,7 +26,8 @@ export function home(store, items, scoped) {
   const cats = scopedCategories(store, items, scoped);
   const rails = [], feat = items.filter(i => i.f);
   if (feat.length) rails.push({ title: 'Em destaque', items: feat.slice(0, 12).map(card) });
-  for (const c of [...cats].sort((a, b) => b.count - a.count).slice(0, scoped ? 3 : 4)) {
+  const withImg = {}; for (const i of items) if (i.img) withImg[i.c] = (withImg[i.c] || 0) + 1; // vitrine prioriza categorias com fotos reais
+  for (const c of [...cats].sort((a, b) => ((withImg[b.slug] || 0) >= 6) - ((withImg[a.slug] || 0) >= 6) || b.count - a.count).slice(0, scoped ? 3 : 4)) {
     const list = items.filter(i => i.c === c.slug).sort((a, b) => (!!b.img - !!a.img) || (b.v.length - a.v.length));
     rails.push({ title: c.name, slug: c.slug, items: list.slice(0, 10).map(card) });
   }
