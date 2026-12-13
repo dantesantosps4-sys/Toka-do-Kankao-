@@ -46,12 +46,20 @@ function magnifier() {
   return g;
 }
 
+function hammer() {
+  const g = new Group();
+  add(g, new CylinderGeometry(.008, .009, .11, 10), mat(0x8a5a2b), 0, 0, 0);
+  add(g, new BoxGeometry(.06, .028, .028), mat(0x9ea3b8, { metalness: .8, roughness: .35 }), 0, .062, 0);
+  return g;
+}
+
 // nome → { make, bone, pos, rot, scale }  (pos/rot no espaço local do osso)
 export const PROP_DEFS = {
   box: { make: box, bone: 'chest', pos: [0.0, -.1, .2], rot: [0, 0, 0], scale: 1.5 },
   bag: { make: bag, bone: 'elbowL', pos: [-.03, .11, .04], rot: [0, 0, .2], scale: 1.45 },
   can: { make: can, bone: 'elbowL', pos: [-.035, .13, .05], rot: [0, 0, .3], scale: 1.7 },
   basket: { make: basket, bone: 'chest', pos: [0, -.15, .24], rot: [.15, 0, 0], scale: 1.4 },
+  hammer: { make: hammer, bone: 'elbowL', pos: [-.035, .12, .07], rot: [.4, 0, .3], scale: 1.6 },
   magnifier: { make: magnifier, bone: 'elbowL', pos: [-.04, .13, .08], rot: [0, 0, 0], scale: 1.8 },
 };
 
