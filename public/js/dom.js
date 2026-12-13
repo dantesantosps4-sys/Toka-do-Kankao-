@@ -17,7 +17,7 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
 export function toast(msg, kind = '') {
-  const box = $('#toasts'), t = h('div', { class: 'toast ' + kind, role: 'status' }, msg);
+  const box = $('#toasts'), t = h('div', { class: 'toast ' + kind, role: 'status' }, kind === 'ok' && /^Adicionado/.test(msg) ? h('img', { class: 'tk', src: '/img/k/cheer.webp', alt: '', width: 36, height: 36 }) : null, msg);
   box.append(t); requestAnimationFrame(() => t.classList.add('in'));
   setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 2800);
 }

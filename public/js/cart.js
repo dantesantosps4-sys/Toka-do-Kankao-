@@ -89,7 +89,7 @@ function checkoutStep(lines) {
       h('div', { class: 'sumrow' }, h('span', null, lb + ' à vista'), h('b', null, C.brl(pt.total)))] : [h('div', { class: 'sumrow' }, h('span', null, lb), h('b', null, t.priced ? C.brl(t.total) : 'A consultar'))]));
   }
   paintTotal();
-  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), form),
+  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('div', { class: 'k-note' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), h('img', { src: '/img/k/clip.webp', alt: '', width: 84, height: 88 })), form),
     h('footer', null, tot,
       h('button', { class: 'btn btn-wa btn-block', type: 'submit', form: 'ckform' }, icon('whats', 20), 'Finalizar pedido pelo WhatsApp'),
       h('button', { class: 'btn btn-ghost btn-block btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(mkMsg()); toast('Mensagem copiada.', 'ok'); } catch { toast('Não foi possível copiar.', 'err'); } } }, icon('copy', 16), 'Copiar mensagem'))];

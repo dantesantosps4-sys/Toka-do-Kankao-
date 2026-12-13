@@ -65,9 +65,10 @@ function buildShell() {
   S.ui.badge = badge;
   const catNav = h('nav', { class: 'nav', 'aria-label': 'Categorias' }, h('div', { class: 'wrap' }, link(home(), { class: 'chip-nav', id: 'nav-home' }, S.ctx ? 'Início' : 'Loja'), ...S.categories.map(c => link(url(`/categoria/${c.slug}`), { class: 'chip-nav', dataset: { slug: c.slug } }, c.name))));
   $('#shell').replaceChildren(
+    h('a', { class: 'skip', href: '#app', onClick: (e) => { e.preventDefault(); $('#app')?.focus(); } }, 'Ir para o conteúdo'),
     h('div', { class: 'top' }, h('div', { class: 'wrap' }, h('span', null, icon('pin', 15), s.address), h('span', { class: 'hide-m' }, icon('clock', 15), s.hours))),
     h('header', { class: 'header' }, h('div', { class: 'wrap' },
-      link(url(), { class: 'brand', 'aria-label': `${s.store} – página inicial` }, h('img', { src: logoSrc(), width: 48, height: 48, alt: '' }), h('span', null, h('b', null, s.store.toUpperCase()), h('small', null, s.tagline))),
+      link(url(), { class: 'brand', 'aria-label': `${s.store} – página inicial` }, h('img', { src: logoSrc(), width: 48, height: 48, alt: '' }), h('span', { translate: 'no' }, h('b', null, s.store.toUpperCase()), h('small', null, s.tagline))),
       form, h('button', { class: 'cartbtn', 'aria-label': 'Abrir pedido', onClick: openCart }, icon('cart', 22), h('span', { class: 'lbl' }, 'Meu pedido'), badge))),
     catNav,
     h('main', { id: 'app', tabindex: '-1' }),
@@ -194,6 +195,7 @@ function homeContent(d) {
   const intro = S.ctx ? (S.ctx.note || 'Seleção preparada pelo nosso vendedor. Escolha os produtos e finalize pelo WhatsApp.') : s.heroSub;
   const hero = h('section', { class: 'hero' },
     S.ctx?.cover ? h('img', { class: 'cover', src: S.ctx.cover, alt: '', width: 1600, height: 640, fetchpriority: 'low' }) : null,
+    h('img', { class: 'hero-k', src: '/img/k/welcome.webp', alt: '', width: 520, height: 740, decoding: 'async' }),
     h('div', { class: 'wrap' }, h('h1', null, title), h('p', null, intro),
       h('div', { class: 'cta' }, h('a', { class: 'btn btn-yellow', href: '#categorias', onClick: (e) => { e.preventDefault(); $('#categorias').scrollIntoView({ behavior: 'smooth' }); } }, 'Explorar produtos', icon('chevd', 18))),
       h('ul', { class: 'facts' }, ...[`${total.toLocaleString('pt-BR')} produtos`, 'Pedido direto no WhatsApp', 'Sem cadastro'].map(t => h('li', null, icon('check', 14), t)))));
@@ -277,7 +279,7 @@ function listView({ cat, sub, query, q }, alive) {
   const initialSort = new URLSearchParams(location.search).get('ordem') || (cat ? 'nome' : 'rel');
   const tb = h('div', { class: 'toolbar' }, h('button', { class: 'btn btn-ghost btn-sm sheet-filters', onClick: () => filtersEl.classList.add('open') }, icon('filter', 18), 'Filtros'), countEl, h('span', { style: { flex: 1 } }),
     h('label', { class: 'sr', for: 'ord' }, 'Ordenar por'), h('select', { id: 'ord', onChange: (e) => setQ(u => u.set('ordem', e.target.value)) }, ...[['rel', 'Mais relevantes', !cat], ['nome', 'Nome (A–Z)', true], ['menor', 'Menor preço', S.settings.showPrices], ['maior', 'Maior preço', S.settings.showPrices]].filter(x => x[2]).map(([v, t]) => h('option', { value: v, selected: initialSort === v }, t))));
-  wrap.append(head, subs, tb, h('div', { class: 'layout' }, filtersEl, listEl));
+  wrap.append(...[head, subs, tb, h('div', { class: 'layout' }, filtersEl, listEl)].filter(Boolean));
   draw();
   return wrap;
 }

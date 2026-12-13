@@ -49,6 +49,10 @@ export function mount(ctx) {
       h('span', { class: 'nm' }, it.n), h('span', { class: 'pr' }, priceText(it)));
     return el;
   });
+  // Kankão: queda de entrada só na 1ª visita da sessão; depois (e com movimento reduzido) fica parado no lugar.
+  let intro = false;
+  try { intro = !rm && !sessionStorage.getItem('kk-intro'); sessionStorage.setItem('kk-intro', '1'); } catch { /* sem storage: sem intro */ }
+  const mascot = h('div', { class: 'lp-k' + (intro ? ' drop' : ''), 'aria-hidden': 'true' }, h('i', { class: 'sh' }), h('span', { class: 'kb' }, h('img', { src: '/img/kankao.webp', srcset: '/img/kankao-sm.webp 360w, /img/kankao.webp 720w', sizes: '(max-width:899px) 48vw, 34vw', alt: '', width: 720, height: 787, fetchpriority: 'high', decoding: 'async' })));
   const roof = h('div', { class: 'lp-roof', 'aria-hidden': 'true' });
   roof.innerHTML = '<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet" focusable="false"><path class="r1" d="M30 290 L300 40 L570 290" pathLength="100"/><path class="r3" d="M80 262 L300 76 L520 262" pathLength="100"/><path class="r2" d="M300 40 L440 40" pathLength="100"/></svg>';
   const tape = h('div', { class: 'lp-tape', 'aria-hidden': 'true' }, h('div', { class: 'in' }));
@@ -56,7 +60,7 @@ export function mount(ctx) {
     h('div', { class: 'lp-glow', 'aria-hidden': 'true' }),
     h('div', { class: 'lp-floor', 'aria-hidden': 'true' }, h('div', { class: 'tiles' })),
     h('div', { class: 'lp-slab a', 'aria-hidden': 'true' }), h('div', { class: 'lp-slab b', 'aria-hidden': 'true' }), h('div', { class: 'lp-slab c', 'aria-hidden': 'true' }),
-    roof, tape,
+    roof, tape, mascot,
     h('div', { class: 'lp-hero-in' },
       h('p', { class: 'lp-kicker', 'data-r': '' }, h('span', { class: 'dot' }), 'Monsenhor Tabosa – CE · ' + total.toLocaleString('pt-BR') + ' produtos'),
       title,
@@ -72,6 +76,7 @@ export function mount(ctx) {
   const counter = (n, label) => h('div', { class: 'lp-num', 'data-r': '' }, h('b', { 'data-count': n }, n.toLocaleString('pt-BR')), h('span', null, label));
   const uni = h('section', { class: 'lp-uni', id: 'lp-uni' },
     mq('m1', names), mq('m2', [...names].reverse()),
+    h('img', { class: 'lp-uni-k', src: '/img/k/tile.webp', alt: '', width: 360, height: 417, loading: 'lazy', decoding: 'async' }),
     h('div', { class: 'lp-wrap lp-uni-in' },
       h('div', { class: 'lp-uni-t' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'O universo da construção'),
         h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Da fundação ao acabamento, tudo em um só lugar.'),
@@ -105,7 +110,7 @@ export function mount(ctx) {
       h('li', { 'data-r': '', style: { '--d': '.3s' } }, icon('whats', 22), h('div', null, h('b', null, 'Atendimento'), 'Monte o pedido no site e finalize direto no WhatsApp.')))));
 
   // ---------- 6. CHAMADA FINAL ----------
-  const fin = h('section', { class: 'lp-final' }, h('div', { class: 'lp-final-roof', 'aria-hidden': 'true' }),
+  const fin = h('section', { class: 'lp-final' }, h('div', { class: 'lp-final-roof', 'aria-hidden': 'true' }), h('img', { class: 'lp-final-k', src: '/img/k/point-hd.webp', alt: '', width: 520, height: 698, loading: 'lazy', decoding: 'async' }),
     h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Pronto para a sua obra?'),
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
