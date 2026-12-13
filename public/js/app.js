@@ -1,6 +1,6 @@
 import { h, $, $$, clear, toast } from './dom.js';
 import './select.js';
-import { initMotion, pageIn, busy, fly, wob, splash, cartPulse, countTo } from './motion.js';
+import { initMotion, pageIn, busy, fly, wob, splash, cartPulse, countTo, haptic } from './motion.js';
 import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
@@ -177,6 +177,32 @@ function addedToast(line, label) {
   clearTimeout(addTimer); addTimer = setTimeout(hide, 3600);
 }
 // cartão enxuto da API: { id, n, b, c, s, img, nv, pr, v:[primeira variação], f }
+// botão "Adicionar" do cartão vira um seletor de quantidade quando o item já está no pedido
+function cardAct(it) {
+  const v = it.v[0], st = C.stepOf(v.u), act = h('div', { class: 'cact' });
+  const idx = () => S.cart.findIndex((l) => l.sku === v.sku);
+  const addBtn = h('button', { class: 'btn btn-primary btn-sm quick', onClick: (e) => { addToCart(lineFromCard(it), it.n, e.currentTarget, e); hold = Date.now() + 750; setTimeout(() => { hold = 0; paint(); }, 760); } }, icon('plus', 16), 'Adicionar');
+  const val = h('output', { class: 'sv', 'aria-live': 'polite' }), un = h('small', null, C.unitName(v.u));
+  const step = (dir) => (e) => {
+    const i = idx(); if (i < 0) return; haptic(10);
+    const q = S.cart[i].qty, n = Math.round((q + dir * st) * 100) / 100;
+    if (dir < 0 && n < st) { S.cart.splice(i, 1); } else S.cart[i].qty = Math.min(99999, n);
+    val.classList.remove('bump'); void val.offsetWidth; val.classList.add('bump'); saveCart();
+  };
+  const minus = h('button', { type: 'button', class: 'sm', onClick: step(-1) }), plus = h('button', { type: 'button', class: 'sp', 'aria-label': `Aumentar quantidade de ${it.n}`, onClick: step(1) }, icon('plus', 18));
+  const stp = h('div', { class: 'stp', role: 'group', 'aria-label': `Quantidade de ${it.n} no pedido` }, minus, h('span', { class: 'sq' }, val, un), plus);
+  let hold = 0, shown = '';
+  function paint() {
+    const i = idx();
+    if (i < 0) { if (shown !== 'a') { act.classList.remove('has'); act.replaceChildren(addBtn); shown = 'a'; } return; }
+    const q = S.cart[i].qty, atMin = q - st < st;
+    val.textContent = C.fmtQty(q); minus.replaceChildren(icon(atMin ? 'trash' : 'minus', 18)); minus.setAttribute('aria-label', atMin ? `Remover ${it.n} do pedido` : `Diminuir quantidade de ${it.n}`);
+    if (shown !== 's') { act.classList.add('has'); act.replaceChildren(stp); shown = 's'; stp.classList.remove('in'); void stp.offsetWidth; stp.classList.add('in'); }
+  }
+  const on = () => { if (!act.isConnected) { if (act._seen) document.removeEventListener('kk:cart', on); return; } act._seen = true; if (Date.now() < hold) return; paint(); };
+  document.addEventListener('kk:cart', on); paint();
+  return act;
+}
 function card(it, i = 0, eager = false) {
   const c = catOf(it.c) || {}, multi = it.nv > 1, v = it.v[0], txt = priceText(it);
   return h('article', { class: 'card', style: { '--i': i % 12 } },
@@ -188,7 +214,7 @@ function card(it, i = 0, eager = false) {
       txt !== C.CONSULT && S.settings.showPrices !== false ? h('div', { class: 'avista' }, '−20% à vista') : null,
       !multi && v.bx ? h('div', { class: 'yield' }, `${C.fmtArea(v.bx)} m² por caixa`) : null),
     multi ? h('a', { class: 'btn btn-ghost btn-sm quick', href: itemUrl(it), onClick: (e) => { e.preventDefault(); go(itemUrl(it)); } }, 'Escolher opções')
-      : h('button', { class: 'btn btn-primary btn-sm quick', onClick: (e) => addToCart(lineFromCard(it), it.n, e.currentTarget, e) }, icon('plus', 16), 'Adicionar'));
+      : cardAct(it));
 }
 function setMeta(title) { document.title = title ? `${title} | ${S.settings.store}` : `${S.settings.store} | ${S.settings.tagline}`; }
 function mark(path) {

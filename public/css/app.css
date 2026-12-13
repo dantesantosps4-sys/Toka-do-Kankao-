@@ -909,3 +909,20 @@ button:disabled,.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-all
 @media(min-width:760px){[data-dens="l"] .card{grid-template-columns:150px 1fr auto;grid-template-areas:"p b q"}[data-dens="l"] .card .quick{align-self:center;margin:0 16px}}
 .more-wrap{display:flex;justify-content:center;padding:26px 0 40px}
 @media(prefers-reduced-motion:reduce){.card,.cat-hero-art,.cat-hero h1,.cat-hero .chip{animation:none}.card .ph img{transition:none}}
+
+/* stepper de quantidade dentro do cartão */
+.card .cact{position:relative;z-index:2;margin:0 12px 12px}
+.card .cact .quick{margin:0;width:100%}
+.stp{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:42px;border-radius:12px;background:#0F7A40;color:#fff;box-shadow:0 3px 0 #0A5A2F;overflow:hidden}
+.stp.in{animation:stpIn .38s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes stpIn{from{transform:scale(.85);opacity:.4}}
+.stp button{display:grid;place-items:center;height:100%;border:0;background:transparent;color:#fff;cursor:pointer;transition:background .15s,transform .12s}
+.stp button:hover{background:rgba(255,255,255,.16)}.stp button:active{transform:scale(.88);background:rgba(255,255,255,.28)}
+.stp button:focus-visible{outline:3px solid var(--brand-accent,#FFE30F);outline-offset:-3px}
+.stp .sq{display:flex;align-items:baseline;justify-content:center;gap:5px;font-weight:900;font-size:15px}
+.stp .sq output{font-variant-numeric:tabular-nums}.stp .sq output.bump{animation:sqBump .28s var(--ease)}
+@keyframes sqBump{40%{transform:translateY(-4px) scale(1.18)}}
+.stp .sq small{font-size:11px;font-weight:700;opacity:.85}
+[data-dens="l"] .card .cact{grid-area:q;align-self:end;justify-self:start;min-width:160px;margin:0 12px 10px}
+@media(min-width:760px){[data-dens="l"] .card .cact{align-self:center;margin:0 16px}}
+@media(prefers-reduced-motion:reduce){.stp.in,.stp .sq output.bump{animation:none}}

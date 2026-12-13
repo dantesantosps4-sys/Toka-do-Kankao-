@@ -32,6 +32,7 @@ export function refreshCart() {
   const { badge } = S.ui; if (!badge) return;
   const n = S.cart.length; badge.hidden = !n; badge.textContent = n;
   S.hooks.cart?.();
+  document.dispatchEvent(new Event('kk:cart'));
 }
 
 // linha do pedido a partir de um produto completo (página do produto)
