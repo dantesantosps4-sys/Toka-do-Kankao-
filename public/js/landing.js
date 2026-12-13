@@ -133,7 +133,8 @@ export function mount(ctx) {
   const roofDiv = (prev, cur) => h('div', { class: 'lp-rf', 'data-rf': '', 'aria-hidden': 'true', style: { '--p': prev, '--c': cur } });
   const rf1 = roofDiv('var(--brand-accent,#FFE30F)', '#fff');
   const rf2 = roofDiv('#fff', 'var(--bg)');
-  const rf3 = roofDiv('var(--bg)', 'var(--blue)');
+  const rf3 = roofDiv('#fff', 'var(--blue)');
+  const rf4 = roofDiv('var(--bg)', '#fff');
   // ---------- âncoras integradas ao cabeçalho (sem barra extra; só telas largas) ----------
   const anchors = [['lp-categorias', 'Categorias'], ['lp-destaques', 'Destaques'], ['lp-como', 'Como comprar'], ['lp-loja', 'Loja']];
   const jump = (id) => (e) => { e.preventDefault(); const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' }); };
@@ -168,13 +169,26 @@ export function mount(ctx) {
         h('a', { class: 'btn btn-ghost', href: C.waUrl(s.whatsapp, 'Olá! Vim pelo site da loja.'), target: '_blank', rel: 'noopener' }, icon('whats', 18), 'WhatsApp'),
         s.instagram ? h('a', { class: 'btn btn-ghost', href: 'https://instagram.com/' + String(s.instagram).replace(/^@/, ''), target: '_blank', rel: 'noopener' }, icon('insta', 18), 'Instagram') : null))));
 
+  // ---------- 5b. QUEM ESTÁ À FRENTE (somente o proprietário; imagem oficial sem alterações) ----------
+  const own = h('section', { class: 'lp-own', id: 'lp-proprietario', 'aria-labelledby': 'lp-own-h' }, h('div', { class: 'lp-wrap lp-own-in' },
+    h('figure', { class: 'lp-own-fig', 'data-r': '' },
+      h('i', { class: 'lp-own-sq', 'aria-hidden': 'true' }), h('i', { class: 'lp-own-rf', 'aria-hidden': 'true' }),
+      h('img', { src: '/img/tiberio-720.webp?v=1', srcset: '/img/tiberio-720.webp?v=1 720w, /img/tiberio.webp?v=1 1404w', sizes: '(min-width:900px) 520px, 90vw', width: 1404, height: 1536, alt: 'Tibério Carvalho Melo, proprietário da Toca do Kankão, com os braços cruzados e uniforme da loja', loading: 'lazy', decoding: 'async' })),
+    h('div', { class: 'lp-own-t' },
+      h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Quem está à frente da Toca do Kankão'),
+      h('h2', { id: 'lp-own-h', 'data-r': '', style: { '--d': '.08s' } }, 'Tibério Carvalho Melo'),
+      h('p', { class: 'role', 'data-r': '', style: { '--d': '.14s' } }, h('span', null, 'Proprietário da Toca do Kankão')),
+      h('p', { class: 'tx', 'data-r': '', style: { '--d': '.22s' } }, 'À frente da Toca do Kankão está Tibério Carvalho Melo, responsável pela condução da empresa.'),
+      h('p', { class: 'tx', 'data-r': '', style: { '--d': '.3s' } }, 'A loja atua no comércio de materiais de construção em Monsenhor Tabosa, Ceará, oferecendo uma estrutura voltada às necessidades de quem constrói e reforma.'),
+      h('ul', { class: 'chips', 'data-r': '', style: { '--d': '.38s' } }, h('li', null, icon('pin', 16), 'Monsenhor Tabosa, Ceará'), h('li', null, icon('home', 16), 'Materiais de construção')))));
+
   // ---------- 6. CHAMADA FINAL ----------
   const fin = h('section', { class: 'lp-final' }, h('div', { class: 'lp-final-roof', 'aria-hidden': 'true' }), h('img', { class: 'lp-final-k', src: '/img/k/point-hd.webp', alt: '', width: 520, height: 698, loading: 'lazy', decoding: 'async' }),
     h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Pronto para a sua obra?'),
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
 
-  root.append(hero, uni, pin, feat, wall, ...(S.settings.showPrices ? [deal] : []), more, rf1, how, rf2, inst, rf3, fin);
+  root.append(hero, uni, pin, feat, wall, ...(S.settings.showPrices ? [deal] : []), more, rf1, how, rf2, inst, rf4, own, rf3, fin);
   // títulos de seção: revelação por máscara, palavra por palavra
   root.querySelectorAll('h2[data-r]').forEach((el) => {
     if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';
