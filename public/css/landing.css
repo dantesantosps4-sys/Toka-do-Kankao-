@@ -227,7 +227,7 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
   .lp-k{width:min(52vw,300px);right:2vw}
   .lp-prod{display:none!important}
   .lp-hero-in{padding-bottom:min(62vw,340px)}
-  .lp-final{padding-bottom:min(60vw,300px)}.lp-final-k{width:min(46vw,230px);left:50%;right:auto;transform:translateX(-50%)}
+  .lp-final{padding-bottom:calc(min(46vw,230px) * 1.35 + 32px)}.lp-final-k{width:min(46vw,230px);left:50%;right:auto;transform:translateX(-50%)}
 }
 @media(prefers-reduced-motion:reduce){.lp-k.drop img,.lp-k.drop .kb,.lp-k.drop .sh{animation:none}}
 @media(min-width:900px){.lp-title{font-size:clamp(44px,calc(58vw / var(--len) / .8),130px)}.lp-k{width:min(30vw,440px)}}
