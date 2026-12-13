@@ -742,3 +742,30 @@ body:has(.drawer.in) .toast{transform:translateY(10px)}body:has(.drawer.in) .toa
 .btn-ghost:hover{background:var(--blue-50);box-shadow:inset 0 0 0 2px var(--brand-primary-dark)}
 .btn-wa{background:#0F7A40}.btn-wa:hover{background:#0B6334}
 meta{color:var(--brand-primary)}
+
+/* ===== SPLASH ao adicionar (só transform/opacity; recortado dentro do botão) ===== */
+.spl-host{position:relative;overflow:hidden;isolation:isolate}
+.spl{position:absolute;width:0;height:0;pointer-events:none;z-index:0}
+.spl-ring{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,rgba(24,24,180,0) 40%,rgba(24,24,180,.38) 62%,rgba(255,227,15,.55) 78%,rgba(255,227,15,0) 100%);will-change:transform,opacity}
+.btn-ghost .spl-ring,.sg-add .spl-ring{background:radial-gradient(circle,rgba(255,227,15,0) 40%,rgba(255,227,15,.55) 62%,rgba(24,24,180,.4) 78%,rgba(24,24,180,0) 100%)}
+.spl-dot{position:absolute;left:0;top:0;width:7px;height:7px;border-radius:50%;background:var(--brand-primary);will-change:transform,opacity}
+.spl-dot.y{background:var(--brand-accent);box-shadow:0 0 0 1px rgba(11,11,72,.25)}
+.btn.added .spl-dot:not(.y),.sg-add.added .spl-dot:not(.y){background:#fff}
+/* ícone do carrinho: onda que nasce do botão */
+.cartbtn{position:relative}
+.cartbtn::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2px var(--brand-accent);opacity:0;pointer-events:none}
+.cartbtn.pulse::after{animation:cpulse .6s cubic-bezier(.22,1,.36,1)}
+@keyframes cpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.45)}}
+/* painel de confirmação */
+#toasts .toast.added-t{position:relative;overflow:hidden;border:0;box-shadow:0 10px 30px -8px rgba(11,11,72,.45),0 0 0 1.5px rgba(11,11,72,.12);border-left:5px solid var(--brand-accent)}
+.added-t .at{box-shadow:0 0 0 1.5px var(--border)}
+.added-t small{display:flex;align-items:center;gap:6px;color:var(--success)}
+.added-t .okc{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--success);color:#fff;animation:okpop .45s cubic-bezier(.22,1,.36,1) both}
+.added-t .okc svg{width:12px;height:12px}
+@keyframes okpop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.2)}100%{transform:none}}
+.added-t em.pop{animation:qpop .35s cubic-bezier(.22,1,.36,1)}
+@keyframes qpop{40%{transform:translateY(-3px);color:var(--brand-primary)}}
+.added-t .see{background:var(--brand-primary)}
+.added-t .tbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--brand-accent);transform-origin:left;animation:tbar 3.6s linear forwards}
+@keyframes tbar{to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.added-t .tbar,.added-t .okc,.cartbtn.pulse::after,.added-t em.pop{animation:none}.added-t .tbar{display:none}}

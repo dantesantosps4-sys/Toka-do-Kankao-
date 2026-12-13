@@ -1,6 +1,6 @@
 import { h, $, $$, clear, toast } from './dom.js';
 import './select.js';
-import { initMotion, pageIn, busy, fly, wob } from './motion.js';
+import { initMotion, pageIn, busy, fly, wob, splash, cartPulse } from './motion.js';
 import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
@@ -96,7 +96,7 @@ async function suggest() {
   sIdx = -1; clear(suggestBox);
   for (const c of res.cats) suggestBox.append(link(url(`/categoria/${c.slug}`), { role: 'option', onClick: closeSuggest }, h('span', { class: 'th', style: { display: 'grid', placeItems: 'center', color: c.color } }, icon(c.icon, 22)), h('span', null, h('b', null, c.name), h('small', null, `Categoria · ${c.count} produtos`))));
   for (const it of res.items) suggestBox.append(h('div', { class: 'sg' }, link(itemUrl(it), { role: 'option', onClick: closeSuggest }, it.img ? h('img', { class: 'th', src: thumb(it.img), alt: '', width: 44, height: 44, loading: 'lazy' }) : h('span', { class: 'th', style: { display: 'grid', placeItems: 'center', color: catOf(it.c)?.color } }, icon(catOf(it.c)?.icon || 'box', 22)), h('span', null, h('b', null, it.n), h('small', null, [it.b, it.nv > 1 ? `${it.nv} opções` : priceText(it)].filter(Boolean).join(' · '))), ),
-    it.nv === 1 ? h('button', { class: 'sg-add', type: 'button', 'aria-label': `Adicionar ${it.n}`, onClick: (e) => { e.stopPropagation(); addToCart(lineFromCard(it), it.n, e.currentTarget); } }, icon('plus', 20)) : null));
+    it.nv === 1 ? h('button', { class: 'sg-add', type: 'button', 'aria-label': `Adicionar ${it.n}`, onClick: (e) => { e.stopPropagation(); addToCart(lineFromCard(it), it.n, e.currentTarget, e); } }, icon('plus', 20)) : null));
   if (!res.items.length && !res.cats.length) suggestBox.append(h('div', { style: { padding: '16px', fontWeight: 600 } }, 'Nada encontrado. Tente outra palavra ou o código do produto.'));
   else suggestBox.append(link(url(`/busca?q=${encodeURIComponent(q)}`), { class: 'more', onClick: closeSuggest }, `Ver todos os resultados para “${q}”`));
   suggestBox.hidden = false; searchInput.setAttribute('aria-expanded', 'true');
@@ -119,8 +119,9 @@ function placeholder(it, big = false) {
   return h('div', { class: 'ph empty', style: { '--c': c.color } }, icon(c.icon || 'box', big ? 84 : 48), h('small', null, 'Foto em breve'));
 }
 function skeletonGrid(n) { return h('div', { class: 'grid' }, ...Array.from({ length: n }, () => h('div', { class: 'sk-card' }, h('div', { class: 'ph sk' }), h('div', { class: 'sk l' }), h('div', { class: 'sk l s' })))); }
-function addToCart(line, label, from) {
-  S.cart = C.addLine(S.cart, line); saveCart();
+function addToCart(line, label, from, ev) {
+  S.cart = C.addLine(S.cart, line); saveCart(); // a operação real vem primeiro; a animação nunca a atrasa
+  splash(from, ev); cartPulse(badge.parentElement);
   fly(from?.closest('.card, .pd, .sg')?.querySelector('.ph img, .gal img, .th') || from, badge.parentElement);
   confirmBtn(from); addedToast(line, label); wob(badge.parentElement);
   badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
@@ -129,22 +130,34 @@ function addToCart(line, label, from) {
 function confirmBtn(b) {
   if (!b || !b.classList || !b.isConnected) return;
   const ic = b.classList.contains('sg-add');
-  if (!b._keep) b._keep = [...b.childNodes];
-  clearTimeout(b._t); b.classList.add('added'); b.replaceChildren(icon('check', ic ? 20 : 16), ...(ic ? [] : ['Adicionado']));
+  const sp = b.querySelector('.spl'); if (!b._keep) b._keep = [...b.childNodes].filter((n) => n !== sp);
+  clearTimeout(b._t); b.classList.add('added'); b.replaceChildren(icon('check', ic ? 20 : 16), ...(ic ? [] : ['Adicionado']), sp);
   b._t = setTimeout(() => { b.classList.remove('added'); b.replaceChildren(...b._keep); b._keep = null; }, 1300);
 }
 // confirmação discreta: miniatura, nome, quantidade, variação e atalho para o pedido (sem abrir o carrinho nem bloquear a tela)
 let addTimer = 0;
 function addedToast(line, label) {
   const box = $('#toasts'); if (!box) return;
-  const vt = label.includes(' · ') ? label.split(' · ').slice(1).join(' · ') : '';
-  const t = h('div', { class: 'toast added-t', role: 'status' },
-    line.img ? h('img', { class: 'at', src: thumb(line.img), alt: '', width: 44, height: 44 }) : h('span', { class: 'at ph' }, icon('box', 22)),
-    h('span', { class: 'tx' }, h('small', null, 'Adicionado ao pedido'), h('b', null, line.name), h('em', null, [`Qtd. ${line.qty}`, vt].filter(Boolean).join(' · '))),
-    h('button', { type: 'button', class: 'see', onClick: () => { t.remove(); openCart(); } }, 'Ver pedido'));
-  box.querySelectorAll('.added-t').forEach((x) => x.remove());
-  box.append(t); requestAnimationFrame(() => t.classList.add('in'));
-  clearTimeout(addTimer); addTimer = setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 250); }, 3600);
+  const vt = label.includes(' · ') ? label.split(' · ').slice(1).join(' · ') : '', inCart = S.cart.find((l) => l.sku === line.sku)?.qty ?? line.qty;
+  const detail = [`${C.fmtQty ? C.fmtQty(inCart) : inCart} no pedido`, vt].filter(Boolean).join(' · ');
+  let t = box.querySelector('.added-t');
+  if (t && t.dataset.sku === line.sku) { // mesmo produto de novo: atualiza no lugar, sem empilhar nem piscar
+    const em = t.querySelector('em'); em.textContent = detail; em.classList.remove('pop'); void em.offsetWidth; em.classList.add('pop');
+    t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
+  } else {
+    box.querySelectorAll('.added-t').forEach((x) => x.remove());
+    t = h('div', { class: 'toast added-t', role: 'status', dataset: { sku: line.sku } },
+      line.img ? h('img', { class: 'at', src: thumb(line.img), alt: '', width: 44, height: 44 }) : h('span', { class: 'at ph' }, icon('box', 22)),
+      h('span', { class: 'tx' }, h('small', null, h('span', { class: 'okc', 'aria-hidden': 'true' }, icon('check', 12)), 'Adicionado ao pedido'), h('b', null, line.name), h('em', null, detail)),
+      h('button', { type: 'button', class: 'see', onClick: () => { t.remove(); openCart(); } }, 'Ver pedido'), h('i', { class: 'tbar', 'aria-hidden': 'true' }));
+    box.append(t); requestAnimationFrame(() => t.classList.add('in'));
+  }
+  const bar = t.querySelector('.tbar'); if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+  const hide = () => { removeEventListener('scroll', onScroll); t.classList.remove('in'); setTimeout(() => t.remove(), 250); };
+  // quem rola a página já seguiu em frente: o painel sai da frente dos botões dos produtos
+  const y0 = scrollY, onScroll = () => { if (Math.abs(scrollY - y0) > 60) { clearTimeout(addTimer); hide(); } };
+  if (t._sc) removeEventListener('scroll', t._sc); t._sc = onScroll; addEventListener('scroll', onScroll, { passive: true });
+  clearTimeout(addTimer); addTimer = setTimeout(hide, 3600);
 }
 // cartão enxuto da API: { id, n, b, c, s, img, nv, pr, v:[primeira variação], f }
 function card(it, i = 0, eager = false) {
@@ -157,7 +170,7 @@ function card(it, i = 0, eager = false) {
       h('div', { class: 'pr' }, txt === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [txt, !multi ? h('small', null, ` /${C.unitName(v.u)}`) : null]),
       !multi && v.bx ? h('div', { class: 'yield' }, `${C.fmtArea(v.bx)} m² por caixa`) : null),
     multi ? h('a', { class: 'btn btn-ghost btn-sm quick', href: itemUrl(it), onClick: (e) => { e.preventDefault(); go(itemUrl(it)); } }, 'Escolher opções')
-      : h('button', { class: 'btn btn-primary btn-sm quick', onClick: (e) => addToCart(lineFromCard(it), it.n, e.currentTarget) }, icon('plus', 16), 'Adicionar'));
+      : h('button', { class: 'btn btn-primary btn-sm quick', onClick: (e) => addToCart(lineFromCard(it), it.n, e.currentTarget, e) }, icon('plus', 16), 'Adicionar'));
 }
 function setMeta(title) { document.title = title ? `${title} | ${S.settings.store}` : `${S.settings.store} | ${S.settings.tagline}`; }
 function mark(path) {
@@ -338,7 +351,7 @@ function productContent(it, relItems) {
     const qtyBlock = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
       isBox ? calc(v) : null,
       h('div', { class: 'buyrow' }, qtyControl(v.u, qty, (n) => { qty = n; paintTotal(); }),
-        h('button', { class: 'btn btn-primary', onClick: (e) => { add(e.currentTarget); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar ao pedido')),
+        h('button', { class: 'btn btn-primary', onClick: (e) => { add(e.currentTarget, e); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar ao pedido')),
       h('div', { class: 'total-line', id: 'tl' }));
     buy.replaceChildren(qtyBlock);
     function calc(v) {
@@ -354,7 +367,7 @@ function productContent(it, relItems) {
     }
     paintTotal();
     stick.replaceChildren(h('div', { style: { flex: 1, lineHeight: 1.2 } }, h('small', { style: { color: 'var(--ink-3)', fontWeight: 700 } }, 'Subtotal'), h('div', { id: 'stick-total', style: { fontWeight: 900, fontStyle: 'italic', color: 'var(--blue-700)', fontSize: '18px' } }, '')),
-      h('button', { class: 'btn btn-primary', onClick: (e) => { add(); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar'));
+      h('button', { class: 'btn btn-primary', onClick: (e) => { add(e.currentTarget, e); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar'));
     paintTotal();
     const rows = [], vv = cur();
     if (single) for (const [k, val] of Object.entries(it.sp || {})) rows.push([k, val]);
@@ -367,7 +380,7 @@ function productContent(it, relItems) {
     specEl.replaceChildren(h('section', { class: 'specs' }, h('h2', null, 'Características'), h('dl', null, ...rows.flatMap(([k, val]) => [h('dt', null, k), h('dd', null, val)]))));
     if (it.v.length > 1 && !single) document.title = `${it.n} ${C.variantLabel(it, vv)} | ${S.settings.store}`;
   }
-  const add = (from) => { const v = cur(); addToCart(lineFrom(it, v, qty), `${it.n}${it.ax.length ? ' · ' + C.variantLabel(it, v) : ''}`, from); };
+  const add = (from, ev) => { const v = cur(); addToCart(lineFrom(it, v, qty), `${it.n}${it.ax.length ? ' · ' + C.variantLabel(it, v) : ''}`, from, ev); };
   const info = h('div', { class: 'info' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), icon('chev', 12), link(url(`/categoria/${it.c}`), null, c.name), icon('chev', 12), link(url(`/categoria/${it.c}/${encodeURIComponent(it.s)}`), null, it.s)),
     h('h1', null, it.n), it.cm && Object.keys(it.cm).length ? h('p', { style: { fontWeight: 700, color: 'var(--ink-2)', marginTop: '-8px' } }, Object.values(it.cm).join(' · ')) : null, skuEl, priceEl, optsEl, buy, h('p', { class: 'note' }, icon('whats', 16), 'Você revisa tudo no carrinho e finaliza pelo WhatsApp. Sem cadastro.'), it.d ? h('p', null, it.d) : null, specEl);
   paint();

@@ -97,3 +97,28 @@ export function countTo(el, value, fmt, key) {
 }
 // saída suave de uma linha da lista
 export function leave(el, done) { if (lite() || !el) return done(); el.style.height = el.offsetHeight + 'px'; el.classList.add('leaving'); setTimeout(done, 300); }
+
+// ---------- SPLASH ao adicionar: compressão + ondas + gotas, tudo recortado dentro do botão ----------
+// Só transform/opacity (compositor). Não bloqueia: o clique já executou a operação real antes de chamar isto.
+export function splash(btn, ev) {
+  if (!btn || !btn.isConnected) return;
+  if (lite()) return;
+  const r = btn.getBoundingClientRect(); if (!r.width) return;
+  btn.animate([{ transform: 'scale(1)' }, { transform: 'scale(.93)', offset: .22 }, { transform: 'scale(1.035)', offset: .6 }, { transform: 'scale(1)' }], { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)' });
+  const px = ev && ev.clientX ? Math.max(0, Math.min(r.width, ev.clientX - r.left)) : r.width / 2, py = ev && ev.clientY ? Math.max(0, Math.min(r.height, ev.clientY - r.top)) : r.height / 2;
+  btn.classList.add('spl-host');
+  const box = document.createElement('span'); box.className = 'spl'; box.setAttribute('aria-hidden', 'true'); box.style.cssText = `left:${px}px;top:${py}px`;
+  const reach = Math.hypot(Math.max(px, r.width - px), Math.max(py, r.height - py));
+  const ring = document.createElement('i'); ring.className = 'spl-ring'; box.append(ring);
+  ring.animate([{ transform: 'translate(-50%,-50%) scale(0)', opacity: .75 }, { transform: `translate(-50%,-50%) scale(${(reach * 2) / 24})`, opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+  const N = 7, anims = [];
+  for (let k = 0; k < N; k++) {
+    const d = document.createElement('i'); d.className = 'spl-dot' + (k % 2 ? ' y' : ''); box.append(d);
+    const a = (Math.PI * 2 * k) / N + (Math.random() - .5) * .6, dist = Math.min(34, reach * .5) * (.7 + Math.random() * .5);
+    anims.push(d.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { offset: .5, opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * dist}px),calc(-50% + ${Math.sin(a) * dist}px)) scale(1)`, opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }));
+  }
+  btn.append(box);
+  setTimeout(() => { box.remove(); }, 680);
+}
+// o carrinho reage: onda azul/amarela que nasce no ícone
+export function cartPulse(el) { if (!el || lite()) return; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
