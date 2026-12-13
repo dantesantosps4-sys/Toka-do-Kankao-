@@ -489,3 +489,10 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
 
 @media(min-width:1000px){.lp-grid>.card:nth-child(n+5){display:none}}
 @media(min-width:760px) and (max-width:999px){.lp-grid>.card:nth-child(n+7){display:none}}
+.lp .lp-cat{gap:10px;padding:10px}
+.lp .lp-cat .ic{width:38px;height:38px;border-radius:12px}
+.lp .lp-cat .ic svg{width:22px;height:22px}
+.lp .lp-cat b{font-size:13px;overflow-wrap:normal;word-break:normal;hyphens:manual}
+.lp .lp-cat small{font-size:11.5px}
+@media(min-width:420px){.lp .lp-cat{gap:12px;padding:12px}.lp .lp-cat .ic{width:44px;height:44px}.lp .lp-cat b{font-size:14px}}
+@media(min-width:1000px){.lp .lp-cat{padding:16px}.lp .lp-cat .ic{width:54px;height:54px}.lp .lp-cat b{font-size:15.5px}}
