@@ -16,18 +16,23 @@ function trackKeyboard() {
   vvOff = () => { vv.removeEventListener('resize', on); vv.removeEventListener('scroll', on); vvOff = null; };
 }
 export function openCart() {
-  if (drawer) return; opener = document.activeElement; step = 'cart';
+  if (drawer) return; opener = document.activeElement; step = 'cart'; document.querySelectorAll('.added-t').forEach((x) => x.remove());
   scrim = h('div', { class: 'scrim', onClick: closeCart }); drawer = h('aside', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Seu pedido' });
   drawer.classList.add('first'); setTimeout(() => drawer && drawer.classList.remove('first'), 900); document.body.append(scrim, drawer); document.body.style.overflow = 'hidden'; drawCart(); loadLive().then(() => { if (drawer && step === 'cart') drawCart(); });
   requestAnimationFrame(() => { scrim.classList.add('in'); drawer.classList.add('in'); }); document.addEventListener('keydown', escClose); trackKeyboard();
 }
-function closeCart() { if (!drawer) return; vvOff && vvOff(); const d = drawer, s = scrim; d.classList.remove('in'); s.classList.remove('in'); document.body.style.overflow = ''; document.removeEventListener('keydown', escClose); drawer = scrim = null; setTimeout(() => { d.remove(); s.remove(); }, 320); opener?.focus?.(); }
+function closeCart() { if (!drawer) return; vvOff && vvOff(); ftrRO?.disconnect(); document.documentElement.style.removeProperty('--drawer-foot'); const d = drawer, s = scrim; d.classList.remove('in'); s.classList.remove('in'); document.body.style.overflow = ''; document.removeEventListener('keydown', escClose); drawer = scrim = null; setTimeout(() => { d.remove(); s.remove(); }, 320); opener?.focus?.(); }
 const escClose = (e) => { if (e.key === 'Escape') { if ($('.modal')) closeModal(); else closeCart(); } };
+let ftrRO = null;
+function watchFooter() {
+  ftrRO?.disconnect(); const f = drawer?.querySelector('footer'); if (!f || !window.ResizeObserver) return;
+  ftrRO = new ResizeObserver(() => document.documentElement.style.setProperty('--drawer-foot', f.offsetHeight + 'px')); ftrRO.observe(f);
+}
 function drawCart() {
   if (!drawer) return; const lines = liveLines();
   if (!S.cart.length) { step = 'cart'; }
   drawer.replaceChildren(...(step === 'cart' ? cartStep(lines) : checkoutStep(lines)));
-  drawer.querySelector('h2')?.setAttribute('tabindex', '-1');
+  drawer.querySelector('h2')?.setAttribute('tabindex', '-1'); watchFooter();
   const tb = drawer.querySelector('footer .sumrow b'), tt = C.cartTotals(lines.filter(l => !l.gone));
   if (tb && step === 'cart' && tt.priced) countTo(tb, tt.total, C.brl, 'cart-total');
 }

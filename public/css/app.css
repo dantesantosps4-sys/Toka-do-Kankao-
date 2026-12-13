@@ -658,3 +658,12 @@ body:has(.stickybuy) #toasts{bottom:calc(88px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){.filters.open{animation:none}}
 
 .fixnote.via{background:#eef3ff;border-color:#c4d3fb}.fixnote .vopt{font-weight:800;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+
+/* v9: auditoria de sobreposição — avisos nunca cobrem o cabeçalho da gaveta; alvos de toque mínimos */
+body:has(.drawer.in) #toasts{top:auto;bottom:calc(var(--drawer-foot,96px) + 12px + env(safe-area-inset-bottom));left:auto;right:0;transform:none;width:min(460px,100%);padding-inline:12px;align-items:stretch}
+body:has(.drawer.in) .toast{transform:translateY(10px)}body:has(.drawer.in) .toast.in{transform:none}
+.crumbs a{display:inline-flex;align-items:center;min-height:32px}
+.footer li{align-items:center}.footer li a{display:inline-flex;align-items:center;min-height:36px}
+.sec-h a{display:inline-flex;align-items:center;min-height:36px}
+.qty input{height:100%;min-height:38px}
+.pv summary{display:flex;align-items:center;min-height:40px}
