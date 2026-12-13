@@ -10,6 +10,7 @@ const fine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 export function mount(ctx) {
   const { d, S, link, go, url, icon, card, priceText, thumb, itemUrl, C } = ctx;
   const s = S.settings, cats = d.categories || [], total = d.total || 0;
+  const shown = cats.filter((c) => !/^revis[aã]o pendente$/i.test(c.name.trim()));
   const rm = reduced();
   const cleanups = [];
   const root = h('div', { class: 'lp' + (rm ? ' lp-static' : '') });
@@ -99,7 +100,7 @@ export function mount(ctx) {
     h('a', { class: 'lp-scroll', href: '#lp-uni', 'aria-label': 'Rolar para baixo', onClick: (e) => { e.preventDefault(); document.getElementById('lp-uni')?.scrollIntoView({ behavior: rm ? 'auto' : 'smooth' }); } }, h('span', null, 'ROLE'), h('i')));
 
   // ---------- 2. UNIVERSO: marquee + números ----------
-  const names = cats.map(c => c.name.toUpperCase());
+  const names = shown.map(c => c.name.toUpperCase());
   const mq = (cls, list) => h('div', { class: 'lp-mq ' + cls, 'aria-hidden': 'true' }, h('div', { class: 'tk' }, ...[...list, ...list, ...list].map((n, i) => h('span', { class: i % 2 ? 'o' : '' }, n, h('em', null, '✦')))));
   const counter = (n, label) => h('div', { class: 'lp-num', 'data-r': '' }, h('b', { 'data-count': n }, n.toLocaleString('pt-BR')), h('span', null, label));
   const uni = h('section', { class: 'lp-uni', id: 'lp-uni' },
@@ -109,24 +110,23 @@ export function mount(ctx) {
       h('div', { class: 'lp-uni-t' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'O universo da construção'),
         h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Da fundação ao acabamento, tudo em um só lugar.'),
         h('p', { 'data-r': '', style: { '--d': '.16s' } }, s.heroTitle || 'A obra dos seus sonhos é garantida')),
-      h('div', { class: 'lp-nums' }, counter(total, 'produtos cadastrados'), counter(cats.length, 'categorias'), h('div', { class: 'lp-num', 'data-r': '' }, h('b', null, 'WhatsApp'), h('span', null, 'pedido direto, sem cadastro')))));
+      h('div', { class: 'lp-nums' }, counter(total, 'produtos cadastrados'), counter(shown.length, 'categorias'), h('div', { class: 'lp-num', 'data-r': '' }, h('b', null, 'WhatsApp'), h('span', null, 'pedido direto, sem cadastro')))));
 
-  // ---------- 3. CATEGORIAS (galeria fixada com rolagem horizontal; no celular vira carrossel) ----------
-  const panels = cats.map((c, i) => link(url(`/categoria/${c.slug}`), { class: 'lp-cat', style: { '--c': c.color } },
-    h('span', { class: 'n' }, String(i + 1).padStart(2, '0')),
-    h('span', { class: 'ic' }, c.image ? h('img', { src: c.image, alt: '', width: 96, height: 96, loading: 'lazy', decoding: 'async' }) : icon(c.icon || 'box', 54)),
-    h('b', null, c.name), h('small', null, `${(c.count ?? 0).toLocaleString('pt-BR')} produtos`), h('span', { class: 'go' }, 'Ver categoria', icon('chev', 16))));
-  const track = h('div', { class: 'lp-track' }, ...panels);
-  const bar = h('i', { class: 'lp-bar' });
-  const pin = h('section', { class: 'lp-pin', id: 'lp-categorias', 'aria-label': 'Categorias' },
-    h('div', { class: 'lp-stick' }, h('div', { class: 'lp-wrap lp-pin-h' }, h('p', { class: 'lp-eyebrow' }, 'Compre por categoria'), h('h2', null, 'Escolha por onde começar'), h('div', { class: 'lp-prog' }, bar)), track));
+  // ---------- 3. CATEGORIAS (grade compacta; sem carrossel cortado) ----------
+  const panels = shown.map((c) => link(url(`/categoria/${c.slug}`), { class: 'lp-cat', 'data-r': '', style: { '--c': c.color } },
+    h('span', { class: 'ic' }, c.image ? h('img', { src: c.image, alt: '', width: 96, height: 96, loading: 'lazy', decoding: 'async' }) : icon(c.icon || 'box', 28)),
+    h('span', { class: 'tx' }, h('b', null, c.name), h('small', null, `${(c.count ?? 0).toLocaleString('pt-BR')} produtos`)), h('span', { class: 'go' }, icon('chev', 18))));
+  const pin = h('section', { class: 'lp-cats', id: 'lp-categorias', 'aria-label': 'Categorias' }, h('div', { class: 'lp-wrap' },
+    h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Compre por categoria'), h('h2', { 'data-r': '' }, 'Escolha por onde começar'), h('div', { class: 'lp-catgrid' }, ...panels)));
 
   // ---------- 4. DESTAQUES (produtos reais e ativos) ----------
-  const rails = (d.rails || []).slice(0, 2).map(r => h('section', { class: 'lp-wrap lp-rail', 'data-r': '' },
+  const railSec = (r) => h('section', { class: 'lp-wrap lp-rail', 'data-r': '' },
     h('div', { class: 'lp-sec-h' }, h('h2', null, r.title), r.slug ? link(url(`/categoria/${r.slug}`), null, 'Ver tudo', icon('chev', 16)) : null),
-    h('div', { class: 'rail' }, ...r.items.map((it, i) => card(it, i)))));
-  const feat = h('section', { class: 'lp-feat', id: 'lp-destaques' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Destaques da loja')), ...rails);
-
+    h('div', { class: 'grid lp-grid' }, ...r.items.slice(0, 8).map((it, i) => card(it, i))));
+  const allRails = (d.rails || []).filter((r) => r.items.length);
+  const feat = h('section', { class: 'lp-feat', id: 'lp-destaques' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Destaques da loja')), ...allRails.slice(0, 2).map(railSec));
+  const more = h('section', { class: 'lp-more', 'aria-label': 'Mais seleções' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Mais para a sua obra')), ...allRails.slice(2, 4).map(railSec),
+    h('div', { class: 'lp-wrap lp-more-cta', 'data-r': '' }, ctaBtn('VER TODO O CATÁLOGO')));
   // ---------- parede sendo erguida (divisor) ----------
   const wall = h('div', { class: 'lp-wall', 'data-wall': '', 'aria-hidden': 'true' }, ...[0, 1].map((r) => h('div', { class: 'row r' + r }, ...Array.from({ length: 30 }, (_, i) => h('i', { style: { '--i': (i * 7 + r * 3) % 30, '--k': (i + r) % 5 } })))));
   // ---------- divisores em telhado ----------
@@ -134,11 +134,13 @@ export function mount(ctx) {
   const rf1 = roofDiv('var(--brand-accent,#FFE30F)', '#fff');
   const rf2 = roofDiv('#fff', 'var(--bg)');
   const rf3 = roofDiv('var(--bg)', 'var(--blue)');
-  // ---------- menu de âncoras ----------
-  const anchors = [['lp-categorias', 'Categorias'], ['lp-destaques', 'Destaques'], ['lp-oferta', 'Oferta'], ['lp-como', 'Como comprar'], ['lp-loja', 'Visite a loja']];
+  // ---------- âncoras integradas ao cabeçalho (sem barra extra; só telas largas) ----------
+  const anchors = [['lp-categorias', 'Categorias'], ['lp-destaques', 'Destaques'], ['lp-oferta', 'Oferta'], ['lp-como', 'Como comprar'], ['lp-loja', 'Loja']];
   const jump = (id) => (e) => { e.preventDefault(); const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' }); };
   const alinks = anchors.map(([id, t]) => h('a', { href: '#' + id, 'data-id': id, onClick: jump(id) }, t));
-  const anav = h('nav', { class: 'lp-anav', 'aria-label': 'Seções da página' }, h('div', { class: 'in' }, ...alinks, link(url('/loja'), { class: 'cat' }, 'Catálogo', icon('chev', 14))));
+  const hnav = h('nav', { class: 'lp-hnav', 'aria-label': 'Seções da página' }, ...alinks);
+  const hwrap = document.querySelector('.header .wrap');
+  if (hwrap) { const cart = hwrap.lastElementChild; hwrap.insertBefore(hnav, cart); cleanups.push(() => hnav.remove()); }
   // ---------- 4b. OFERTA (regra real do checkout: pagamento à vista) ----------
   const deal = h('section', { class: 'lp-deal', id: 'lp-oferta', 'aria-label': 'Condição à vista' }, h('div', { class: 'lp-wrap lp-deal-in' },
     h('div', { class: 'lp-pctw', 'data-r': '', 'aria-hidden': 'true' }, h('div', { class: 'lp-pct' }, h('b', { 'data-count': 20 }, '20'), h('span', null, '%')), h('div', { class: 'lp-tag' }, h('i'), h('span', null, 'À VISTA'))),
@@ -172,8 +174,7 @@ export function mount(ctx) {
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
 
-  const topbar = h('i', { class: 'lp-topbar', 'aria-hidden': 'true' });
-  root.append(topbar, anav, hero, uni, pin, feat, wall, deal, rf1, how, rf2, inst, rf3, fin);
+  root.append(hero, uni, pin, feat, wall, deal, more, rf1, how, rf2, inst, rf3, fin);
   // títulos de seção: revelação por máscara, palavra por palavra
   root.querySelectorAll('h2[data-r]').forEach((el) => {
     if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';
@@ -194,34 +195,21 @@ export function mount(ctx) {
   cleanups.push(() => io.disconnect());
 
   // pausa as animações contínuas do hero quando ele sai da tela
-  const hio = new IntersectionObserver(([e]) => { hero.classList.toggle('paused', !e.isIntersecting); anav.classList.toggle('show', !e.isIntersecting); }, { threshold: 0 });
+  const hio = new IntersectionObserver(([e]) => { hero.classList.toggle('paused', !e.isIntersecting); }, { threshold: 0 });
   hio.observe(hero); cleanups.push(() => hio.disconnect());
 
-  let pinMode = false, pinTotal = 0, ticking = false, px = 0, py = 0, tx = 0, ty = 0, rafPtr = 0;
-  const layout = () => {
-    pinMode = !rm && innerWidth >= 900;
-    if (pinMode) { pinTotal = Math.max(0, track.scrollWidth - innerWidth + 48); pin.style.height = (pinTotal + innerHeight * 1.05) + 'px'; pin.classList.add('on'); }
-    else { pin.style.height = ''; pin.classList.remove('on'); track.style.transform = ''; }
-    onScroll();
-  };
+  let ticking = false, px = 0, py = 0, tx = 0, ty = 0, rafPtr = 0;
+  const layout = () => { onScroll(); };
   const onScroll = () => {
     ticking = false; const vh = innerHeight, y = scrollY;
     // hero: parallax por camadas e saída suave
-    topbar.style.transform = `scaleX(${clamp(y / Math.max(1, document.documentElement.scrollHeight - vh)).toFixed(4)})`;
     const hp = clamp(y / (vh * 1.1)); hero.style.setProperty('--hp', hp.toFixed(3));
     // marquee em sentidos opostos
     const ur = uni.getBoundingClientRect(); const up = (vh - ur.top) / (vh + ur.height); uni.style.setProperty('--mq', (up * 520).toFixed(1));
-    // galeria fixada
-    if (pinMode) {
-      const r = pin.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh));
-      track.style.transform = `translate3d(${(-p * pinTotal).toFixed(1)}px,0,0)`; bar.style.transform = `scaleX(${p.toFixed(3)})`;
-      for (const el of panels) { const b = el.getBoundingClientRect(), c = (b.left + b.width / 2 - vw2()) / vw2(); el.style.setProperty('--t', clamp(c, -1.2, 1.2).toFixed(3)); }
-    }
   };
-  const aio = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) alinks.forEach((a) => { const on = a.dataset.id === e.target.id; a.classList.toggle('on', on); if (on) { const sc = anav.firstChild; sc.scrollTo({ left: a.offsetLeft - sc.clientWidth / 2 + a.offsetWidth / 2, behavior: rm ? 'auto' : 'smooth' }); } }); }, { rootMargin: '-35% 0px -60% 0px' });
+  const aio = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) alinks.forEach((a) => a.classList.toggle('on', a.dataset.id === e.target.id)); }, { rootMargin: '-35% 0px -60% 0px' });
   anchors.forEach(([id]) => { const t = document.getElementById(id) || root.querySelector('#' + id); if (t) aio.observe(t); }); cleanups.push(() => aio.disconnect());
-  const vw2 = () => innerWidth / 2;
-  const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } };
+    const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } };
   if (!rm) {
     addEventListener('scroll', req, { passive: true }); addEventListener('resize', layout);
     cleanups.push(() => { removeEventListener('scroll', req); removeEventListener('resize', layout); });

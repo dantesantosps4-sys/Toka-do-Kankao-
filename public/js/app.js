@@ -206,14 +206,13 @@ function cardAct(it) {
 function card(it, i = 0, eager = false) {
   const c = catOf(it.c) || {}, multi = it.nv > 1, v = it.v[0], txt = priceText(it);
   return h('article', { class: 'card', style: { '--i': i % 12 } },
-    multi ? h('span', { class: 'tag' }, `${it.nv} opções`) : null,
     h('div', { class: it.img ? 'ph' : 'ph empty', style: { '--c': c.color } }, it.img ? [h('img', { src: thumb(it.img), alt: it.n, loading: eager ? 'eager' : 'lazy', fetchpriority: eager ? 'high' : null, width: 360, height: 360, decoding: 'async' }), it.il ? h('span', { class: 'illus' }, 'Foto ilustrativa') : null] : [icon(c.icon || 'box', 48), h('small', null, 'Foto em breve')]),
     h('div', { class: 'b' }, it.b ? h('span', { class: 'br' }, it.b) : null,
       link(itemUrl(it), { class: 'nm stretch' }, it.n),
-      h('div', { class: 'pr' }, txt === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [txt, !multi ? h('small', null, ` /${C.unitName(v.u)}`) : null]),
-      txt !== C.CONSULT && S.settings.showPrices !== false ? h('div', { class: 'avista' }, '−20% à vista') : null,
+      h('div', { class: 'pr' }, txt === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [/^a partir de/i.test(txt) ? [h('small', { class: 'from' }, 'a partir de'), txt.replace(/^a partir de\s*/i, '')] : txt, !multi ? h('small', { class: 'un' }, ` /${C.unitName(v.u)}`) : null]),
+      multi ? h('div', { class: 'nopt' }, `${it.nv} opções`) : null,
       !multi && v.bx ? h('div', { class: 'yield' }, `${C.fmtArea(v.bx)} m² por caixa`) : null),
-    multi ? h('a', { class: 'btn btn-ghost btn-sm quick', href: itemUrl(it), onClick: (e) => { e.preventDefault(); go(itemUrl(it)); } }, 'Escolher opções')
+    multi ? h('a', { class: 'btn btn-ghost btn-sm quick', href: itemUrl(it), onClick: (e) => { e.preventDefault(); go(itemUrl(it)); } }, 'Ver opções')
       : cardAct(it));
 }
 function setMeta(title) { document.title = title ? `${title} | ${S.settings.store}` : `${S.settings.store} | ${S.settings.tagline}`; }
