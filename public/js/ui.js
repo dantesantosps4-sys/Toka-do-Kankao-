@@ -4,7 +4,9 @@ import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { swatch } from './colors.js';
 
-export function stateBox(ic, title, text, action) { return h('div', { class: 'state' }, h('div', { class: 'big' }, icon(ic, 44)), h('h2', null, title), h('p', null, text), action); }
+// poses do Kankão (imagens estáticas) por tipo de estado
+const KPOSE = { cart: 'cart-empty', search: 'lens-hd', box: 'think' };
+export function stateBox(ic, title, text, action) { return h('div', { class: 'state' }, KPOSE[ic] ? h('img', { class: 'k-state', src: `/img/k/${KPOSE[ic]}.webp`, alt: '', width: 240, height: 233, loading: 'lazy' }) : h('div', { class: 'big' }, icon(ic, 44)), h('h2', null, title), h('p', null, text), action); }
 export const isColorAxis = (it) => it.ax.some(a => a.k === 'cor');
 export function optionPicker(it, sel, onChange) {
   const box = h('div', { class: 'opts-box', style: { display: 'flex', flexDirection: 'column', gap: '16px' } });
@@ -25,7 +27,7 @@ export function optionPicker(it, sel, onChange) {
 }
 export function qtyControl(unit, qty, onChange, small) {
   const st = C.stepOf(unit), input = h('input', { type: 'text', inputmode: 'decimal', value: C.fmtQty(qty), 'aria-label': 'Quantidade' });
-  const set = (v) => { v = Math.max(st, Math.min(99999, Math.round(v / st) * st)); input.value = C.fmtQty(v); onChange(v); };
+  const set = (v) => { v = Math.max(st, Math.min(99999, Math.round(v / st) * st)); input.value = C.fmtQty(v); onChange(v); input.classList.remove('bump'); void input.offsetWidth; input.classList.add('bump'); };
   input.addEventListener('change', () => { const v = parseFloat(String(input.value).replace(',', '.')); set(isFinite(v) ? v : qty); });
   return h('div', { class: 'qty' + (small ? ' sm' : '') }, h('button', { type: 'button', 'aria-label': 'Diminuir', onClick: () => set((parseFloat(input.value.replace(',', '.')) || 0) - st) }, icon('minus', 18)), input, h('button', { type: 'button', 'aria-label': 'Aumentar', onClick: () => set((parseFloat(input.value.replace(',', '.')) || 0) + st) }, icon('plus', 18)));
 }

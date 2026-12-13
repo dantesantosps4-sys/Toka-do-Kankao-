@@ -1,0 +1,177 @@
+// Landing cinematográfica da Toca do Kankão (carregada só na página inicial da loja principal).
+// Sem bibliotecas: CSS 3D + IntersectionObserver + um único laço rAF para rolagem/parallax.
+// Direção de arte: o universo da obra — piso cerâmico em perspectiva, telhado da logo, fita métrica, placas de porcelanato.
+import { h } from './dom.js';
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const fine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+export function mount(ctx) {
+  const { d, S, link, go, url, icon, card, priceText, thumb, itemUrl, C } = ctx;
+  const s = S.settings, cats = d.categories || [], total = d.total || 0;
+  const rm = reduced();
+  const cleanups = [];
+  const root = h('div', { class: 'lp' + (rm ? ' lp-static' : '') });
+
+  // ---------- transição para o catálogo (rápida: ~0,45 s) ----------
+  const toCatalog = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    const href = url('/loja');
+    if (rm) return go(href);
+    const x = e.clientX || innerWidth / 2, y = e.clientY || innerHeight / 2;
+    const ws = ['y', 'r', 'b'].map((k) => h('div', { class: 'lp-wipe ' + k, style: { '--x': x + 'px', '--y': y + 'px' } }));
+    document.body.append(...ws); document.body.classList.add('is-leaving');
+    requestAnimationFrame(() => requestAnimationFrame(() => ws.forEach((w) => w.classList.add('go'))));
+    setTimeout(() => { go(href); document.body.classList.remove('is-leaving'); requestAnimationFrame(() => { ws.forEach((w) => w.classList.add('out')); setTimeout(() => ws.forEach((w) => w.parentNode && w.parentNode.removeChild(w)), 520); }); }, 520);
+  };
+  const ctaBtn = (label, cls = '') => {
+    const a = h('a', { class: `lp-cta ${cls}`, href: url('/loja'), onClick: toCatalog }, h('span', { class: 'fill' }), h('span', { class: 'tx' }, label), h('span', { class: 'ar' }, icon('chev', 22)));
+    if (fine() && !rm) {
+      a.addEventListener('pointermove', (e) => { const r = a.getBoundingClientRect(); a.style.setProperty('--mx', ((e.clientX - r.left - r.width / 2) * .18).toFixed(1) + 'px'); a.style.setProperty('--my', ((e.clientY - r.top - r.height / 2) * .28).toFixed(1) + 'px'); });
+      a.addEventListener('pointerleave', () => { a.style.setProperty('--mx', '0px'); a.style.setProperty('--my', '0px'); });
+    }
+    return a;
+  };
+
+  // ---------- 1. HERO ----------
+  const words = String(s.tagline || 'Tudo para construção').toUpperCase().split(/\s+/).filter(Boolean);
+  const last = words.length > 1 ? words.pop() : null, lines = last ? [words.join(' '), last] : [words.join(' ')];
+  const len = Math.max(...lines.map(l => l.length));
+  const title = h('h1', { class: 'lp-title', style: { '--len': len } }, ...lines.map((ln, li) => h('span', { class: 'ln' + (li ? ' y' : '') },
+    ...ln.split(' ').flatMap((w, wi) => [wi ? ' ' : null, h('span', { class: 'mw' }, h('i', { style: { '--i': li * 2 + wi } }, w))]))));
+  const picks = [];
+  for (const r of d.rails || []) { const it = r.items.find(x => x.img && !x.il); if (it && picks.length < 3) picks.push(it); }
+  const floats = picks.map((it, i) => {
+    const el = link(itemUrl(it), { class: `lp-prod p${i}`, 'data-depth': [1.1, .7, 1.5, .9][i], 'aria-label': it.n },
+      h('span', { class: 'pic' }, h('img', { src: thumb(it.img), alt: '', width: 220, height: 220, decoding: 'async', loading: i < 2 ? 'eager' : 'lazy' })),
+      h('span', { class: 'nm' }, it.n), h('span', { class: 'pr' }, priceText(it)));
+    return el;
+  });
+  // Kankão: queda de entrada só na 1ª visita da sessão; depois (e com movimento reduzido) fica parado no lugar.
+  let intro = false;
+  try { intro = !rm && !sessionStorage.getItem('kk-intro'); sessionStorage.setItem('kk-intro', '1'); } catch { /* sem storage: sem intro */ }
+  const mascot = h('div', { class: 'lp-k' + (intro ? ' drop' : ''), 'aria-hidden': 'true' }, h('i', { class: 'sh' }), h('span', { class: 'kb' }, h('img', { src: '/img/kankao.webp', srcset: '/img/kankao-sm.webp 360w, /img/kankao.webp 720w', sizes: '(max-width:899px) 48vw, 34vw', alt: '', width: 720, height: 787, fetchpriority: 'high', decoding: 'async' })));
+  const roof = h('div', { class: 'lp-roof', 'aria-hidden': 'true' });
+  roof.innerHTML = '<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet" focusable="false"><path class="r1" d="M30 290 L300 40 L570 290" pathLength="100"/><path class="r3" d="M80 262 L300 76 L520 262" pathLength="100"/><path class="r2" d="M300 40 L440 40" pathLength="100"/></svg>';
+  const tape = h('div', { class: 'lp-tape', 'aria-hidden': 'true' }, h('div', { class: 'in' }));
+  const hero = h('section', { class: 'lp-hero', 'aria-label': 'Apresentação' },
+    h('div', { class: 'lp-glow', 'aria-hidden': 'true' }),
+    h('div', { class: 'lp-floor', 'aria-hidden': 'true' }, h('div', { class: 'tiles' })),
+    h('div', { class: 'lp-slab a', 'aria-hidden': 'true' }), h('div', { class: 'lp-slab b', 'aria-hidden': 'true' }), h('div', { class: 'lp-slab c', 'aria-hidden': 'true' }),
+    roof, tape, mascot,
+    h('div', { class: 'lp-hero-in' },
+      h('p', { class: 'lp-kicker', 'data-r': '' }, h('span', { class: 'dot' }), 'Monsenhor Tabosa – CE · ' + total.toLocaleString('pt-BR') + ' produtos'),
+      title,
+      h('p', { class: 'lp-sub', 'data-r': '', style: { '--d': '.55s' } }, s.heroSub || 'Milhares de itens para construção e acabamento. Monte seu pedido e finalize direto no WhatsApp.'),
+      h('div', { class: 'lp-actions', 'data-r': '', style: { '--d': '.7s' } }, ctaBtn('EXPLORAR CATÁLOGO'),
+        h('a', { class: 'lp-ghost', href: C.waUrl(s.whatsapp, 'Olá! Vim pelo site da loja.'), target: '_blank', rel: 'noopener' }, icon('whats', 20), 'Falar no WhatsApp'))),
+    h('div', { class: 'lp-floats' }, ...floats),
+    h('a', { class: 'lp-scroll', href: '#lp-uni', 'aria-label': 'Rolar para baixo', onClick: (e) => { e.preventDefault(); document.getElementById('lp-uni')?.scrollIntoView({ behavior: rm ? 'auto' : 'smooth' }); } }, h('span', null, 'ROLE'), h('i')));
+
+  // ---------- 2. UNIVERSO: marquee + números ----------
+  const names = cats.map(c => c.name.toUpperCase());
+  const mq = (cls, list) => h('div', { class: 'lp-mq ' + cls, 'aria-hidden': 'true' }, h('div', { class: 'tk' }, ...[...list, ...list, ...list].map((n, i) => h('span', { class: i % 2 ? 'o' : '' }, n, h('em', null, '✦')))));
+  const counter = (n, label) => h('div', { class: 'lp-num', 'data-r': '' }, h('b', { 'data-count': n }, n.toLocaleString('pt-BR')), h('span', null, label));
+  const uni = h('section', { class: 'lp-uni', id: 'lp-uni' },
+    mq('m1', names), mq('m2', [...names].reverse()),
+    h('img', { class: 'lp-uni-k', src: '/img/k/tile.webp', alt: '', width: 360, height: 417, loading: 'lazy', decoding: 'async' }),
+    h('div', { class: 'lp-wrap lp-uni-in' },
+      h('div', { class: 'lp-uni-t' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'O universo da construção'),
+        h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Da fundação ao acabamento, tudo em um só lugar.'),
+        h('p', { 'data-r': '', style: { '--d': '.16s' } }, s.heroTitle || 'A obra dos seus sonhos é garantida')),
+      h('div', { class: 'lp-nums' }, counter(total, 'produtos cadastrados'), counter(cats.length, 'categorias'), h('div', { class: 'lp-num', 'data-r': '' }, h('b', null, 'WhatsApp'), h('span', null, 'pedido direto, sem cadastro')))));
+
+  // ---------- 3. CATEGORIAS (galeria fixada com rolagem horizontal; no celular vira carrossel) ----------
+  const panels = cats.map((c, i) => link(url(`/categoria/${c.slug}`), { class: 'lp-cat', style: { '--c': c.color } },
+    h('span', { class: 'n' }, String(i + 1).padStart(2, '0')),
+    h('span', { class: 'ic' }, c.image ? h('img', { src: c.image, alt: '', width: 96, height: 96, loading: 'lazy', decoding: 'async' }) : icon(c.icon || 'box', 54)),
+    h('b', null, c.name), h('small', null, `${(c.count ?? 0).toLocaleString('pt-BR')} produtos`), h('span', { class: 'go' }, 'Ver categoria', icon('chev', 16))));
+  const track = h('div', { class: 'lp-track' }, ...panels);
+  const bar = h('i', { class: 'lp-bar' });
+  const pin = h('section', { class: 'lp-pin', 'aria-label': 'Categorias' },
+    h('div', { class: 'lp-stick' }, h('div', { class: 'lp-wrap lp-pin-h' }, h('p', { class: 'lp-eyebrow' }, 'Compre por categoria'), h('h2', null, 'Escolha por onde começar'), h('div', { class: 'lp-prog' }, bar)), track));
+
+  // ---------- 4. DESTAQUES (produtos reais e ativos) ----------
+  const rails = (d.rails || []).slice(0, 2).map(r => h('section', { class: 'lp-wrap lp-rail', 'data-r': '' },
+    h('div', { class: 'lp-sec-h' }, h('h2', null, r.title), r.slug ? link(url(`/categoria/${r.slug}`), null, 'Ver tudo', icon('chev', 16)) : null),
+    h('div', { class: 'rail' }, ...r.items.map((it, i) => card(it, i)))));
+  const feat = h('section', { class: 'lp-feat' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Destaques da loja')), ...rails);
+
+  // ---------- 5. INSTITUCIONAL (textos vêm das configurações do painel) ----------
+  const inst = h('section', { class: 'lp-inst' }, h('div', { class: 'lp-wrap lp-inst-in' },
+    h('div', null, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Sobre a loja'),
+      h('h2', { 'data-r': '', style: { '--d': '.08s' } }, s.store || 'Toca do Kankão'),
+      h('p', { class: 'big', 'data-r': '', style: { '--d': '.16s' } }, `${s.tagline}. ${s.heroSub || ''}`.trim())),
+    h('ul', { class: 'lp-info' },
+      h('li', { 'data-r': '', style: { '--d': '.1s' } }, icon('pin', 22), h('div', null, h('b', null, 'Endereço'), s.address)),
+      h('li', { 'data-r': '', style: { '--d': '.2s' } }, icon('clock', 22), h('div', null, h('b', null, 'Horário'), s.hours)),
+      h('li', { 'data-r': '', style: { '--d': '.3s' } }, icon('whats', 22), h('div', null, h('b', null, 'Atendimento'), 'Monte o pedido no site e finalize direto no WhatsApp.')))));
+
+  // ---------- 6. CHAMADA FINAL ----------
+  const fin = h('section', { class: 'lp-final' }, h('div', { class: 'lp-final-roof', 'aria-hidden': 'true' }), h('img', { class: 'lp-final-k', src: '/img/k/point-hd.webp', alt: '', width: 520, height: 698, loading: 'lazy', decoding: 'async' }),
+    h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Pronto para a sua obra?'),
+      h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
+      h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
+
+  root.append(hero, uni, pin, feat, inst, fin);
+  // títulos de seção: revelação por máscara, palavra por palavra
+  root.querySelectorAll('h2[data-r]').forEach((el) => {
+    if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';
+    const ws = el.textContent.trim().split(/\s+/); el.setAttribute('aria-label', el.textContent.trim());
+    el.replaceChildren(...ws.flatMap((w, i) => [i ? ' ' : null, h('span', { class: 'mw', 'aria-hidden': 'true' }, h('i', { style: { '--i': i } }, w))]));
+  });
+  [feat, inst, fin].forEach((el) => { el.classList.add('lp-cur'); el.dataset.cur = ''; });
+
+  // ---------- motor de animação (só quando há movimento permitido) ----------
+  // revelação por entrada na tela
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (e.target.dataset.count) countUp(e.target); } }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
+  const arm = () => { root.querySelectorAll('[data-r],[data-m],[data-cur],[data-count]').forEach(el => { if (rm) { el.classList.add('in'); return; } io.observe(el); }); };
+  function countUp(el) {
+    const to = +el.dataset.count; if (rm || !to) return; const t0 = performance.now(), dur = 1300;
+    const step = (t) => { const p = clamp((t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('pt-BR'); if (p < 1) requestAnimationFrame(step); };
+    el.textContent = '0'; requestAnimationFrame(step);
+  }
+  cleanups.push(() => io.disconnect());
+
+  // pausa as animações contínuas do hero quando ele sai da tela
+  const hio = new IntersectionObserver(([e]) => hero.classList.toggle('paused', !e.isIntersecting), { threshold: 0 });
+  hio.observe(hero); cleanups.push(() => hio.disconnect());
+
+  let pinMode = false, pinTotal = 0, ticking = false, px = 0, py = 0, tx = 0, ty = 0, rafPtr = 0;
+  const layout = () => {
+    pinMode = !rm && innerWidth >= 900;
+    if (pinMode) { pinTotal = Math.max(0, track.scrollWidth - innerWidth + 48); pin.style.height = (pinTotal + innerHeight * 1.05) + 'px'; pin.classList.add('on'); }
+    else { pin.style.height = ''; pin.classList.remove('on'); track.style.transform = ''; }
+    onScroll();
+  };
+  const onScroll = () => {
+    ticking = false; const vh = innerHeight, y = scrollY;
+    // hero: parallax por camadas e saída suave
+    const hp = clamp(y / (vh * 1.1)); hero.style.setProperty('--hp', hp.toFixed(3));
+    // marquee em sentidos opostos
+    const ur = uni.getBoundingClientRect(); const up = (vh - ur.top) / (vh + ur.height); uni.style.setProperty('--mq', (up * 520).toFixed(1));
+    // galeria fixada
+    if (pinMode) {
+      const r = pin.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh));
+      track.style.transform = `translate3d(${(-p * pinTotal).toFixed(1)}px,0,0)`; bar.style.transform = `scaleX(${p.toFixed(3)})`;
+      for (const el of panels) { const b = el.getBoundingClientRect(), c = (b.left + b.width / 2 - vw2()) / vw2(); el.style.setProperty('--t', clamp(c, -1.2, 1.2).toFixed(3)); }
+    }
+  };
+  const vw2 = () => innerWidth / 2;
+  const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } };
+  if (!rm) {
+    addEventListener('scroll', req, { passive: true }); addEventListener('resize', layout);
+    cleanups.push(() => { removeEventListener('scroll', req); removeEventListener('resize', layout); });
+    // parallax do ponteiro no hero (somente mouse)
+    if (fine()) {
+      const move = (e) => { tx = (e.clientX / innerWidth - .5) * 2; ty = (e.clientY / innerHeight - .5) * 2; if (!rafPtr) rafPtr = requestAnimationFrame(tick); };
+      const tick = () => { px += (tx - px) * .08; py += (ty - py) * .08; hero.style.setProperty('--px', px.toFixed(3)); hero.style.setProperty('--py', py.toFixed(3)); rafPtr = (Math.abs(tx - px) + Math.abs(ty - py) > .002 && document.body.contains(hero)) ? requestAnimationFrame(tick) : 0; };
+      hero.addEventListener('pointermove', move); cleanups.push(() => hero.removeEventListener('pointermove', move));
+    }
+  }
+  requestAnimationFrame(() => { arm(); layout(); requestAnimationFrame(() => root.classList.add('ready')); });
+  root.unmount = () => cleanups.forEach(f => f());
+  return root;
+}

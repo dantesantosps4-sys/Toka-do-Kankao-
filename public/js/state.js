@@ -29,10 +29,8 @@ export async function loadLive() {
 }
 export function saveCart() { LS.set('kk_cart_v2', S.cart); refreshCart(); }
 export function refreshCart() {
-  const { badge, fab } = S.ui; if (!badge) return;
+  const { badge } = S.ui; if (!badge) return;
   const n = S.cart.length; badge.hidden = !n; badge.textContent = n;
-  const t = C.cartTotals(liveLines().filter(l => !l.gone)); fab.classList.toggle('show', n > 0);
-  $('#fabtxt').textContent = `Ver pedido (${n})${t.priced && !t.partial ? ' · ' + C.brl(t.total) : ''}`;
   S.hooks.cart?.();
 }
 

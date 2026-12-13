@@ -264,3 +264,55 @@ test('PATCH de produto com categoria e subcategoria juntas funciona e não mexe 
   assert.equal(dep.category, 'jardinagem'); assert.equal(dep.sub, 'Jardinagem'); assert.equal(dep.cat_manual, true);
   assert.deepEqual({ name: dep.name, price: dep.price, active: dep.active, image: dep.image }, antes);
 });
+
+test('landing em "/" e catálogo em "/loja": ambos entregam o app com dados; sitemap lista /loja; catálogo personalizado não vira landing', async () => {
+  const root = await call('/'); assert.equal(root.status, 200); assert.match(root.body, /rel="canonical" href="[^"]*\/"/);
+  const loja = await call('/loja'); assert.equal(loja.status, 200); assert.match(loja.body, /<title>Loja \| Toca do Kankão/); assert.match(loja.body, /rel="canonical" href="[^"]*\/loja"/);
+  assert.match(loja.body, /\/api\/home/);
+  const sm = await call('/sitemap.xml'); assert.match(sm.body, /<loc>[^<]*\/loja<\/loc>/);
+  const js = fs.readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
+  assert.match(js, /!S\.ctx && \(path === '\/' \|\| path === ''\)/, 'landing só na loja principal');
+});
+
+test('vercel.json encaminha todas as rotas de página do app (inclui /loja)', () => {
+  const rw = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).rewrites.map(r => r.source);
+  for (const r of ['/', '/loja', '/busca', '/carrinho', '/ofertas', '/categoria/:path*', '/produto/:path*', '/catalogo/:path*']) assert.ok(rw.includes(r), 'falta rewrite: ' + r);
+});
+
+test('busca: sugestões trazem itens prontos para o carrinho; busca vazia lista o catálogo todo', async () => {
+  const sg = (await call('/api/sugestoes?q=tinta')).body;
+  assert.ok(sg.items.length > 0);
+  for (const it of sg.items) assert.ok('id' in it && 'n' in it && 'nv' in it && Array.isArray(it.v), 'item sem formato de card');
+  const all = (await call('/api/lista?q=&page=1')).body;
+  assert.ok(all.total >= sg.items.length && all.items.length > 0, 'busca vazia deve listar o catálogo');
+  const none = (await call('/api/lista?q=zzzxxqq&page=1')).body; assert.equal(none.total, 0);
+});
+
+test('shell sem barra inferior nem botão flutuante de carrinho', () => {
+  const js = fs.readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(js, /tabbar|fabcart/);
+});
+
+test('conformidade: páginas legais, cabeçalhos e canal do titular', async () => {
+  for (const p of ['/privacidade', '/cookies', '/termos', '/trocas-e-devolucoes', '/empresa', '/titular']) {
+    const r = await call(p); assert.equal(r.status, 200, p); assert.match(String(r.body), /<title>/);
+  }
+  const h = (await call('/privacidade')).headers;
+  assert.match(h.get('content-security-policy'), /default-src 'self'/); assert.equal(h.get('x-frame-options'), 'DENY'); assert.equal(h.get('x-content-type-options'), 'nosniff');
+  assert.match((await call('/robots.txt')).body, /Disallow: \/conformidade/);
+  // validação
+  assert.equal((await call('/api/titular', { method: 'POST', body: { tipo: 'acesso', nome: 'A', contato: '1' } })).status, 400);
+  assert.equal((await call('/api/titular', { method: 'POST', body: { tipo: 'invalido', nome: 'Maria', contato: '88999990000' } })).status, 400);
+  // isca anti-robô: responde ok mas não grava
+  const before = (await db.get('SELECT COUNT(*) n FROM privacy_requests')).n;
+  assert.equal((await call('/api/titular', { method: 'POST', body: { tipo: 'acesso', nome: 'Robô', contato: '88999990000', site: 'x' } })).body.ok, true);
+  assert.equal((await db.get('SELECT COUNT(*) n FROM privacy_requests')).n, before);
+  const ok = await call('/api/titular', { method: 'POST', body: { tipo: 'exclusao', nome: 'Maria Teste', contato: '88999990000', mensagem: 'Quero excluir meus dados.' } });
+  assert.equal(ok.status, 200); assert.ok(ok.body.protocolo);
+  assert.equal((await db.get('SELECT COUNT(*) n FROM privacy_requests')).n, Number(before) + 1);
+  // o registro de segurança guarda o evento, nunca o conteúdo da mensagem
+  const log = await db.all('SELECT evento, detalhe FROM security_log');
+  assert.ok(log.some(l => l.evento === 'titular')); assert.ok(!JSON.stringify(log).includes('excluir meus dados'));
+  // listagem só para administrador
+  assert.equal((await call('/api/admin/titular', { headers: { Cookie: '' } })).status, 401);
+});

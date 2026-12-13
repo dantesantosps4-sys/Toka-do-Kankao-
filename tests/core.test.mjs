@@ -63,6 +63,7 @@ test('busca: sem acento, por sku/ean, sinônimos', () => {
   assert.equal(search(items, 'lampada')[0].id, 'b'); assert.equal(search(items, '7891')[0].id, 'b');
   assert.equal(search(items, 'cano')[0].id, 'a'); assert.ok(search(items, 'cano').some(i => i.id === 'c'));
   assert.equal(search(items, 'xyz').length, 0);
+  const tp = search(items, 'lampda'); assert.equal(tp[0].id, 'b'); assert.equal(tp.corrected, 'lampada'); assert.equal(search(items, 'lampada').corrected, undefined);
 });
 test('variações: opções indisponíveis e seleção consistente', () => {
   const it = { ax: [{ k: 'cor' }, { k: 'volume' }], v: [{ a: { cor: 'Branco', volume: '3,6 L' } }, { a: { cor: 'Branco', volume: '18 L' } }, { a: { cor: 'Azul', volume: '3,6 L' } }] };
@@ -83,4 +84,35 @@ test('pagamento: à vista tem 20% de desconto; a prazo mantém o valor', () => {
   const pr = buildMessage({ lines: [l], form: { ...form, pay: 'prazo' }, store });
   assert.match(pr, /\*Total: R\$\s?449,50\*/); assert.match(pr, /Pagamento: A prazo/); assert.doesNotMatch(pr, /Desconto/);
   assert.ok(validateCheckout({ ...form, name: 'Ana' }).pay); assert.equal(validateCheckout({ ...form, name: 'Ana', pay: 'avista' }).pay, undefined);
+});
+
+// ---- dicionário popular: sinônimos encontram produtos reais sem criar produtos novos
+import { buildIndex as bi2, search as srch2 } from '../public/js/core.mjs';
+import { SINONIMOS } from '../public/js/sinonimos.mjs';
+test('dicionário popular de pesquisa', () => {
+  const mk = (id, n, c = 'x', extra = {}) => ({ id, n, b: extra.b || '', c, s: extra.s || 'Geral', v: [{ sku: id, a: {}, p: 1, u: 'UN' }], ax: [], ...extra });
+  const items = bi2([
+    mk('ab', 'Abraçadeira Nylon Branca 3,6MM X 200', 'material-eletrico'), mk('ab2', 'Abraçadeira Borboleta 10-16', 'material-hidraulico'),
+    mk('vr', 'Veda Rosca 12MM X 10m'), mk('cm', 'Cano Soldável'), mk('cm2', 'Cano Esgoto'), mk('bs', 'Bacia Sanitária Convencional', 'banheiro'),
+    mk('as', 'Assento Sanitário Almofadado', 'banheiro'), mk('fc', 'Ferro Construção 10.00MM (3/8)'), mk('fc2', 'Chave de Virar Ferro'),
+    mk('es', 'Espacador para Piso', 'pisos-revestimentos'), mk('cc', 'Cola para Cano'), mk('cv', 'Caixa Versatil de Embutir'), mk('cmd', 'Caixa Medidor'),
+    mk('sm', 'Serra Mármore 1400w', 'ferramentas'), mk('mk', 'Escova de Carvão Makita LV', 'ferramentas', { b: 'Makita' }),
+    mk('b1', 'Bóia para Caixa D Água'), mk('b2', 'Bóia Elétrica de Nivel'), mk('pf', 'Parafuso Sextavado', 'ferragens'), mk('pz', 'Piso Aracati', 'pisos-revestimentos'),
+  ]);
+  const ids = (q) => srch2(items, q).map((i) => i.id);
+  for (const q of ['enforca-gato', 'enforca gato', 'ENFORCA GATO', 'Enforca  Gato', 'enforca gato de nylon', 'cinta plástica']) assert.deepEqual(ids(q), ['ab'], q);
+  assert.equal(srch2(items, 'enforca gato').via.tec, 'abraçadeira de nylon');
+  assert.deepEqual(ids('teflon'), ['vr']);
+  assert.ok(ids('cano marrom').includes('cm') && !ids('cano marrom').includes('cm2'));
+  assert.deepEqual(ids('vaso'), ['bs']); assert.deepEqual(ids('tampa do vaso'), ['as']);
+  assert.deepEqual(ids('ferro 3/8'), ['fc']);           // sem ruído de "Chave de Virar Ferro"
+  assert.deepEqual(ids('cruzeta'), ['es']); assert.ok(ids('cola de cano').includes('cc'));
+  assert.deepEqual(ids('caixinha de luz'), ['cv']);       // "Caixa Medidor" não entra
+  assert.equal(ids('makita')[0], 'mk');                   // marca primeiro; serra mármore só depois
+  assert.ok(ids('makita').includes('sm') && srch2(items, 'makita').via.amb);
+  const bo = srch2(items, 'boia'); assert.ok(bo.via.amb && bo.via.options.length >= 2 && ids('boia').includes('b1') && ids('boia').includes('b2'));
+  assert.equal(srch2(items, 'torneira de ouro maciço').length, 0);   // inexistente continua vazio
+  assert.ok(!ids('piso').includes('pf'));                  // parafuso nunca aparece em busca de piso
+  // regras do dicionário: sem produto/categoria novo, campos de governança presentes
+  for (const e of SINONIMOS) { assert.ok(e.t.length && e.tec && Array.isArray(e.req) && e.reg && e.conf && e.status && e.fonte, e.t[0]); }
 });

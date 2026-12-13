@@ -1,3 +1,4 @@
+import { SINONIMOS } from './sinonimos.mjs';
 // Lógica pura (sem DOM): formatação, busca, carrinho e mensagem do WhatsApp. Testada em tests/.
 export const brl = (v) => v == null ? null : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -19,20 +20,80 @@ export const stepOf = (u) => (INTEGER_UNITS.has(u) ? 1 : 0.5);
 export const cents = (p) => Math.round(p * 100 + 1e-9);
 
 // ---------- busca ----------
-const SYN = { cano: ['tubo'], tubo: ['cano'], fio: ['cabo'], cabo: ['fio'], lampada: ['led'], banheiro: ['sanitario'], privada: ['vaso'], pia: ['cuba'], cadeado: ['fechadura'] };
+const SYN = { cano: ['tubo'], tubo: ['cano'], fio: ['cabo'], cabo: ['fio'], lampada: ['led'], banheiro: ['sanitario'], pia: ['cuba'], cadeado: ['fechadura'] };
+const fold = (s) => norm(s).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
 export function buildIndex(items) {
-  for (const it of items) it._s = norm([it.n, it.b, it.s, ...(it.bs || []), ...it.v.flatMap(v => [v.sku, v.ean, v.ref, ...Object.values(v.a)])].filter(Boolean).join(' '));
-  for (const it of items) it._n = norm(it.n);
+  for (const it of items) it._s = fold([it.n, it.b, it.s, ...(it.bs || []), ...it.v.flatMap(v => [v.sku, v.ean, v.ref, ...Object.values(v.a)])].filter(Boolean).join(' '));
+  for (const it of items) it._n = fold(it.n);
   return items;
 }
-export function search(items, q, limit = Infinity) {
-  const toks = norm(q).split(' ').filter(Boolean);
-  if (!toks.length) return [];
+// tolerância a erros de digitação: só entra quando a busca exata não acha nada
+const VOCAB = new WeakMap();
+function vocabOf(items) {
+  let v = VOCAB.get(items); if (v) return v;
+  const m = new Map();
+  for (const it of items) for (const w of it._n.split(' ')) if (w.length >= 4 && /^[a-z]+$/.test(w)) m.set(w, (m.get(w) || 0) + 1);
+  v = [...m]; VOCAB.set(items, v); return v;
+}
+function dist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j), pp = null;
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let lo = i;
+    for (let j = 1; j <= b.length; j++) {
+      let c = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (pp && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c = Math.min(c, pp[j - 2] + 1);
+      cur[j] = c; if (c < lo) lo = c;
+    }
+    if (lo > max) return max + 1; pp = prev; prev = cur;
+  }
+  return prev[b.length];
+}
+export function didYouMean(items, q) {
+  const toks = norm(q).split(' ').filter(Boolean), vocab = vocabOf(items); let changed = false;
+  const out = toks.map((t) => {
+    if (t.length < 4 || !/^[a-z]+$/.test(t) || vocab.some(([w]) => w === t)) return t;
+    const max = t.length >= 8 ? 2 : 1; let best = null, bd = max + 1, bc = 0;
+    for (const [w, c] of vocab) { const d = dist(t, w, max); if (d < bd || (d === bd && c > bc)) { best = w; bd = d; bc = c; } }
+    if (best && bd <= max) { changed = true; return best; } return t;
+  });
+  return changed ? out.join(' ') : null;
+}
+const STOP = new Set(['de', 'do', 'da', 'dos', 'das', 'para', 'com', 'e', 'o', 'a', 'um', 'uma']);
+const stem1 = (w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+const qtoks = (q) => fold(q).split(' ').filter(Boolean);
+const PHR = SINONIMOS.flatMap((e) => e.t.map((t) => ({ e, p: qtoks(t).map(stem1) }))).sort((a, b) => b.p.length - a.p.length);
+// acha a entrada do dicionário cuja expressão aparece (inteira e em sequência) na pesquisa
+function findEntry(toks) {
+  const st = toks.map(stem1);
+  for (const { e, p } of PHR) {
+    for (let i = 0; i + p.length <= st.length; i++) {
+      if (p.every((w, k) => st[i + k] === w)) {
+        const rest = toks.filter((_, k) => (k < i || k >= i + p.length)).filter((w) => !STOP.has(w));
+        return { e, rest, term: toks.slice(i, i + p.length).join(' ') };
+      }
+    }
+  }
+  return null;
+}
+const hasW = (n, w) => (' ' + n + ' ').includes(' ' + w) || (' ' + n).includes(' ' + stem1(w));
+function viaItems(items, hit) {
+  const { e, rest } = hit, out = [];
+  for (const it of items) {
+    const n = it._n;
+    if (e.not && e.not.some((w) => hasW(n, w))) continue;
+    if (!(e.req.some((alt) => alt.every((w) => hasW(n, w))) || (e.cats && e.cats.includes(it.c)))) continue;
+    if (rest.length && !rest.every((w) => it._s.includes(w) || it._s.includes(stem1(w)))) continue;
+    out.push(it);
+  }
+  return out;
+}
+function scoreExact(items, toks) {
   const scored = [];
   for (const it of items) {
     let score = 0, ok = true;
     for (const t of toks) {
-      const alts = [t, ...(SYN[t] || []).map(x => x + '!')];
+      const alts = [t, ...(SYN[t] || []).map(x => x + '!')], st = stem1(t), stt = t.length > 5 ? t.slice(0, -1) : t;
       let best = 0;
       for (const a of alts) {
         const syn = a.endsWith('!'), w = syn ? a.slice(0, -1) : a;
@@ -40,12 +101,41 @@ export function search(items, q, limit = Infinity) {
         else if (it._n.includes(' ' + w)) best = Math.max(best, syn ? 5 : 8);
         else if (it._s.includes(w)) best = Math.max(best, syn ? 2 : 4);
       }
+      if (!best && st !== t) { if (it._n.startsWith(st)) best = 7; else if (it._n.includes(' ' + st)) best = 6; else if (it._s.includes(st)) best = 3; }
+      if (!best && stt !== t && /[aeo]$/.test(t)) { if (it._n.startsWith(stt) || it._n.includes(' ' + stt)) best = 5; }
       if (!best) { ok = false; break; } score += best;
     }
     if (ok) { if (it._n === toks.join(' ')) score += 20; scored.push([score, it]); }
   }
+  return scored;
+}
+function finish(scored, limit) {
   scored.sort((a, b) => b[0] - a[0] || a[1].n.localeCompare(b[1].n, 'pt-BR'));
   return scored.slice(0, limit).map(x => x[1]);
+}
+// ordem: nome oficial > código/marca > sinônimo popular > descrição > aproximado.
+// res.via = { term, tec, amb, options } quando o dicionário participou; res.corrected = palavra corrigida.
+export function search(items, q, limit = Infinity) {
+  const toks = qtoks(q);
+  if (!toks.length) return [];
+  let scored = scoreExact(items, toks), via = null;
+  const hit = findEntry(toks);
+  if (hit) {
+    const seen = new Set(scored.map((x) => x[1])), vi = viaItems(items, hit);
+    // resultados por sinônimo ficam abaixo de uma correspondência exata de nome (10+) mas acima de descrição
+    const base = hit.e.marca ? 3 : 9; // marca: resultados da própria marca vêm antes do sinônimo
+    if (hit.e.only && vi.length) scored = scored.filter((x) => vi.includes(x[1]));
+    for (const it of vi) if (!seen.has(it)) scored.push([base + (hit.rest.length && !hit.e.marca ? 1 : 0), it]);
+    if (vi.length || hit.e.amb) via = { term: hit.term, tec: hit.e.tec, amb: !!hit.e.amb, options: hit.e.options || [], n: vi.length };
+    // nome popular puro (sem nenhum produto com aquele nome): os que casam por sinônimo sobem acima de acertos fracos por descrição
+    if (!hit.e.marca) scored = scored.map(([sc, it]) => [vi.includes(it) && sc < 9 ? 9 : sc, it]);
+  }
+  if (!scored.length) {
+    const fix = didYouMean(items, q);
+    if (fix) { const r2 = search(items, fix, limit); r2.corrected = fix; return r2; }
+    return [];
+  }
+  const out = finish(scored, limit); if (via) out.via = via; return out;
 }
 export function priceRange(it) { const p = it.v.map(v => v.p).filter(x => x != null); return p.length ? [Math.min(...p), Math.max(...p)] : null; }
 

@@ -16,6 +16,38 @@
       "destination": "/api/index"
     },
     {
+      "source": "/conformidade",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/titular",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/empresa",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/trocas-e-devolucoes",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/termos",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/cookies",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/titular",
+      "destination": "/api/index"
+    },
+    {
       "source": "/api/admin/:path*",
       "destination": "/api/index"
     },
@@ -65,6 +97,10 @@
     },
     {
       "source": "/carrinho",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/loja",
       "destination": "/api/index"
     },
     {

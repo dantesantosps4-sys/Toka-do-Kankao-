@@ -39,11 +39,14 @@ export function createApp(db) {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    if (isProd) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    if (isProd) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     next();
   });
   app.use(express.json({ limit: '1mb' }));
 
+  // registro de eventos de segurança (sem senhas, tokens ou conteúdo de mensagens); retenção de 6 meses
+  const seclog = async (evento, ip, detalhe) => { try { await db.run('INSERT INTO security_log(evento,ip,detalhe) VALUES ($1,$2,$3)', [evento, String(ip || '').slice(0, 64), String(detalhe || '').slice(0, 120)]); if (Math.random() < 0.02) await db.run("DELETE FROM security_log WHERE ts < now() - interval '180 days'"); } catch (e) { console.error('seclog', e.message); } };
   const cookie = (req, n) => (req.headers.cookie || '').split(/;\s*/).map(c => c.split('=')).find(c => c[0] === n)?.[1];
   const setCookie = (res, token, maxAge) => res.setHeader('Set-Cookie', `kk_sid=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(maxAge / 1000)}${isProd ? '; Secure' : ''}`);
 
@@ -51,6 +54,19 @@ export function createApp(db) {
   // Respostas da loja podem ficar em cache por 60 s (e servir "velhas" por até 5 min enquanto atualizam em segundo plano).
   // Nada administrativo passa por aqui. Catálogos personalizados e carrinho nunca são guardados em cache.
   const CACHE_PUBLIC = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
+  // Canal do titular (LGPD): grava a solicitação; o conteúdo não vai para logs
+  const TIPOS = ['acesso', 'correcao', 'exclusao', 'revogacao', 'informacao', 'outro'];
+  app.post('/api/titular', wrap(async (req, res) => {
+    const b = req.body || {}, str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+    const tipo = str(b.tipo, 20), nome = str(b.nome, 120), contato = str(b.contato, 160), mensagem = str(b.mensagem, 2000);
+    if (str(b.site, 50)) return res.json({ ok: true }); // isca anti-robô (campo oculto)
+    if (!TIPOS.includes(tipo) || nome.length < 2 || contato.length < 5) return res.status(400).json({ error: 'Preencha tipo de pedido, nome e um contato (WhatsApp ou e-mail).' });
+    const recent = (await db.get("SELECT COUNT(*) n FROM security_log WHERE evento='titular' AND ip=$1 AND ts > now() - interval '1 hour'", [req.ip])).n;
+    if (Number(recent) >= 5) return res.status(429).json({ error: 'Muitos envios seguidos. Tente de novo mais tarde ou fale pelo WhatsApp.' });
+    const r = await db.get('INSERT INTO privacy_requests(tipo,nome,contato,mensagem) VALUES ($1,$2,$3,$4) RETURNING id', [tipo, nome, contato, mensagem]);
+    await seclog('titular', req.ip, `pedido ${r.id} (${tipo})`);
+    res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true, protocolo: r.id });
+  }));
   app.get('/api/health', wrap(async (req, res) => { await db.get('SELECT 1 ok'); res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true }); }));
   // escopo: loja inteira ou itens de um catálogo ativo (?c=slug). Catálogo desativado => 404 (nunca mostra o que foi desativado).
   async function scope(req, res) {
@@ -109,13 +125,14 @@ export function createApp(db) {
     const { username, password } = req.body || {};
     const u = typeof username === 'string' ? await db.get('SELECT * FROM users WHERE username=$1', [username.trim().toLowerCase()]) : null;
     const ok = u && typeof password === 'string' && await verifyPassword(password, u.pass_hash, u.salt);
-    if (!ok) { await t.fail(); return res.status(401).json({ error: 'Usuário ou senha incorretos.' }); }
-    await t.ok();
+    if (!ok) { await t.fail(); await seclog('login_falhou', req.ip, 'admin'); return res.status(401).json({ error: 'Usuário ou senha incorretos.' }); }
+    await t.ok(); await seclog('login_ok', req.ip, u.username);
     const { token, csrf } = await createSession(db, u.id);
     setCookie(res, token, SESSION_TTL);
     res.json({ user: u.username, csrf, mustChange: !!u.must_change });
   }));
   admin.post('/logout', auth, wrap(async (req, res) => { await destroySession(db, req.token); setCookie(res, '', 0); res.json({ ok: true }); }));
+  admin.get('/titular', auth, wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json({ pedidos: await db.all('SELECT id, ts, tipo, nome, contato, mensagem, status FROM privacy_requests ORDER BY id DESC LIMIT 200'), eventos: await db.all('SELECT id, ts, evento, ip, detalhe FROM security_log ORDER BY id DESC LIMIT 100') }); }));
   admin.get('/me', auth, (req, res) => res.json({ user: req.user.username, csrf: req.user.csrf, mustChange: !!req.user.must_change }));
   admin.post('/password', auth, wrap(async (req, res) => {
     const { current, next } = req.body || {};
@@ -506,7 +523,7 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
     res.setHeader('Cache-Control', noindex ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=600'); res.type('html').send(tpl().replace('<!--META-->', meta + bootTag));
   }
   const notFound = (res) => res.status(404).type('html').send(tpl().replace('<!--META-->', '<title>Página não encontrada</title><meta name="robots" content="noindex">'));
-  app.get('/', wrap(async (req, res) => { const S = await getStore(), p = S.pub; await page(req, res, { title: `${p.store} | Materiais de construção em Monsenhor Tabosa – CE`, desc: `${p.tagline}. ${S.items.length} produtos, pedido direto pelo WhatsApp. ${p.address}.`, canonical: '/', boot: { u: '/api/home', d: await homePayload({ store: S, items: S.items, catalog: null }) }, ld: { '@context': 'https://schema.org', '@type': 'HardwareStore', name: p.store, address: p.address, telephone: '+' + p.whatsapp, url: baseUrl(req), image: baseUrl(req) + '/img/logo.png' } }); }));
+  app.get(['/', '/loja'], wrap(async (req, res) => { const S = await getStore(), p = S.pub; await page(req, res, { title: `${req.path === '/loja' ? 'Loja | ' : ''}${p.store} | Materiais de construção em Monsenhor Tabosa – CE`, desc: `${p.tagline}. ${S.items.length} produtos, pedido direto pelo WhatsApp. ${p.address}.`, canonical: req.path === '/loja' ? '/loja' : '/', boot: { u: '/api/home', d: await homePayload({ store: S, items: S.items, catalog: null }) }, ld: { '@context': 'https://schema.org', '@type': 'HardwareStore', name: p.store, address: p.address, telephone: '+' + p.whatsapp, url: baseUrl(req), image: baseUrl(req) + '/img/logo.png' } }); }));
   app.get('/categoria/:slug/:sub?', wrap(async (req, res) => { const S = await getStore(), c = S.categories.find(x => x.slug === req.params.slug); if (!c) return notFound(res); await page(req, res, { title: `${c.name} | ${S.pub.store}`, desc: `${c.count} produtos de ${c.name} na ${S.pub.store}. Escolha as opções e peça pelo WhatsApp.`, canonical: `/categoria/${c.slug}`, boot: req.params.sub ? undefined : { u: `/api/lista?cat=${c.slug}&page=1`, d: Q.list(S, S.items, { cat: c.slug, page: 1 }) } }); }));
   app.get('/produto/:id/:slug?', wrap(async (req, res) => {
     const S = await getStore(), it = S.itemById.get(req.params.id);
@@ -517,11 +534,12 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
   }));
   app.get('/c/:slug', (req, res) => res.redirect(301, `/catalogo/${encodeURIComponent(req.params.slug)}`));
   app.get(['/catalogo/:slug', '/catalogo/:slug/*'], wrap(async (req, res) => { const c = await db.get('SELECT title FROM catalogs WHERE slug=$1 AND enabled=true', [req.params.slug]); const S = await getStore(); await page(req, res, { title: `${c ? c.title : 'Catálogo'} | ${S.pub.store}`, desc: 'Catálogo selecionado pelo nosso vendedor.', noindex: true, shell: false }); }));
+  app.get(['/privacidade', '/cookies', '/termos', '/trocas-e-devolucoes', '/empresa', '/titular', '/conformidade'], wrap(async (req, res) => { const S = await getStore(); const T = { '/privacidade': 'Política de Privacidade', '/cookies': 'Política de Cookies', '/termos': 'Termos de Uso', '/trocas-e-devolucoes': 'Trocas e Devoluções', '/empresa': 'Dados da empresa', '/titular': 'Canal do titular de dados (LGPD)', '/conformidade': 'Checklist de conformidade' }; await page(req, res, { title: `${T[req.path]} | ${S.pub.store}`, desc: `${T[req.path]} da ${S.pub.store}.`, canonical: req.path, noindex: req.path === '/conformidade' }); }));
   app.get(['/carrinho', '/busca', '/ofertas'], wrap(async (req, res) => { const S = await getStore(); await page(req, res, { title: `${S.pub.store}`, desc: S.pub.tagline, noindex: req.path === '/carrinho', canonical: req.path }); }));
   app.get('/admin', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(adminHtml); });
-  app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /catalogo/\nDisallow: /c/\nDisallow: /carrinho\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
+  app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /catalogo/\nDisallow: /c/\nDisallow: /carrinho\nDisallow: /conformidade\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
   app.get('/sitemap.xml', wrap(async (req, res) => {
-    const u = baseUrl(req), s = await getStore(), urls = ['/', ...s.categories.map(c => `/categoria/${c.slug}`), ...s.items.map(i => `/produto/${i.id}/${s.slugify(i.n)}`)];
+    const u = baseUrl(req), s = await getStore(), urls = ['/', '/loja', '/privacidade', '/cookies', '/termos', '/trocas-e-devolucoes', '/empresa', '/titular', ...s.categories.map(c => `/categoria/${c.slug}`), ...s.items.map(i => `/produto/${i.id}/${s.slugify(i.n)}`)];
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(x => `<url><loc>${esc(u + x)}</loc></url>`).join('')}</urlset>`);
   }));
   app.use('/dist', express.static(path.join(PUB, 'dist'), { maxAge: '1y', immutable: true, index: false }));

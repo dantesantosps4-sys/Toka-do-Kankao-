@@ -35,9 +35,10 @@ export function home(store, items, scoped) {
 
 export function list(store, items, q = {}) {
   const size = Math.min(60, Math.max(1, +q.size || PAGE_SIZE)), page = Math.max(1, +q.page || 1);
-  let base = items, title = '';
-  if (q.cat) base = base.filter(i => i.c === q.cat);
-  else if (q.q != null) base = search(items, String(q.q));
+  let base = items, title = '', corrected, via;
+  const hasQ = q.q != null && String(q.q).trim();
+  if (q.cat) { base = base.filter(i => i.c === q.cat); if (hasQ) { base = search(base, String(q.q)); corrected = base.corrected; via = base.via; } }
+  else if (hasQ) { base = search(items, String(q.q)); corrected = base.corrected; via = base.via; }
   const sbase = q.sub ? base.filter(i => i.s === q.sub) : base;
   let l = sbase;
   if (q.fsub && !q.sub) l = l.filter(i => i.s === q.fsub);
@@ -47,7 +48,7 @@ export function list(store, items, q = {}) {
   if (!isNaN(lo) || !isNaN(hi)) l = l.filter(i => { const r = priceRange(i); return r && (isNaN(lo) || r[1] >= lo) && (isNaN(hi) || r[0] <= hi); });
   if (q.foto === '1') l = l.filter(i => i.img);
   const p = (i) => (priceRange(i) || [Infinity])[0];
-  const ordem = q.ordem || (q.cat ? 'nome' : 'rel');
+  const ordem = q.ordem || ((q.cat || !String(q.q || '').trim()) ? 'nome' : 'rel');
   if (ordem === 'nome') l = [...l].sort((a, b) => natural(a.n, b.n));
   else if (ordem === 'menor') l = [...l].sort((a, b) => p(a) - p(b));
   else if (ordem === 'maior') l = [...l].sort((a, b) => (p(b) === Infinity ? -1 : p(b)) - (p(a) === Infinity ? -1 : p(a)));
@@ -59,7 +60,7 @@ export function list(store, items, q = {}) {
     for (const i of base) sc.set(i.s, (sc.get(i.s) || 0) + 1);
     facets = { brands: [...bc].sort((a, b) => b[1] - a[1]).slice(0, 12), subs: q.cat && !q.sub ? [...sc].sort((a, b) => b[1] - a[1]) : [], anyImg: sbase.some(i => i.img) };
   }
-  return { total: l.length, page, size, items: out, facets, title };
+  return { total: l.length, page, size, items: out, facets, title, corrected, via };
 }
 
 export function suggest(store, items, q) {
@@ -68,7 +69,7 @@ export function suggest(store, items, q) {
   const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const nq = norm(term);
   return {
-    items: search(items, term, 6).map(i => ({ id: i.id, n: i.n, b: i.b, c: i.c, img: i.img, nv: i.v.length, pr: priceRange(i) })),
+    items: search(items, term, 6).map(card),
     cats: store.categories.filter(c => norm(c.name).includes(nq)).slice(0, 2).map(c => ({ slug: c.slug, name: c.name, icon: c.icon, color: c.color, count: c.count })),
   };
 }

@@ -1,9 +1,11 @@
 import { h, $, $$, clear, toast } from './dom.js';
 import './select.js';
+import { initMotion, pageIn, busy, fly, wob } from './motion.js';
 import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
 import { stateBox, qtyControl, optionPicker } from './ui.js';
+import { initConsent, openPrefsDialog } from './consent.js';
 
 // ---------- dados (API enxuta; a 1ª resposta vem embutida no HTML) ----------
 let BOOT = null;
@@ -16,11 +18,12 @@ async function api(path, opts) {
 }
 function load(path, alive, paint, fail) {
   const b = takeBoot(path); if (b) { paint(b); return; }
-  api(path).then(d => alive() && paint(d)).catch(e => alive() && fail(e));
+  busy(true); api(path).then(d => alive() && paint(d)).catch(e => alive() && fail(e)).finally(() => busy(false));
 }
 
 // ---------- navegação ----------
 function link(href, props, ...kids) { return h('a', { href, ...props, onClick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(href); } }, ...kids); }
+const home = () => S.ctx ? url() : '/loja';
 function go(href, { replace = false } = {}) { history[replace ? 'replaceState' : 'pushState']({}, '', href); render(); window.scrollTo({ top: 0, behavior: 'instant' }); }
 addEventListener('popstate', render);
 
@@ -39,7 +42,7 @@ async function boot() {
     return renderFatal('Não foi possível carregar a loja', 'Verifique sua conexão e tente novamente.');
   }
   S.cart = LS.get('kk_cart_v2', []); S.form = LS.get('kk_form_v1', { mode: 'retirada' });
-  buildShell(); refreshCart(); render();
+  buildShell(); refreshCart(); render(); initMotion(); initConsent({ go: (h) => go(h) });
   if (S.cart.length) (window.requestIdleCallback || setTimeout)(() => loadLive().then(refreshCart));
 }
 function renderFatal(t, p, showStore) {
@@ -49,7 +52,7 @@ let cartMod = null;
 async function openCart() { try { cartMod = cartMod || await import('./cart.js'); cartMod.openCart(); } catch { toast('Não foi possível abrir o pedido. Tente de novo.', 'err'); } }
 
 // ---------- casca (cabeçalho / rodapé) ----------
-let searchInput, suggestBox, badge, fab;
+let searchInput, suggestBox, badge;
 function buildShell() {
   const s = S.settings;
   searchInput = h('input', { type: 'search', placeholder: 'Buscar produto, marca ou código…', 'aria-label': 'Buscar produtos', autocomplete: 'off', enterkeyhint: 'search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'suggest' });
@@ -60,17 +63,17 @@ function buildShell() {
   searchInput.addEventListener('keydown', suggestKeys);
   searchInput.addEventListener('focus', () => searchInput.value && suggest());
   document.addEventListener('click', (e) => { if (!form.contains(e.target)) closeSuggest(); });
-  fab = h('button', { id: 'fabcart', class: 'btn btn-wa', onClick: openCart }, icon('cart', 20), h('span', { id: 'fabtxt' }, 'Ver pedido'));
-  S.ui.badge = badge; S.ui.fab = fab;
-  const catNav = h('nav', { class: 'nav', 'aria-label': 'Categorias' }, h('div', { class: 'wrap' }, link(url(), { class: 'chip-nav', id: 'nav-home' }, 'Início'), ...S.categories.map(c => link(url(`/categoria/${c.slug}`), { class: 'chip-nav', dataset: { slug: c.slug } }, c.name))));
+  S.ui.badge = badge;
+  const catNav = h('nav', { class: 'nav', 'aria-label': 'Categorias' }, h('div', { class: 'wrap' }, link(home(), { class: 'chip-nav', id: 'nav-home' }, S.ctx ? 'Início' : 'Loja'), ...S.categories.map(c => link(url(`/categoria/${c.slug}`), { class: 'chip-nav', dataset: { slug: c.slug } }, c.name))));
   $('#shell').replaceChildren(
+    h('a', { class: 'skip', href: '#app', onClick: (e) => { e.preventDefault(); $('#app')?.focus(); } }, 'Ir para o conteúdo'),
     h('div', { class: 'top' }, h('div', { class: 'wrap' }, h('span', null, icon('pin', 15), s.address), h('span', { class: 'hide-m' }, icon('clock', 15), s.hours))),
     h('header', { class: 'header' }, h('div', { class: 'wrap' },
-      link(url(), { class: 'brand', 'aria-label': `${s.store} – página inicial` }, h('img', { src: logoSrc(), width: 48, height: 48, alt: '' }), h('span', null, h('b', null, s.store.toUpperCase()), h('small', null, s.tagline))),
-      form, h('button', { class: 'icon-btn', 'aria-label': 'Abrir pedido', onClick: openCart }, icon('cart', 26), badge))),
+      link(url(), { class: 'brand', 'aria-label': `${s.store} – página inicial` }, h('img', { src: logoSrc(), width: 48, height: 48, alt: '' }), h('span', { translate: 'no' }, h('b', null, s.store.toUpperCase()), h('small', null, s.tagline))),
+      form, h('button', { class: 'cartbtn', 'aria-label': 'Abrir pedido', onClick: openCart }, icon('cart', 22), h('span', { class: 'lbl' }, 'Meu pedido'), badge))),
     catNav,
     h('main', { id: 'app', tabindex: '-1' }),
-    footer(), fab);
+    footer());
 }
 function footer() {
   const s = S.settings;
@@ -78,6 +81,7 @@ function footer() {
     h('div', null, h('img', { src: logoSrc(), alt: s.store, width: 72, height: 72, loading: 'lazy' }), h('p', { style: { marginTop: '12px', maxWidth: '34ch', opacity: .85 } }, `${s.store} — ${s.tagline.toLowerCase()}. Monte seu pedido aqui e finalize direto no WhatsApp.`)),
     h('div', null, h('h3', null, 'Visite a loja'), h('ul', null, h('li', null, icon('pin', 18), s.address), h('li', null, icon('clock', 18), s.hours))),
     h('div', null, h('h3', null, 'Fale com a gente'), h('ul', null, h('li', null, icon('whats', 18), h('a', { href: C.waUrl(s.whatsapp, 'Olá! Vim pela loja virtual.'), target: '_blank', rel: 'noopener' }, 'Chamar no WhatsApp')), s.instagram ? h('li', null, icon('insta', 18), h('a', { href: `https://instagram.com/${s.instagram}`, target: '_blank', rel: 'noopener' }, '@' + s.instagram)) : null)),
+    h('nav', { class: 'legal-links', 'aria-label': 'Informações legais' }, [['/privacidade', 'Privacidade'], ['/cookies', 'Cookies'], ['/termos', 'Termos de uso'], ['/trocas-e-devolucoes', 'Trocas e devoluções'], ['/titular', 'Canal do titular'], ['/empresa', 'Dados da empresa']].map(([p, t]) => link(p, null, t)), h('button', { type: 'button', class: 'linkbtn', onClick: openPrefsDialog }, 'Preferências de cookies')),
     h('p', { class: 'legal' }, 'Os pedidos feitos aqui são enviados ao vendedor pelo WhatsApp. Preços e disponibilidade são confirmados no atendimento.')));
 }
 
@@ -91,7 +95,8 @@ async function suggest() {
   if (tok !== sTok) return;
   sIdx = -1; clear(suggestBox);
   for (const c of res.cats) suggestBox.append(link(url(`/categoria/${c.slug}`), { role: 'option', onClick: closeSuggest }, h('span', { class: 'th', style: { display: 'grid', placeItems: 'center', color: c.color } }, icon(c.icon, 22)), h('span', null, h('b', null, c.name), h('small', null, `Categoria · ${c.count} produtos`))));
-  for (const it of res.items) suggestBox.append(link(itemUrl(it), { role: 'option', onClick: closeSuggest }, it.img ? h('img', { class: 'th', src: thumb(it.img), alt: '', width: 44, height: 44, loading: 'lazy' }) : h('span', { class: 'th', style: { display: 'grid', placeItems: 'center', color: catOf(it.c)?.color } }, icon(catOf(it.c)?.icon || 'box', 22)), h('span', null, h('b', null, it.n), h('small', null, [it.b, it.nv > 1 ? `${it.nv} opções` : priceText(it)].filter(Boolean).join(' · ')))));
+  for (const it of res.items) suggestBox.append(h('div', { class: 'sg' }, link(itemUrl(it), { role: 'option', onClick: closeSuggest }, it.img ? h('img', { class: 'th', src: thumb(it.img), alt: '', width: 44, height: 44, loading: 'lazy' }) : h('span', { class: 'th', style: { display: 'grid', placeItems: 'center', color: catOf(it.c)?.color } }, icon(catOf(it.c)?.icon || 'box', 22)), h('span', null, h('b', null, it.n), h('small', null, [it.b, it.nv > 1 ? `${it.nv} opções` : priceText(it)].filter(Boolean).join(' · '))), ),
+    it.nv === 1 ? h('button', { class: 'sg-add', type: 'button', 'aria-label': `Adicionar ${it.n}`, onClick: (e) => { e.stopPropagation(); addToCart(lineFromCard(it), it.n, e.currentTarget); } }, icon('plus', 20)) : null));
   if (!res.items.length && !res.cats.length) suggestBox.append(h('div', { style: { padding: '16px', fontWeight: 600 } }, 'Nada encontrado. Tente outra palavra ou o código do produto.'));
   else suggestBox.append(link(url(`/busca?q=${encodeURIComponent(q)}`), { class: 'more', onClick: closeSuggest }, `Ver todos os resultados para “${q}”`));
   suggestBox.hidden = false; searchInput.setAttribute('aria-expanded', 'true');
@@ -114,10 +119,32 @@ function placeholder(it, big = false) {
   return h('div', { class: 'ph empty', style: { '--c': c.color } }, icon(c.icon || 'box', big ? 84 : 48), h('small', null, 'Foto em breve'));
 }
 function skeletonGrid(n) { return h('div', { class: 'grid' }, ...Array.from({ length: n }, () => h('div', { class: 'sk-card' }, h('div', { class: 'ph sk' }), h('div', { class: 'sk l' }), h('div', { class: 'sk l s' })))); }
-function addToCart(line, label) {
+function addToCart(line, label, from) {
   S.cart = C.addLine(S.cart, line); saveCart();
-  toast(`Adicionado ao pedido: ${label}`, 'ok');
+  fly(from?.closest('.card, .pd, .sg')?.querySelector('.ph img, .gal img, .th') || from, badge.parentElement);
+  confirmBtn(from); addedToast(line, label); wob(badge.parentElement);
   badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
+}
+// botão confirma a ação por ~1,3 s (volta sozinho ao rótulo original; não bloqueia novos toques)
+function confirmBtn(b) {
+  if (!b || !b.classList || !b.isConnected) return;
+  const ic = b.classList.contains('sg-add');
+  if (!b._keep) b._keep = [...b.childNodes];
+  clearTimeout(b._t); b.classList.add('added'); b.replaceChildren(icon('check', ic ? 20 : 16), ...(ic ? [] : ['Adicionado']));
+  b._t = setTimeout(() => { b.classList.remove('added'); b.replaceChildren(...b._keep); b._keep = null; }, 1300);
+}
+// confirmação discreta: miniatura, nome, quantidade, variação e atalho para o pedido (sem abrir o carrinho nem bloquear a tela)
+let addTimer = 0;
+function addedToast(line, label) {
+  const box = $('#toasts'); if (!box) return;
+  const vt = label.includes(' · ') ? label.split(' · ').slice(1).join(' · ') : '';
+  const t = h('div', { class: 'toast added-t', role: 'status' },
+    line.img ? h('img', { class: 'at', src: thumb(line.img), alt: '', width: 44, height: 44 }) : h('span', { class: 'at ph' }, icon('box', 22)),
+    h('span', { class: 'tx' }, h('small', null, 'Adicionado ao pedido'), h('b', null, line.name), h('em', null, [`Qtd. ${line.qty}`, vt].filter(Boolean).join(' · '))),
+    h('button', { type: 'button', class: 'see', onClick: () => { t.remove(); openCart(); } }, 'Ver pedido'));
+  box.querySelectorAll('.added-t').forEach((x) => x.remove());
+  box.append(t); requestAnimationFrame(() => t.classList.add('in'));
+  clearTimeout(addTimer); addTimer = setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 250); }, 3600);
 }
 // cartão enxuto da API: { id, n, b, c, s, img, nv, pr, v:[primeira variação], f }
 function card(it, i = 0, eager = false) {
@@ -130,19 +157,20 @@ function card(it, i = 0, eager = false) {
       h('div', { class: 'pr' }, txt === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [txt, !multi ? h('small', null, ` /${C.unitName(v.u)}`) : null]),
       !multi && v.bx ? h('div', { class: 'yield' }, `${C.fmtArea(v.bx)} m² por caixa`) : null),
     multi ? h('a', { class: 'btn btn-ghost btn-sm quick', href: itemUrl(it), onClick: (e) => { e.preventDefault(); go(itemUrl(it)); } }, 'Escolher opções')
-      : h('button', { class: 'btn btn-primary btn-sm quick', onClick: () => addToCart(lineFromCard(it), it.n) }, icon('plus', 16), 'Adicionar'));
+      : h('button', { class: 'btn btn-primary btn-sm quick', onClick: (e) => addToCart(lineFromCard(it), it.n, e.currentTarget) }, icon('plus', 16), 'Adicionar'));
 }
 function setMeta(title) { document.title = title ? `${title} | ${S.settings.store}` : `${S.settings.store} | ${S.settings.tagline}`; }
 function mark(path) {
   $$('.chip-nav').forEach(a => a.removeAttribute('aria-current'));
-  const m = path.match(/^\/categoria\/([^/]+)/); const el = m ? $(`.chip-nav[data-slug="${m[1]}"]`) : (path === '/' ? $('#nav-home') : null);
-  if (el) { el.setAttribute('aria-current', 'page'); el.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+  const m = path.match(/^\/categoria\/([^/]+)/); const el = m ? $(`.chip-nav[data-slug="${m[1]}"]`) : (path === '/' || path === '/loja' ? $('#nav-home') : null);
+  if (el) { el.setAttribute('aria-current', 'page'); const nv = el.closest('.wrap'); if (nv) nv.scrollTo({ left: el.offsetLeft - nv.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' }); }
 }
 const failBox = (e) => e?.status === 404
-  ? stateBox('box', 'Produto indisponível', 'Este produto saiu de linha ou o link está desatualizado.', link(url(), { class: 'btn btn-primary' }, 'Ver outros produtos'))
+  ? stateBox('box', 'Produto indisponível', 'Este produto saiu de linha ou o link está desatualizado.', link(home(), { class: 'btn btn-primary' }, 'Ver outros produtos'))
   : stateBox('box', 'Não foi possível carregar', 'Verifique sua conexão e tente novamente.', h('button', { class: 'btn btn-primary', onClick: () => render() }, 'Tentar de novo'));
 
 // ---------- roteador ----------
+const LEGAL = /^\/(privacidade|cookies|termos|trocas-e-devolucoes|empresa|titular|conformidade)\/?$/;
 let nav = 0;
 function render() {
   if (!S.settings) return;
@@ -151,14 +179,33 @@ function render() {
   const q = new URLSearchParams(location.search);
   let m, node; const prev = S.view; S.view = full;
   app.setAttribute('aria-busy', 'false');
-  if (path === '/' || path === '') { setMeta(S.ctx ? S.ctx.title : ''); node = homeView(alive); }
+  const isLand = !S.ctx && (path === '/' || path === '');
+  document.body.classList.toggle('is-landing', isLand);
+  document.body.classList.toggle('is-home', !isLand && (path === '/' || path === '' || path === '/loja'));
+  if (!isLand && landNode) { landNode.unmount?.(); landNode = null; }
+  if (!S.ctx && (path === '/' || path === '')) { setMeta(''); node = landingView(alive); }
+  else if (path === '/' || path === '' || (!S.ctx && path === '/loja')) { setMeta(S.ctx ? S.ctx.title : 'Loja'); node = homeView(alive); }
   else if ((m = path.match(/^\/categoria\/([^/]+)(?:\/([^/]+))?/))) node = listView({ cat: m[1], sub: m[2] && decodeURIComponent(m[2]), q }, alive);
   else if ((m = path.match(/^\/produto\/([^/]+)/))) node = productView(m[1], alive);
   else if (path === '/busca') node = listView({ query: q.get('q') || '', q }, alive);
-  else if (path === '/carrinho') { history.replaceState({}, '', url()); node = homeView(alive); openCart(); }
-  else node = stateBox('box', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(url(), { class: 'btn btn-primary' }, 'Voltar ao início'));
-  app.replaceChildren(node); mark(path);
+  else if (LEGAL.test(path)) { node = h('div', { class: 'wrap legal-wrap' }, h('div', { class: 'state' }, 'Carregando…')); import('./legal.js').then(m => { if (!alive()) return; setMeta(m.TITLES[path] || ''); app.replaceChildren(m.legalView(path, { S, link, stateBox, home })); pageIn(app); }).catch(() => alive() && app.replaceChildren(failBox())); }
+  else if (path === '/carrinho') { history.replaceState({}, '', home()); node = homeView(alive); openCart(); }
+  else node = stateBox('box', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
+  app.replaceChildren(node); mark(path); pageIn(app);
   if (prev !== full) app.focus({ preventScroll: true });
+}
+
+// ---------- landing (só na loja principal; módulo carregado sob demanda) ----------
+let landMod = null, landNode = null;
+function landingView(alive) {
+  landNode?.unmount?.();
+  const root = h('div', { class: 'lp-boot' }, h('div', { class: 'lp-load' }, h('img', { src: logoSrc(), width: 96, height: 96, alt: 'Carregando' })));
+  Promise.all([landMod || import('./landing.js'), new Promise((ok, no) => load('/api/home', alive, ok, no))]).then(([m, d]) => {
+    landMod = m; if (!alive()) return;
+    landNode = m.mount({ d, S, link, go, url, icon, card, priceText, thumb, itemUrl, C });
+    root.replaceWith(landNode);
+  }).catch((e) => { if (alive()) root.replaceChildren(failBox(e)); });
+  return root;
 }
 
 // ---------- home ----------
@@ -170,20 +217,23 @@ function homeView(alive) {
 function homeContent(d) {
   const s = S.settings, cats = d.categories, total = d.total;
   const title = S.ctx ? S.ctx.title : s.heroTitle;
+  const intro = S.ctx ? (S.ctx.note || 'Seleção preparada pelo nosso vendedor. Escolha os produtos e finalize pelo WhatsApp.') : s.heroSub;
   const hero = h('section', { class: 'hero' },
     S.ctx?.cover ? h('img', { class: 'cover', src: S.ctx.cover, alt: '', width: 1600, height: 640, fetchpriority: 'low' }) : null,
-    h('svg', { class: 'roof', viewBox: '0 0 400 200', 'aria-hidden': 'true' }, h('path', { d: 'M20 190 200 20 380 190', fill: 'none', stroke: '#fff', 'stroke-width': 26, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })),
-    h('div', { class: 'wrap' }, h('div', null, h('h1', null, title), h('p', { style: { marginTop: '14px' } }, S.ctx ? (S.ctx.note || 'Seleção preparada pelo nosso vendedor. Escolha as opções, monte seu pedido e finalize pelo WhatsApp.') : s.heroSub)),
-      h('div', { class: 'cta' }, h('a', { class: 'btn btn-yellow', href: '#categorias', onClick: (e) => { e.preventDefault(); $('#categorias').scrollIntoView({ behavior: 'smooth' }); } }, 'Ver produtos'), h('button', { class: 'btn btn-wa', onClick: openCart }, icon('whats', 20), 'Meu pedido'))), h('div', { class: 'swoosh' }));
+    h('img', { class: 'hero-k', src: '/img/k/welcome.webp', alt: '', width: 520, height: 740, decoding: 'async' }),
+    h('div', { class: 'wrap' }, h('h1', null, title), h('p', null, intro),
+      h('div', { class: 'cta' }, h('a', { class: 'btn btn-yellow', href: '#categorias', onClick: (e) => { e.preventDefault(); $('#categorias').scrollIntoView({ behavior: 'smooth' }); } }, 'Explorar produtos', icon('chevd', 18))),
+      h('ul', { class: 'facts' }, ...[`${total.toLocaleString('pt-BR')} produtos`, 'Pedido direto no WhatsApp', 'Sem cadastro'].map(t => h('li', null, icon('check', 14), t)))));
   const banners = d.banners?.length ? h('section', { class: 'wrap banners', 'aria-label': 'Destaques' }, h('div', { class: 'strip' }, ...d.banners.map((b, i) => {
     const img = h('img', { src: b.img, alt: b.t, width: 1600, height: 533, loading: i ? 'lazy' : 'eager', decoding: 'async' });
     return b.link ? (b.link.startsWith('/') ? link(url(b.link), { class: 'bn' }, img) : h('a', { class: 'bn', href: b.link, target: '_blank', rel: 'noopener' }, img)) : h('div', { class: 'bn' }, img);
   }))) : null;
-  const trust = h('div', { class: 'wrap trust' }, ...[['box', `${total.toLocaleString('pt-BR')} produtos disponíveis`], ['whats', 'Pedido direto no WhatsApp'], ['check', 'Sem cadastro e sem pagamento online'], ['pin', 'Retire na loja ou receba em casa']].map(([i, t]) => h('div', null, icon(i, 24), t)));
-  const grid = h('section', { class: 'wrap sec', id: 'categorias' }, h('div', { class: 'sec-h' }, h('h2', null, S.ctx ? 'Categorias da seleção' : 'Compre por categoria')),
-    h('div', { class: 'catgrid' }, ...cats.map(c => link(url(`/categoria/${c.slug}`), { class: 'catcard', style: { '--c': c.color } }, c.image ? h('span', { class: 'ic pic' }, h('img', { src: c.image, alt: '', width: 52, height: 52, loading: 'lazy', decoding: 'async' })) : h('span', { class: 'ic' }, icon(c.icon, 26)), h('span', null, h('b', null, c.name), h('br'), h('small', null, `${c.count.toLocaleString('pt-BR')} ${c.count === 1 ? 'produto' : 'produtos'}`))))));
-  const rails = d.rails.map(r => rail(r.title, r.items, r.slug ? url(`/categoria/${r.slug}`) : null));
-  return h('div', null, hero, banners, trust, grid, ...rails);
+  const grid = h('section', { class: 'wrap sec', id: 'categorias' }, h('div', { class: 'sec-h' }, h('h2', null, S.ctx ? 'Categorias da seleção' : 'Categorias')),
+    h('div', { class: 'catgrid' }, ...cats.map(c => link(url(`/categoria/${c.slug}`), { class: 'catcard', style: { '--c': c.color } }, c.image ? h('span', { class: 'ic pic' }, h('img', { src: c.image, alt: '', width: 52, height: 52, loading: 'lazy', decoding: 'async' })) : h('span', { class: 'ic' }, icon(c.icon, 26)), h('span', null, h('b', null, c.name), h('small', null, `${c.count.toLocaleString('pt-BR')} ${c.count === 1 ? 'produto' : 'produtos'}`))))));
+  const rails = d.rails.slice(0, 2).map(r => rail(r.title, r.items, r.slug ? url(`/categoria/${r.slug}`) : null));
+  const all = h('section', { class: 'wrap sec all' }, h('h2', null, 'Catálogo completo'), h('p', null, 'Veja todos os produtos juntos, com busca, filtros e ordenação.'),
+    link(url('/busca?todos=1'), { class: 'btn btn-primary' }, `Ver todos os ${total.toLocaleString('pt-BR')} produtos`, icon('chev', 18)));
+  return h('div', null, hero, banners, grid, rails.length ? h('div', { class: 'feat' }, ...rails) : null, all);
 }
 function rail(title, items, href) {
   return h('section', { class: 'wrap sec' }, h('div', { class: 'sec-h' }, h('h2', null, title), href ? link(href, null, 'Ver tudo', icon('chev', 16)) : null), h('div', { class: 'rail' }, ...items.map((it, i) => card(it, i))));
@@ -192,15 +242,15 @@ function rail(title, items, href) {
 // ---------- listagem (filtros, ordem e paginação no servidor) ----------
 function listView({ cat, sub, query, q }, alive) {
   const c = cat ? catOf(cat) : null;
-  if (cat && !c) return stateBox('box', 'Categoria não encontrada', 'Ela pode ter sido removida.', link(url(), { class: 'btn btn-primary' }, 'Voltar ao início'));
-  const title = cat ? (sub || c.name) : (query ? `Resultados para “${query}”` : 'Buscar produtos');
-  if (cat) setMeta(title); else setMeta(`Busca: ${query}`);
+  if (cat && !c) return stateBox('box', 'Categoria não encontrada', 'Ela pode ter sido removida.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
+  const title = cat ? (sub || c.name) : (query ? `Resultados para “${query}”` : 'Catálogo completo');
+  if (cat) setMeta(title); else setMeta(query ? `Busca: ${query}` : 'Catálogo completo');
   const f = { brands: new Set(), min: null, max: null, img: false, sort: null, sub: '' };
   const setQ = (mut) => { const n = new URLSearchParams(location.search); mut(n); history.replaceState({}, '', location.pathname + (n.toString() ? '?' + n : '')); draw(); };
-  const wrap = h('div', { class: 'wrap' }), listEl = h('div'), countEl = h('p', { 'aria-live': 'polite' });
+  const wrap = h('div', { class: 'wrap' }), listEl = h('div'), countEl = h('span', { class: 'count', 'aria-live': 'polite' });
   const filtersEl = h('aside', { class: 'filters', 'aria-label': 'Filtros' });
   let facets = { brands: [], subs: [], anyImg: false }, total = 0, page = 1, busy = false, token = 0;
-  const sortOf = () => f.sort || (cat ? 'nome' : 'rel');
+  const sortOf = () => f.sort || ((cat || !query) ? 'nome' : 'rel');
   const path = (pg) => {
     const p = new URLSearchParams();
     if (cat) p.set('cat', cat); else p.set('q', query || '');
@@ -212,7 +262,7 @@ function listView({ cat, sub, query, q }, alive) {
   function filterPanel() {
     const chk = (label, n, on, fn) => h('label', { class: 'opt' }, h('input', { type: 'checkbox', checked: on, onChange: (e) => fn(e.target.checked) }), label, h('small', null, n));
     const parts = [h('div', { class: 'row', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, h('h3', null, 'Filtros'), h('button', { class: 'btn btn-sm btn-ghost sheet-filters', onClick: () => filtersEl.classList.remove('open') }, 'Fechar'))];
-    if (cat && !sub && facets.subs.length > 1) parts.push(h('div', null, h('h3', null, 'Subcategoria'), ...facets.subs.map(([n, k]) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'sub', checked: f.sub === n, onChange: () => setQ(u => u.set('sub', n)) }), n, h('small', null, k))), f.sub ? h('button', { class: 'btn btn-sm btn-ghost', style: { marginTop: '6px' }, onClick: () => setQ(u => u.delete('sub')) }, 'Limpar') : null));
+    if (false && cat && !sub && facets.subs.length > 1) parts.push(h('div', null, h('h3', null, 'Subcategoria'), ...facets.subs.map(([n, k]) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'sub', checked: f.sub === n, onChange: () => setQ(u => u.set('sub', n)) }), n, h('small', null, k))), f.sub ? h('button', { class: 'btn btn-sm btn-ghost', style: { marginTop: '6px' }, onClick: () => setQ(u => u.delete('sub')) }, 'Limpar') : null));
     if (facets.brands.length) parts.push(h('div', null, h('h3', null, 'Marca'), ...facets.brands.map(([b, n]) => chk(b, n, f.brands.has(b), (on) => setQ(u => { const cur = new Set(u.getAll('marca')); on ? cur.add(b) : cur.delete(b); u.delete('marca'); cur.forEach(x => u.append('marca', x)); })))));
     if (S.settings.showPrices) parts.push(h('div', null, h('h3', null, 'Preço (R$)'), h('div', { class: 'range' }, h('input', { type: 'number', min: 0, inputmode: 'decimal', placeholder: 'Mín.', value: f.min || '', 'aria-label': 'Preço mínimo', onChange: (e) => setQ(u => e.target.value ? u.set('min', e.target.value) : u.delete('min')) }), h('input', { type: 'number', min: 0, inputmode: 'decimal', placeholder: 'Máx.', value: f.max || '', 'aria-label': 'Preço máximo', onChange: (e) => setQ(u => e.target.value ? u.set('max', e.target.value) : u.delete('max')) }))));
     if (facets.anyImg) parts.push(chk('Somente com foto', '', f.img, (on) => setQ(u => on ? u.set('foto', '1') : u.delete('foto'))));
@@ -238,6 +288,8 @@ function listView({ cat, sub, query, q }, alive) {
     countEl.textContent = `${total.toLocaleString('pt-BR')} ${total === 1 ? 'produto' : 'produtos'}`;
     filterPanel(); listEl.replaceChildren();
     if (!r.items.length) { listEl.append(emptyBox()); return; }
+    if (r.via && !r.corrected) listEl.append(h('div', { class: 'fixnote via', role: 'status' }, icon('info', 16), h('span', null, r.via.amb ? [h('b', null, '“' + r.via.term + '”'), ' pode ser mais de um produto. Mostramos o que temos; para refinar: ', ...r.via.options.flatMap((o, i) => [i ? ' · ' : '', link(url('/busca?q=' + encodeURIComponent(o)), { class: 'vopt' }, o)])] : ['Mostrando ', h('b', null, r.via.tec), ' para “' + r.via.term + '”.'])));
+    if (r.corrected) listEl.append(h('p', { class: 'fixnote', role: 'status' }, icon('info', 16), h('span', null, 'Não achamos “', query, '”. Mostrando resultados para ', h('b', null, '“' + r.corrected + '”'), '.')));
     const grid = h('div', { class: 'grid' }, ...r.items.map((x, i) => card(x, i, i < 2))); listEl.append(grid); moreBtn(grid, r.items.length);
   }
   function draw() {
@@ -249,12 +301,12 @@ function listView({ cat, sub, query, q }, alive) {
     if (!listEl.firstChild) listEl.replaceChildren(skeletonGrid(8)); else listEl.style.opacity = .5;
     api(pth).then(r => { listEl.style.opacity = ''; if (alive()) paintFirst(r, tok); }).catch(() => { listEl.style.opacity = ''; if (alive() && tok === token) listEl.replaceChildren(failBox()); });
   }
-  const head = h('div', { class: 'page-h' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(url(), null, 'Início'), cat ? [icon('chev', 12), link(url(`/categoria/${cat}`), null, c.name)] : null, sub ? [icon('chev', 12), sub] : null), h('h1', null, title), countEl);
-  const subs = cat && !sub ? h('div', { class: 'chips', style: { marginBottom: '8px' } }, ...c.subs.map(s => link(url(`/categoria/${cat}/${encodeURIComponent(s.name)}`), { class: 'chip' }, `${s.name} · ${s.count}`))) : null;
+  const head = h('div', { class: 'page-h' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), cat ? [icon('chev', 12), link(url(`/categoria/${cat}`), null, c.name)] : null, sub ? [icon('chev', 12), sub] : null), h('h1', null, title));
+  const subs = cat && !sub ? h('div', { class: 'subs', role: 'navigation', 'aria-label': 'Subcategorias' }, ...c.subs.map(s => link(url(`/categoria/${cat}/${encodeURIComponent(s.name)}`), { class: 'chip' }, s.name, h('small', null, s.count)))) : null;
   const initialSort = new URLSearchParams(location.search).get('ordem') || (cat ? 'nome' : 'rel');
-  const tb = h('div', { class: 'toolbar' }, h('button', { class: 'btn btn-ghost btn-sm sheet-filters', onClick: () => filtersEl.classList.add('open') }, icon('filter', 18), 'Filtros'), h('span', { style: { flex: 1 } }),
+  const tb = h('div', { class: 'toolbar' }, h('button', { class: 'btn btn-ghost btn-sm sheet-filters', onClick: () => filtersEl.classList.add('open') }, icon('filter', 18), 'Filtros'), countEl, h('span', { style: { flex: 1 } }),
     h('label', { class: 'sr', for: 'ord' }, 'Ordenar por'), h('select', { id: 'ord', onChange: (e) => setQ(u => u.set('ordem', e.target.value)) }, ...[['rel', 'Mais relevantes', !cat], ['nome', 'Nome (A–Z)', true], ['menor', 'Menor preço', S.settings.showPrices], ['maior', 'Maior preço', S.settings.showPrices]].filter(x => x[2]).map(([v, t]) => h('option', { value: v, selected: initialSort === v }, t))));
-  wrap.append(head, subs, tb, h('div', { class: 'layout' }, filtersEl, listEl));
+  wrap.append(...[head, subs, tb, h('div', { class: 'layout' }, filtersEl, listEl)].filter(Boolean));
   draw();
   return wrap;
 }
@@ -286,7 +338,7 @@ function productContent(it, relItems) {
     const qtyBlock = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
       isBox ? calc(v) : null,
       h('div', { class: 'buyrow' }, qtyControl(v.u, qty, (n) => { qty = n; paintTotal(); }),
-        h('button', { class: 'btn btn-primary', onClick: (e) => { add(); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar ao pedido')),
+        h('button', { class: 'btn btn-primary', onClick: (e) => { add(e.currentTarget); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar ao pedido')),
       h('div', { class: 'total-line', id: 'tl' }));
     buy.replaceChildren(qtyBlock);
     function calc(v) {
@@ -311,11 +363,12 @@ function productContent(it, relItems) {
     rows.push(['Unidade de venda', C.unitLabel(vv.u)]);
     if (it.b) rows.push(['Marca', it.b]); else if (it.bs) rows.push(['Marcas', it.bs.join(', ')]);
     rows.push(['Categoria', `${c.name} › ${it.s}`]);
+    const seen = new Set(); for (let i = rows.length - 1; i >= 0; i--) { const k = rows[i][0].toLowerCase().replace(/s$/, ''); if (seen.has(k)) rows.splice(i, 1); else seen.add(k); }
     specEl.replaceChildren(h('section', { class: 'specs' }, h('h2', null, 'Características'), h('dl', null, ...rows.flatMap(([k, val]) => [h('dt', null, k), h('dd', null, val)]))));
     if (it.v.length > 1 && !single) document.title = `${it.n} ${C.variantLabel(it, vv)} | ${S.settings.store}`;
   }
-  const add = () => { const v = cur(); addToCart(lineFrom(it, v, qty), `${it.n}${it.ax.length ? ' · ' + C.variantLabel(it, v) : ''}`); };
-  const info = h('div', { class: 'info' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(url(), null, 'Início'), icon('chev', 12), link(url(`/categoria/${it.c}`), null, c.name), icon('chev', 12), link(url(`/categoria/${it.c}/${encodeURIComponent(it.s)}`), null, it.s)),
+  const add = (from) => { const v = cur(); addToCart(lineFrom(it, v, qty), `${it.n}${it.ax.length ? ' · ' + C.variantLabel(it, v) : ''}`, from); };
+  const info = h('div', { class: 'info' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), icon('chev', 12), link(url(`/categoria/${it.c}`), null, c.name), icon('chev', 12), link(url(`/categoria/${it.c}/${encodeURIComponent(it.s)}`), null, it.s)),
     h('h1', null, it.n), it.cm && Object.keys(it.cm).length ? h('p', { style: { fontWeight: 700, color: 'var(--ink-2)', marginTop: '-8px' } }, Object.values(it.cm).join(' · ')) : null, skuEl, priceEl, optsEl, buy, h('p', { class: 'note' }, icon('whats', 16), 'Você revisa tudo no carrinho e finaliza pelo WhatsApp. Sem cadastro.'), it.d ? h('p', null, it.d) : null, specEl);
   paint();
   return [h('div', { class: 'pd' }, gal, info), relItems.length ? h('section', { class: 'related' }, h('div', { class: 'sec-h' }, h('h2', null, 'Veja também')), h('div', { class: 'rail' }, ...relItems.map((x, i) => card(x, i)))) : null, stick];

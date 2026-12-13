@@ -46,6 +46,8 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS unit_src text;
 ALTER TABLE catalogs ADD COLUMN IF NOT EXISTS cover text;
 CREATE INDEX IF NOT EXISTS ix_products_featured ON products(featured) WHERE featured;
 CREATE TABLE IF NOT EXISTS login_attempts (ip text NOT NULL, ts bigint NOT NULL);
+CREATE TABLE IF NOT EXISTS privacy_requests (id serial PRIMARY KEY, ts timestamptz DEFAULT now(), tipo text NOT NULL, nome text NOT NULL, contato text NOT NULL, mensagem text, status text NOT NULL DEFAULT 'recebida');
+CREATE TABLE IF NOT EXISTS security_log (id serial PRIMARY KEY, ts timestamptz DEFAULT now(), evento text NOT NULL, ip text, detalhe text);
 CREATE INDEX IF NOT EXISTS ix_login_ip ON login_attempts(ip, ts);
 `;
 
