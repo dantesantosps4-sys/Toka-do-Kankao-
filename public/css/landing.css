@@ -212,14 +212,11 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
 
 /* ===== Kankão (mascote): imagens estáticas; só a ENTRADA é animada, uma vez por sessão ===== */
 .lp-k{position:absolute;z-index:2;right:max(2vw,calc((100vw - 1240px)/2 - 20px));bottom:0;width:min(28vw,380px);pointer-events:none;transform-origin:50% 100%}
-.lp-k img{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 28px rgba(0,0,0,.35));transform-origin:50% 100%}
+.lp-k .mk-body{display:block;width:100%;height:auto}
+.lp-k .mk-fig{filter:drop-shadow(0 18px 28px rgba(0,0,0,.35))}
 .lp-k .sh{position:absolute;left:12%;right:12%;bottom:-2%;height:5%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);z-index:-1}
 .lp-hero:not(.paused) .lp-k{transform:translate3d(0,calc(var(--hp)*40px),0)}
-.lp-k.drop .kb{animation:kDrop 1.15s cubic-bezier(.5,0,.75,.4) .2s both}.lp-k.drop img{animation:kLand .7s var(--ease) 1.35s both}.lp-k .kb{display:block;transform-origin:50% 100%}
-.lp-k.drop .sh{animation:kShadow 1.15s cubic-bezier(.5,0,.75,.4) .2s both}
-@keyframes kDrop{0%{transform:translate3d(0,-115vh,0) rotate(-5deg) scale(.96,1.1);opacity:0}8%{opacity:1}72%,100%{transform:translate3d(0,0,0) rotate(0) scale(.97,1.05);opacity:1}}
-@keyframes kLand{0%{transform:scale(1.1,.86)}38%{transform:scale(.97,1.05)}68%{transform:scale(1.02,.985)}100%{transform:none}}
-@keyframes kShadow{0%{opacity:0;transform:scale(.3)}70%{opacity:.2;transform:scale(.6)}100%{opacity:1;transform:none}}
+.lp-k .kb{display:block;transform-origin:50% 100%}
 /* produtos flutuantes saem da frente do mascote */
 .lp-prod.p0{right:36%;top:12%}.lp-prod.p1{right:2%;top:8%}.lp-prod.p2{right:38%;top:66%}
 .lp-final-k{position:absolute;right:max(3vw,calc((100vw - 1240px)/2));bottom:0;width:min(26vw,300px);height:auto;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.35))}
@@ -229,8 +226,7 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
   .lp-hero-in{padding-bottom:min(62vw,340px)}
   .lp-final{padding-bottom:calc(min(46vw,230px) * 1.35 + 32px)}.lp-final-k{width:min(46vw,230px);left:50%;right:auto;transform:translateX(-50%)}
 }
-@media(prefers-reduced-motion:reduce){.lp-k.drop img,.lp-k.drop .kb,.lp-k.drop .sh{animation:none}}
-@media(min-width:900px){.lp-title{font-size:clamp(44px,calc(58vw / var(--len) / .8),130px)}.lp-k{width:min(25vw,360px)}}
+@media(min-width:900px){.lp-title{font-size:clamp(44px,calc(58vw / var(--len) / .8),130px)}.lp-k{width:min(25vw,310px)}}
 @media(max-width:899px){
   .lp-hero-in{padding-top:calc(var(--hd) + 14px);gap:16px;padding-bottom:min(50vw,250px)}
   .lp-k{width:min(40vw,200px)}
@@ -533,3 +529,21 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
 @media(prefers-reduced-motion:reduce){.lp-own-fig[data-r]{transform:none}.lp-own-fig.in .lp-own-sq,.lp-own-fig.in .lp-own-rf{animation:none}}
 .lp-own-leg{grid-column:1/-1;justify-self:center;width:100%;max-width:100%;box-sizing:border-box;margin:8px 0 0;padding-top:18px;border-top:1px solid #E3E5F4;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:13px;line-height:1.5;color:#5A5D86;text-align:center;font-variant-numeric:tabular-nums}
 .lp-own-leg span{white-space:nowrap}
+
+/* ===== abertura: mascote acenando (corpo + asa em camadas) ===== */
+.mk-fig{position:relative;display:block;transform-origin:50% 100%}
+.lp-k .mk-wing{position:absolute;left:.43%;top:10.09%;width:33.55%;height:35.43%;transform-origin:97.1% 77%;will-change:transform}
+.lp:not(.ready) .lp-k .kb{opacity:0}
+.lp:not(.ready) .lp-k .sh{opacity:0}
+.lp.ready .lp-k .kb{animation:mkHeroIn 1.05s cubic-bezier(.22,1,.36,1) .45s both}
+.lp.ready .lp-k .sh{animation:mkShIn .9s ease .7s both}
+.lp.ready .lp-k .mk-fig{animation:mkLeanW 2.8s ease-in-out 1.45s both,mkBreath 4.6s ease-in-out 4.4s infinite}
+.lp.ready .lp-k .mk-wing{animation:mkWing 2.8s ease-in-out 1.45s both}
+@keyframes mkHeroIn{0%{opacity:0;transform:translate3d(14vw,14px,0) rotate(4deg) scale(.93)}50%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes mkShIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes mkWing{0%{transform:rotate(0)}10%{transform:rotate(8deg)}28%{transform:rotate(-10deg)}46%{transform:rotate(8deg)}64%{transform:rotate(-10deg)}82%{transform:rotate(5deg)}100%{transform:rotate(0)}}
+@keyframes mkLeanW{0%{transform:rotate(0)}18%{transform:rotate(-2.2deg) translateX(-.6%)}70%{transform:rotate(-1.6deg) translateX(-.4%)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.lp:not(.ready) .lp-k .kb,.lp:not(.ready) .lp-k .sh{opacity:1}.lp.ready .lp-k .kb,.lp.ready .lp-k .sh,.lp.ready .lp-k .mk-fig,.lp.ready .lp-k .mk-wing{animation:none}}
+/* mascote ao lado dos títulos de seção (só desktop; sem sobrepor cards) */
+.lp-hd{display:block}.lp-hd-k{display:none}
+@media(min-width:900px){.lp-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}.lp-hd-k{display:block;height:172px;width:auto;margin:-60px 6px 8px 0;flex:none}}

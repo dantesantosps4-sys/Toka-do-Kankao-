@@ -165,7 +165,8 @@ function addedToast(line, label) {
     t = h('div', { class: 'toast added-t', role: 'status', dataset: { sku: line.sku } },
       line.img ? h('img', { class: 'at', src: thumb(line.img), alt: '', width: 44, height: 44 }) : h('span', { class: 'at ph' }, icon('box', 22)),
       h('span', { class: 'tx' }, h('small', null, h('span', { class: 'okc', 'aria-hidden': 'true' }, icon('check', 12)), 'Adicionado ao pedido'), h('b', null, line.name), h('em', null, detail)),
-      h('button', { type: 'button', class: 'see', onClick: () => { t.remove(); openCart(); } }, 'Ver pedido'), h('i', { class: 'tbar', 'aria-hidden': 'true' }));
+      h('button', { type: 'button', class: 'see', onClick: () => { t.remove(); openCart(); } }, 'Ver pedido'), h('i', { class: 'tbar', 'aria-hidden': 'true' }),
+      h('img', { class: 'mk mk-cheer at-k', src: '/img/mascote/poses/joinha-cintura.webp', alt: '', width: 327, height: 513, decoding: 'async', 'aria-hidden': 'true' }));
     box.append(t); requestAnimationFrame(() => t.classList.add('in'));
   }
   const bar = t.querySelector('.tbar'); if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
@@ -276,7 +277,7 @@ function homeContent(d) {
   const intro = S.ctx ? (S.ctx.note || 'Seleção preparada pelo nosso vendedor. Escolha os produtos e finalize pelo WhatsApp.') : s.heroSub;
   const hero = h('section', { class: 'hero' + (S.ctx && !S.ctx.cover && S.ctx.theme ? ' th-' + S.ctx.theme : '') },
     S.ctx?.cover ? h('img', { class: 'cover', src: S.ctx.cover, alt: '', width: 1600, height: 640, fetchpriority: 'low' }) : null,
-    h('img', { class: 'hero-k', src: '/img/mascote/poses/boas-vindas-bracos.webp', alt: '', width: 396, height: 512, decoding: 'async' }),
+    h('img', { class: 'hero-k mk mk-point', src: '/img/mascote/poses/joinha-cintura.webp', alt: '', width: 327, height: 513, decoding: 'async' }),
     h('div', { class: 'wrap' }, h('h1', null, title), h('p', null, intro),
       h('div', { class: 'cta' }, h('a', { class: 'btn btn-yellow', href: '#categorias', onClick: (e) => { e.preventDefault(); $('#categorias').scrollIntoView({ behavior: 'smooth' }); } }, 'Explorar produtos', icon('chevd', 18))),
       h('ul', { class: 'facts' }, ...[`${total.toLocaleString('pt-BR')} produtos`, 'Pedido direto no WhatsApp', 'Sem cadastro'].map(t => h('li', null, icon('check', 14), t)))));

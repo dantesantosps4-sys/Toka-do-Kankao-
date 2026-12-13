@@ -18,12 +18,12 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
 const TOAST_ICON = { ok: 'check', err: 'info', bad: 'info', '': 'info' };
-export function toast(msg, kind = '') {
+export function toast(msg, kind = '', opts = {}) {
   const box = $('#toasts'); if (!box || !msg) return; const k = kind === 'bad' ? 'err' : kind;
   // mesma mensagem repetida não empilha; no máximo 3 avisos visíveis
   [...box.querySelectorAll('.toast:not(.undo-t)')].forEach((x) => { if (x.dataset.m === String(msg)) x.remove(); });
   const all = [...box.querySelectorAll('.toast:not(.undo-t)')]; while (all.length >= 3) all.shift().remove();
-  const t = h('div', { class: 'toast ' + k, 'data-m': String(msg) }, h('span', { class: 'ti', 'aria-hidden': 'true' }, iconSvg(TOAST_ICON[k] || 'info', 16)), h('span', { class: 'tt' }, msg));
+  const t = h('div', { class: 'toast ' + k, 'data-m': String(msg) }, opts.mk ? h('img', { class: 'tm mk mk-cheer', src: `/img/mascote/${opts.mk}.webp`, alt: '', width: 32, height: 40, 'aria-hidden': 'true' }) : h('span', { class: 'ti', 'aria-hidden': 'true' }, iconSvg(TOAST_ICON[k] || 'info', 16)), h('span', { class: 'tt' }, msg));
   box.append(t); requestAnimationFrame(() => t.classList.add('in'));
   setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, k === 'err' ? 4600 : 2800);
 }

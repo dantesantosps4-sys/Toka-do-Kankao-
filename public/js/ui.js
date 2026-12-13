@@ -8,15 +8,15 @@ import { haptic, lite } from './motion.js';
 // poses do mascote (biblioteca em /img/mascote) por tipo de estado.
 // "txt": a própria arte já traz o título escrito; o h2 fica só para leitores de tela.
 const KPOSE = {
-  cart: { src: 'carrinho-vazio', w: 640, h: 628, txt: 1 },
-  search: { src: 'produto-nao-encontrado', w: 900, h: 596, txt: 1 },
-  notfound: { src: 'erro-404', w: 900, h: 619, txt: 1 },
-  box: { src: 'poses/apontando', w: 416, h: 511 },
-  err: { src: 'poses/bracos-cruzados', w: 319, h: 510 },
+  cart: { src: 'carrinho-vazio', w: 640, h: 628, txt: 1, a: 'idle' },
+  search: { src: 'produto-nao-encontrado', w: 900, h: 596, txt: 1, a: 'search' },
+  notfound: { src: 'erro-404', w: 900, h: 619, txt: 1, a: 'point' },
+  box: { src: 'poses/apontando', w: 416, h: 511, a: 'point' },
+  err: { src: 'poses/bracos-cruzados', w: 319, h: 510, a: 'in' },
 };
 export function stateBox(ic, title, text, action) {
   const k = KPOSE[ic];
-  return h('div', { class: 'state' }, k ? h('img', { class: 'k-state k-' + ic, src: `/img/mascote/${k.src}.webp`, alt: '', width: k.w, height: k.h, loading: 'lazy', decoding: 'async' }) : h('div', { class: 'big' }, icon(ic, 44)), h('h2', { class: k?.txt ? 'sr-only' : null }, title), h('p', null, text), action);
+  return h('div', { class: 'state' }, k ? h('img', { class: `k-state k-${ic} mk mk-${k.a}`, src: `/img/mascote/${k.src}.webp`, alt: '', width: k.w, height: k.h, loading: 'lazy', decoding: 'async' }) : h('div', { class: 'big' }, icon(ic, 44)), h('h2', { class: k?.txt ? 'sr-only' : null }, title), h('p', null, text), action);
 }
 export const isColorAxis = (it) => it.ax.some(a => a.k === 'cor');
 // Seletor de opções (marca, diâmetro, cor…). Os botões são criados UMA vez e só mudam de estado,

@@ -100,7 +100,7 @@ function checkoutStep(lines) {
     sending = true; const sb = $('#sendbtn'); sb?.classList.add('busy'); sb && (sb.disabled = true);
     setTimeout(() => { sending = false; sb?.classList.remove('busy'); sb && (sb.disabled = false); }, 2500);
     window.open(C.waUrl(S.settings.whatsapp, msg), '_blank', 'noopener');
-    toast('Abrindo o WhatsApp… é só enviar a mensagem.', 'ok');
+    toast('Abrindo o WhatsApp… é só enviar a mensagem.', 'ok', { mk: 'poses/joinha-cintura' });
     if (msg.length > 3000) toast('Pedido longo: se o WhatsApp não preencher tudo, use “Copiar mensagem”.');
   }
   const t = C.cartTotals(live), tot = h('div', { class: 'sumbox' }), fbar = h('div', { class: 'ckamt' });
