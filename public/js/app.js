@@ -155,8 +155,9 @@ function addedToast(line, label) {
   const bar = t.querySelector('.tbar'); if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
   const hide = () => { removeEventListener('scroll', onScroll); t.classList.remove('in'); setTimeout(() => t.remove(), 250); };
   // quem rola a página já seguiu em frente: o painel sai da frente dos botões dos produtos
-  const y0 = scrollY, onScroll = () => { if (Math.abs(scrollY - y0) > 60) { clearTimeout(addTimer); hide(); } };
-  if (t._sc) removeEventListener('scroll', t._sc); t._sc = onScroll; addEventListener('scroll', onScroll, { passive: true });
+  let y0 = scrollY; const onScroll = () => { if (!t.isConnected) return removeEventListener('scroll', onScroll); if (Math.abs(scrollY - y0) > 80) { clearTimeout(addTimer); hide(); } };
+  if (t._sc) removeEventListener('scroll', t._sc); t._sc = onScroll;
+  setTimeout(() => { y0 = scrollY; addEventListener('scroll', onScroll, { passive: true }); }, 600); // ignora a rolagem que o próprio toque provoca
   clearTimeout(addTimer); addTimer = setTimeout(hide, 3600);
 }
 // cartão enxuto da API: { id, n, b, c, s, img, nv, pr, v:[primeira variação], f }
