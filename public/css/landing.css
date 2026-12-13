@@ -427,9 +427,10 @@ body:not(.is-landing) .lp-topbar{display:none}
 }
 @media(max-width:899px){
   .lp-prod{display:grid!important}
-  .lp-prod.p0{left:10px;right:auto;top:auto;bottom:100px;width:92px}
-  .lp-prod.p1{left:108px;right:auto;top:auto;bottom:100px;width:92px;display:grid!important}
+  .lp-prod.p0{left:10px;right:auto;top:auto;bottom:96px;width:80px}
+  .lp-prod.p1{left:100px;right:auto;top:auto;bottom:96px;width:80px;display:grid!important}
   .lp-prod.p2,.lp-prod.p3{display:none!important}
   .lp-props .bucket{display:none}
   .lp-prod.free .nm{font-size:11px}.lp-prod.free .pr{font-size:12px}
 }
+@media(max-width:899px){.lp-prod.free .nm{font-size:10.5px}.lp-prod.free .pr{font-size:11px}}
