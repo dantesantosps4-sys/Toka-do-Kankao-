@@ -62,7 +62,7 @@ async function openCart() { try { cartMod = cartMod || await import('./cart.js')
 let searchInput, suggestBox, badge;
 function buildShell() {
   const s = S.settings;
-  searchInput = h('input', { type: 'search', placeholder: 'Buscar produto, marca ou código…', 'aria-label': 'Buscar produtos', autocomplete: 'off', enterkeyhint: 'search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'suggest' });
+  searchInput = h('input', { type: 'search', placeholder: innerWidth < 600 ? 'Buscar produtos' : 'Buscar produto, marca ou código…', 'aria-label': 'Buscar produtos', autocomplete: 'off', enterkeyhint: 'search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'suggest' });
   suggestBox = h('div', { class: 'suggest', id: 'suggest', role: 'listbox', hidden: true });
   badge = h('span', { class: 'badge', hidden: true });
   const form = h('form', { class: 'searchbox', role: 'search', onSubmit: (e) => { e.preventDefault(); const q = searchInput.value.trim(); if (q) { rememberSearch(q); closeSuggest(); go(url(`/busca?q=${encodeURIComponent(q)}`)); } } }, searchInput, h('button', { class: 'go', type: 'submit', 'aria-label': 'Buscar' }, icon('search', 20)), suggestBox);
