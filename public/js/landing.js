@@ -19,10 +19,10 @@ export function mount(ctx) {
   const root = h('div', { class: 'lp' + (rm ? ' lp-static' : '') });
 
   // ---------- transição para o catálogo (rápida: ~0,45 s) ----------
-  const toCatalog = (e) => {
+  const toCatalog = (e, to) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault();
-    const href = url('/loja');
+    const href = to || url('/loja');
     if (rm) return go(href);
     const x = e.clientX || innerWidth / 2, y = e.clientY || innerHeight / 2;
     const ws = ['y', 'r', 'b'].map((k) => h('div', { class: 'lp-wipe ' + k, style: { '--x': x + 'px', '--y': y + 'px' } }));
@@ -30,8 +30,9 @@ export function mount(ctx) {
     requestAnimationFrame(() => requestAnimationFrame(() => ws.forEach((w) => w.classList.add('go'))));
     setTimeout(() => { go(href); document.body.classList.remove('is-leaving'); requestAnimationFrame(() => { ws.forEach((w) => w.classList.add('out')); setTimeout(() => ws.forEach((w) => w.parentNode && w.parentNode.removeChild(w)), 520); }); }, 520);
   };
+  const wlink = (href, props, ...kids) => h('a', { href, ...props, onClick: (e) => toCatalog(e, href) }, ...kids);
   const ctaBtn = (label, cls = '') => {
-    const a = h('a', { class: `lp-cta ${cls}`, href: url('/loja'), onClick: toCatalog }, h('span', { class: 'fill' }), h('span', { class: 'tx' }, label), h('span', { class: 'ar' }, icon('chev', 22)));
+    const a = h('a', { class: `lp-cta ${cls}`, href: url('/loja'), onClick: (e) => toCatalog(e) }, h('span', { class: 'fill' }), h('span', { class: 'tx' }, label), h('span', { class: 'ar' }, icon('chev', 22)));
     if (fine() && !rm) {
       a.addEventListener('pointermove', (e) => { const r = a.getBoundingClientRect(); a.style.setProperty('--mx', ((e.clientX - r.left - r.width / 2) * .18).toFixed(1) + 'px'); a.style.setProperty('--my', ((e.clientY - r.top - r.height / 2) * .28).toFixed(1) + 'px'); });
       a.addEventListener('pointerleave', () => { a.style.setProperty('--mx', '0px'); a.style.setProperty('--my', '0px'); });
@@ -80,7 +81,7 @@ export function mount(ctx) {
   const qin = h('input', { type: 'search', name: 'q', placeholder: 'O que você precisa?', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Buscar produtos' });
   const searchBox = h('div', { class: 'lp-find', 'data-r': '', style: { '--d': '.62s' } },
     h('form', { role: 'search', onSubmit: (e) => { e.preventDefault(); const q = qin.value.trim(); if (q) qs(q); else qin.focus(); } }, icon('search', 22), qin, h('button', { type: 'submit' }, 'Buscar')),
-    h('div', { class: 'chips', 'aria-label': 'Buscas rápidas' }, ...['cimento', 'tinta', 'porcelanato', 'torneira', 'fio', 'cano'].map((t) => link(url(`/busca?q=${t}`), { class: 'chip' }, t))));
+    h('div', { class: 'chips', 'aria-label': 'Buscas rápidas' }, ...['cimento', 'tinta', 'porcelanato', 'torneira', 'fio', 'cano'].map((t) => wlink(url(`/busca?q=${t}`), { class: 'chip' }, t))));
   const props = h('div', { class: 'lp-props', 'aria-hidden': 'true' });
   props.innerHTML = `
   <svg class="pr lamp" viewBox="0 0 80 120"><g class="gl"><circle cx="40" cy="42" r="38"/></g><path d="M24 44a16 16 0 1 1 32 0c0 8-5 11-8 18H32c-3-7-8-10-8-18z" fill="#FFE30F"/><path d="M33 70h14M34 77h12M36 84h8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M33 40l7 10 7-10" stroke="#0B0B48" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
@@ -115,7 +116,7 @@ export function mount(ctx) {
       h('div', { class: 'lp-nums' }, counter(total, 'produtos cadastrados'), counter(shown.length, 'categorias'), h('div', { class: 'lp-num', 'data-r': '' }, h('b', null, 'WhatsApp'), h('span', null, 'pedido direto, sem cadastro')))));
 
   // ---------- 3. CATEGORIAS (grade compacta; sem carrossel cortado) ----------
-  const panels = shown.map((c) => link(url(`/categoria/${c.slug}`), { class: 'lp-cat', 'data-r': '', style: { '--c': c.color } },
+  const panels = shown.map((c) => wlink(url(`/categoria/${c.slug}`), { class: 'lp-cat', 'data-r': '', style: { '--c': c.color } },
     h('span', { class: 'ic' }, c.image ? h('img', { src: c.image, alt: '', width: 96, height: 96, loading: 'lazy', decoding: 'async' }) : icon(c.icon || 'box', 28)),
     h('span', { class: 'tx' }, h('b', null, c.name), h('small', null, `${(c.count ?? 0).toLocaleString('pt-BR')} produtos`)), h('span', { class: 'go' }, icon('chev', 18))));
   const pin = h('section', { class: 'lp-cats', id: 'lp-categorias', 'aria-label': 'Categorias' }, h('div', { class: 'lp-wrap' },
@@ -123,7 +124,7 @@ export function mount(ctx) {
 
   // ---------- 4. DESTAQUES (produtos reais e ativos) ----------
   const railSec = (r) => h('section', { class: 'lp-wrap lp-rail', 'data-r': '' },
-    h('div', { class: 'lp-sec-h' }, h('h2', null, r.title), r.slug ? link(url(`/categoria/${r.slug}`), null, 'Ver tudo', icon('chev', 16)) : null),
+    h('div', { class: 'lp-sec-h' }, h('h2', null, r.title), r.slug ? wlink(url(`/categoria/${r.slug}`), null, 'Ver tudo', icon('chev', 16)) : null),
     h('div', { class: 'grid lp-grid' }, ...r.items.slice(0, 8).map((it, i) => card(it, i))));
   const allRails = (d.rails || []).filter((r) => r.items.length);
   const feat = h('section', { class: 'lp-feat', id: 'lp-destaques' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Destaques da loja')), ...allRails.slice(0, 2).map(railSec));
