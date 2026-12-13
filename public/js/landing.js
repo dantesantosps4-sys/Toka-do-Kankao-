@@ -150,7 +150,7 @@ export function mount(ctx) {
   // ---------- motor de animação (só quando há movimento permitido) ----------
   // revelação por entrada na tela
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (e.target.dataset.count) countUp(e.target); } }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
-  const arm = () => { root.querySelectorAll('[data-r],[data-m],[data-cur],[data-count]').forEach(el => { if (rm) { el.classList.add('in'); return; } io.observe(el); }); };
+  const arm = () => { root.querySelectorAll('[data-r],[data-m],[data-cur],[data-count]').forEach(el => { io.observe(el); }); };
   function countUp(el) {
     const to = +el.dataset.count; if (rm || !to) return; const t0 = performance.now(), dur = 1300;
     const step = (t) => { const p = clamp((t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('pt-BR'); if (p < 1) requestAnimationFrame(step); };
