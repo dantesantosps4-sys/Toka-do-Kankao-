@@ -410,3 +410,26 @@ body:not(.is-landing) .lp-topbar{display:none}
 .lp-anav a.cat{margin-left:auto;background:var(--brand-secondary,#C8101A)}
 .lp-anav a.cat:hover{background:#E0222C}
 @media(prefers-reduced-motion:reduce){.lp-rf::before{transform:none;transition:none}.lp-rf::after{opacity:1}.lp-anav{transition:opacity .3s}}
+
+/* produtos do hero: sem moldura branca, só o produto (fundo transparente) */
+.lp-prod.free{background:transparent;box-shadow:none;padding:0;color:#fff;border-radius:0;gap:4px;justify-items:center;text-align:center}
+.lp-prod.free:hover{box-shadow:none}
+.lp-prod.free .pic{background:transparent;border-radius:0;overflow:visible}
+.lp-prod.free .pic img,.lp-prod.free .pic .cut{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 16px 18px rgba(0,0,20,.55))}
+.lp-prod.free .nm{color:#fff;text-shadow:0 2px 8px rgba(0,0,30,.9);font-size:12px}
+.lp-prod.free .pr{color:var(--brand-accent,#FFE30F);text-shadow:0 2px 8px rgba(0,0,30,.9);font-size:13px}
+.lp-prod.free{transition:opacity .9s var(--ease),transform .9s var(--ease),filter .3s}
+.lp-prod.free:hover{filter:brightness(1.12)}
+/* posições sem tocar no título; celular mostra 2 produtos pequenos */
+@media(min-width:900px){
+  .lp-prod.p0{right:25%;top:9%}.lp-prod.p1{right:3%;top:9%}.lp-prod.p2{right:30%;top:66%}
+  .lp-props .lamp{right:55%}.lp-props .tap{top:calc(var(--hd) + 280px);right:4%}.lp-props .bucket{right:44%;top:50%}
+}
+@media(max-width:899px){
+  .lp-prod{display:grid!important}
+  .lp-prod.p0{left:10px;right:auto;top:auto;bottom:100px;width:92px}
+  .lp-prod.p1{left:108px;right:auto;top:auto;bottom:100px;width:92px;display:grid!important}
+  .lp-prod.p2,.lp-prod.p3{display:none!important}
+  .lp-props .bucket{display:none}
+  .lp-prod.free .nm{font-size:11px}.lp-prod.free .pr{font-size:12px}
+}

@@ -43,10 +43,27 @@ export function mount(ctx) {
     ...ln.split(' ').flatMap((w, wi) => [wi ? ' ' : null, h('span', { class: 'mw' }, h('i', { style: { '--i': li * 2 + wi } }, w))]))));
   const picks = [];
   for (const r of d.rails || []) { const it = r.items.find(x => x.img && !x.il); if (it && picks.length < 3) picks.push(it); }
+  // fundo branco da foto -> transparente (preenchimento a partir das bordas; só no hero, imagens do mesmo domínio)
+  const cutout = (img) => {
+    const run = () => {
+      try {
+        const W = 240, H = 240, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
+        const k = Math.min(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, hh = img.naturalHeight * k; g.drawImage(img, (W - w) / 2, (H - hh) / 2, w, hh);
+        const im = g.getImageData(0, 0, W, H), d = im.data, seen = new Uint8Array(W * H), st = [];
+        const white = (i) => d[i + 3] < 8 || Math.min(d[i], d[i + 1], d[i + 2]) >= 236;
+        for (let x = 0; x < W; x++) { st.push(x, (H - 1) * W + x); } for (let y = 0; y < H; y++) { st.push(y * W, y * W + W - 1); }
+        while (st.length) { const p = st.pop(); if (seen[p]) continue; const i = p * 4; if (!white(i)) continue; seen[p] = 1; const x = p % W; if (x > 0) st.push(p - 1); if (x < W - 1) st.push(p + 1); if (p >= W) st.push(p - W); if (p < W * (H - 1)) st.push(p + W); }
+        for (let p = 0; p < W * H; p++) { const i = p * 4; if (seen[p]) d[i + 3] = 0; else if (Math.min(d[i], d[i + 1], d[i + 2]) > 205 && ((p % W > 0 && seen[p - 1]) || (p % W < W - 1 && seen[p + 1]) || (p >= W && seen[p - W]) || (p < W * (H - 1) && seen[p + W]))) d[i + 3] = 110; }
+        g.putImageData(im, 0, 0); cv.className = 'cut'; cv.setAttribute('aria-hidden', 'true'); img.replaceWith(cv);
+      } catch { /* mantém a foto original */ }
+    };
+    if (img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, { once: true });
+  };
   const floats = picks.map((it, i) => {
     const el = link(itemUrl(it), { class: `lp-prod p${i}`, 'data-depth': [1.1, .7, 1.5, .9][i], 'aria-label': it.n },
-      h('span', { class: 'pic' }, h('img', { src: thumb(it.img), alt: '', width: 220, height: 220, decoding: 'async', loading: i < 2 ? 'eager' : 'lazy' })),
+      h('span', { class: 'pic' }, h('img', { src: thumb(it.img), alt: '', width: 220, height: 220, decoding: 'async', loading: 'eager', crossorigin: 'anonymous' })),
       h('span', { class: 'nm' }, it.n), h('span', { class: 'pr' }, priceText(it)));
+    el.classList.add('free'); cutout(el.querySelector('img'));
     return el;
   });
   // Kankão: queda de entrada só na 1ª visita da sessão; depois (e com movimento reduzido) fica parado no lugar.
