@@ -25,7 +25,7 @@ export function optionPicker(it, sel, onChange) {
 }
 export function qtyControl(unit, qty, onChange, small) {
   const st = C.stepOf(unit), input = h('input', { type: 'text', inputmode: 'decimal', value: C.fmtQty(qty), 'aria-label': 'Quantidade' });
-  const set = (v) => { v = Math.max(st, Math.min(99999, Math.round(v / st) * st)); input.value = C.fmtQty(v); onChange(v); };
+  const set = (v) => { v = Math.max(st, Math.min(99999, Math.round(v / st) * st)); input.value = C.fmtQty(v); onChange(v); input.classList.remove('bump'); void input.offsetWidth; input.classList.add('bump'); };
   input.addEventListener('change', () => { const v = parseFloat(String(input.value).replace(',', '.')); set(isFinite(v) ? v : qty); });
   return h('div', { class: 'qty' + (small ? ' sm' : '') }, h('button', { type: 'button', 'aria-label': 'Diminuir', onClick: () => set((parseFloat(input.value.replace(',', '.')) || 0) - st) }, icon('minus', 18)), input, h('button', { type: 'button', 'aria-label': 'Aumentar', onClick: () => set((parseFloat(input.value.replace(',', '.')) || 0) + st) }, icon('plus', 18)));
 }

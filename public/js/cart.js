@@ -4,12 +4,13 @@ import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, catOf, thumb, saveCart, liveLines, loadLive, lineFrom } from './state.js';
 import { stateBox, optionPicker, qtyControl } from './ui.js';
+import { countTo, leave, haptic } from './motion.js';
 
 let drawer = null, scrim = null, step = 'cart', opener = null;
 export function openCart() {
   if (drawer) return; opener = document.activeElement; step = 'cart';
   scrim = h('div', { class: 'scrim', onClick: closeCart }); drawer = h('aside', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Seu pedido' });
-  document.body.append(scrim, drawer); document.body.style.overflow = 'hidden'; drawCart(); loadLive().then(() => { if (drawer && step === 'cart') drawCart(); });
+  drawer.classList.add('first'); setTimeout(() => drawer && drawer.classList.remove('first'), 900); document.body.append(scrim, drawer); document.body.style.overflow = 'hidden'; drawCart(); loadLive().then(() => { if (drawer && step === 'cart') drawCart(); });
   requestAnimationFrame(() => { scrim.classList.add('in'); drawer.classList.add('in'); }); document.addEventListener('keydown', escClose);
 }
 function closeCart() { if (!drawer) return; const d = drawer, s = scrim; d.classList.remove('in'); s.classList.remove('in'); document.body.style.overflow = ''; document.removeEventListener('keydown', escClose); drawer = scrim = null; setTimeout(() => { d.remove(); s.remove(); }, 320); opener?.focus?.(); }
@@ -19,6 +20,8 @@ function drawCart() {
   if (!S.cart.length) { step = 'cart'; }
   drawer.replaceChildren(...(step === 'cart' ? cartStep(lines) : checkoutStep(lines)));
   drawer.querySelector('h2')?.setAttribute('tabindex', '-1');
+  const tb = drawer.querySelector('footer .sumrow b'), tt = C.cartTotals(lines.filter(l => !l.gone));
+  if (tb && step === 'cart' && tt.priced) countTo(tb, tt.total, C.brl, 'cart-total');
 }
 function head(title, back) { return h('header', null, back ? h('button', { class: 'icon-btn', style: { color: 'var(--ink)' }, 'aria-label': 'Voltar', onClick: () => { step = 'cart'; drawCart(); } }, icon('back', 22)) : null, h('h2', { style: { flex: 1, marginLeft: back ? '6px' : 0 } }, title), h('button', { class: 'icon-btn', style: { color: 'var(--ink)' }, 'aria-label': 'Fechar', onClick: closeCart }, icon('close', 24))); }
 function cartStep(lines) {
@@ -31,7 +34,7 @@ function cartStep(lines) {
         l.gone ? h('div', { class: 'warn' }, 'Produto indisponível — será ignorado no pedido') : null,
         h('div', { class: 'row' }, l.gone ? null : qtyControl(l.unit, l.qty, (n) => { S.cart[idx].qty = n; saveCart(); }, true),
           h('div', { style: { textAlign: 'right', fontWeight: 800 } }, C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, C.CONSULT), C.isBox(l) ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtArea(C.lineArea(l))} m² · ${C.brl(l.price) ?? ''}/cx`) : null)),
-        h('div', { class: 'acts' }, l.multi ? h('button', { onClick: () => editLine(idx) }, icon('edit', 15), 'Editar opções') : null, h('button', { onClick: () => { S.cart.splice(idx, 1); saveCart(); } }, icon('trash', 15), 'Remover'))));
+        h('div', { class: 'acts' }, l.multi ? h('button', { onClick: () => editLine(idx) }, icon('edit', 15), 'Editar opções') : null, h('button', { onClick: (e) => { haptic(12); leave(e.currentTarget.closest('.line'), () => { S.cart.splice(idx, 1); saveCart(); }); } }, icon('trash', 15), 'Remover'))));
   });
   return [head(`Seu pedido (${lines.length})`), h('div', { class: 'body' }, ...items, h('button', { class: 'btn btn-danger-ghost btn-sm', style: { alignSelf: 'flex-start' }, onClick: () => { if (confirm('Limpar todo o pedido?')) { S.cart = []; saveCart(); } } }, icon('trash', 16), 'Limpar pedido')),
     h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')), t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} preço a consultar pelo WhatsApp.`) : null,

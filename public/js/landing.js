@@ -21,11 +21,10 @@ export function mount(ctx) {
     const href = url('/loja');
     if (rm) return go(href);
     const x = e.clientX || innerWidth / 2, y = e.clientY || innerHeight / 2;
-    const y1 = h('div', { class: 'lp-wipe y' }), b1 = h('div', { class: 'lp-wipe b' });
-    for (const w of [y1, b1]) w.style.cssText = `--x:${x}px;--y:${y}px`;
-    document.body.append(y1, b1);
-    requestAnimationFrame(() => requestAnimationFrame(() => { y1.classList.add('go'); b1.classList.add('go'); }));
-    setTimeout(() => { go(href); requestAnimationFrame(() => { y1.classList.add('out'); b1.classList.add('out'); setTimeout(() => { y1.remove(); b1.remove(); }, 380); }); }, 460);
+    const ws = ['y', 'r', 'b'].map((k) => h('div', { class: 'lp-wipe ' + k, style: { '--x': x + 'px', '--y': y + 'px' } }));
+    document.body.append(...ws); document.body.classList.add('is-leaving');
+    requestAnimationFrame(() => requestAnimationFrame(() => ws.forEach((w) => w.classList.add('go'))));
+    setTimeout(() => { go(href); document.body.classList.remove('is-leaving'); requestAnimationFrame(() => { ws.forEach((w) => w.classList.add('out')); setTimeout(() => ws.forEach((w) => w.parentNode && w.parentNode.removeChild(w)), 520); }); }, 520);
   };
   const ctaBtn = (label, cls = '') => {
     const a = h('a', { class: `lp-cta ${cls}`, href: url('/loja'), onClick: toCatalog }, h('span', { class: 'fill' }), h('span', { class: 'tx' }, label), h('span', { class: 'ar' }, icon('chev', 22)));
@@ -112,11 +111,18 @@ export function mount(ctx) {
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
 
   root.append(hero, uni, pin, feat, inst, fin);
+  // títulos de seção: revelação por máscara, palavra por palavra
+  root.querySelectorAll('h2[data-r]').forEach((el) => {
+    if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';
+    const ws = el.textContent.trim().split(/\s+/); el.setAttribute('aria-label', el.textContent.trim());
+    el.replaceChildren(...ws.flatMap((w, i) => [i ? ' ' : null, h('span', { class: 'mw', 'aria-hidden': 'true' }, h('i', { style: { '--i': i } }, w))]));
+  });
+  [feat, inst, fin].forEach((el) => { el.classList.add('lp-cur'); el.dataset.cur = ''; });
 
   // ---------- motor de animação (só quando há movimento permitido) ----------
   // revelação por entrada na tela
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (e.target.dataset.count) countUp(e.target); } }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
-  const arm = () => { root.querySelectorAll('[data-r],[data-count]').forEach(el => { if (rm) { el.classList.add('in'); return; } io.observe(el); }); };
+  const arm = () => { root.querySelectorAll('[data-r],[data-m],[data-cur],[data-count]').forEach(el => { if (rm) { el.classList.add('in'); return; } io.observe(el); }); };
   function countUp(el) {
     const to = +el.dataset.count; if (rm || !to) return; const t0 = performance.now(), dur = 1300;
     const step = (t) => { const p = clamp((t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('pt-BR'); if (p < 1) requestAnimationFrame(step); };
