@@ -284,6 +284,7 @@ function listView({ cat, sub, query, q }, alive) {
     countEl.textContent = `${total.toLocaleString('pt-BR')} ${total === 1 ? 'produto' : 'produtos'}`;
     filterPanel(); listEl.replaceChildren();
     if (!r.items.length) { listEl.append(emptyBox()); return; }
+    if (r.corrected) listEl.append(h('p', { class: 'fixnote', role: 'status' }, icon('info', 16), h('span', null, 'Não achamos “', query, '”. Mostrando resultados para ', h('b', null, '“' + r.corrected + '”'), '.')));
     const grid = h('div', { class: 'grid' }, ...r.items.map((x, i) => card(x, i, i < 2))); listEl.append(grid); moreBtn(grid, r.items.length);
   }
   function draw() {
@@ -357,6 +358,7 @@ function productContent(it, relItems) {
     rows.push(['Unidade de venda', C.unitLabel(vv.u)]);
     if (it.b) rows.push(['Marca', it.b]); else if (it.bs) rows.push(['Marcas', it.bs.join(', ')]);
     rows.push(['Categoria', `${c.name} › ${it.s}`]);
+    const seen = new Set(); for (let i = rows.length - 1; i >= 0; i--) { const k = rows[i][0].toLowerCase().replace(/s$/, ''); if (seen.has(k)) rows.splice(i, 1); else seen.add(k); }
     specEl.replaceChildren(h('section', { class: 'specs' }, h('h2', null, 'Características'), h('dl', null, ...rows.flatMap(([k, val]) => [h('dt', null, k), h('dd', null, val)]))));
     if (it.v.length > 1 && !single) document.title = `${it.n} ${C.variantLabel(it, vv)} | ${S.settings.store}`;
   }

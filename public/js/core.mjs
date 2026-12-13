@@ -25,7 +25,46 @@ export function buildIndex(items) {
   for (const it of items) it._n = norm(it.n);
   return items;
 }
+// tolerância a erros de digitação: só entra quando a busca exata não acha nada
+const VOCAB = new WeakMap();
+function vocabOf(items) {
+  let v = VOCAB.get(items); if (v) return v;
+  const m = new Map();
+  for (const it of items) for (const w of it._n.split(' ')) if (w.length >= 4 && /^[a-z]+$/.test(w)) m.set(w, (m.get(w) || 0) + 1);
+  v = [...m]; VOCAB.set(items, v); return v;
+}
+function dist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j), pp = null;
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let lo = i;
+    for (let j = 1; j <= b.length; j++) {
+      let c = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (pp && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c = Math.min(c, pp[j - 2] + 1);
+      cur[j] = c; if (c < lo) lo = c;
+    }
+    if (lo > max) return max + 1; pp = prev; prev = cur;
+  }
+  return prev[b.length];
+}
+export function didYouMean(items, q) {
+  const toks = norm(q).split(' ').filter(Boolean), vocab = vocabOf(items); let changed = false;
+  const out = toks.map((t) => {
+    if (t.length < 4 || !/^[a-z]+$/.test(t) || vocab.some(([w]) => w === t)) return t;
+    const max = t.length >= 8 ? 2 : 1; let best = null, bd = max + 1, bc = 0;
+    for (const [w, c] of vocab) { const d = dist(t, w, max); if (d < bd || (d === bd && c > bc)) { best = w; bd = d; bc = c; } }
+    if (best && bd <= max) { changed = true; return best; } return t;
+  });
+  return changed ? out.join(' ') : null;
+}
 export function search(items, q, limit = Infinity) {
+  const r = searchExact(items, q, limit);
+  if (r.length) return r;
+  const fix = didYouMean(items, q);
+  if (!fix) return r;
+  const r2 = searchExact(items, fix, limit); r2.corrected = fix; return r2;
+}
+function searchExact(items, q, limit = Infinity) {
   const toks = norm(q).split(' ').filter(Boolean);
   if (!toks.length) return [];
   const scored = [];

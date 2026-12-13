@@ -35,9 +35,9 @@ export function home(store, items, scoped) {
 
 export function list(store, items, q = {}) {
   const size = Math.min(60, Math.max(1, +q.size || PAGE_SIZE)), page = Math.max(1, +q.page || 1);
-  let base = items, title = '';
+  let base = items, title = '', corrected;
   if (q.cat) base = base.filter(i => i.c === q.cat);
-  else if (q.q != null && String(q.q).trim()) base = search(items, String(q.q));
+  else if (q.q != null && String(q.q).trim()) { base = search(items, String(q.q)); corrected = base.corrected; }
   const sbase = q.sub ? base.filter(i => i.s === q.sub) : base;
   let l = sbase;
   if (q.fsub && !q.sub) l = l.filter(i => i.s === q.fsub);
@@ -59,7 +59,7 @@ export function list(store, items, q = {}) {
     for (const i of base) sc.set(i.s, (sc.get(i.s) || 0) + 1);
     facets = { brands: [...bc].sort((a, b) => b[1] - a[1]).slice(0, 12), subs: q.cat && !q.sub ? [...sc].sort((a, b) => b[1] - a[1]) : [], anyImg: sbase.some(i => i.img) };
   }
-  return { total: l.length, page, size, items: out, facets, title };
+  return { total: l.length, page, size, items: out, facets, title, corrected };
 }
 
 export function suggest(store, items, q) {

@@ -63,6 +63,7 @@ test('busca: sem acento, por sku/ean, sinônimos', () => {
   assert.equal(search(items, 'lampada')[0].id, 'b'); assert.equal(search(items, '7891')[0].id, 'b');
   assert.equal(search(items, 'cano')[0].id, 'a'); assert.ok(search(items, 'cano').some(i => i.id === 'c'));
   assert.equal(search(items, 'xyz').length, 0);
+  const tp = search(items, 'lampda'); assert.equal(tp[0].id, 'b'); assert.equal(tp.corrected, 'lampada'); assert.equal(search(items, 'lampada').corrected, undefined);
 });
 test('variações: opções indisponíveis e seleção consistente', () => {
   const it = { ax: [{ k: 'cor' }, { k: 'volume' }], v: [{ a: { cor: 'Branco', volume: '3,6 L' } }, { a: { cor: 'Branco', volume: '18 L' } }, { a: { cor: 'Azul', volume: '3,6 L' } }] };
