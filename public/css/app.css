@@ -1,4 +1,5 @@
 /* Toca do Kankão — design system derivado da logo: azul royal #2D2DFF, vermelho #C70104, amarelo #FAFA1B, branco */
+@import './landing.css';
 @font-face{font-family:'Montserrat';src:url(/fonts/montserrat.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:'Montserrat';src:url(/fonts/montserrat-italic.woff2) format('woff2');font-weight:100 900;font-style:italic;font-display:swap}
 :root{
@@ -264,3 +265,25 @@ details.pv{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:1
 .xs-list li.on{background:var(--blue-50,#eef0ff)}
 .xs-list li[aria-selected=true]{color:var(--blue,#2D2DFF);font-weight:800}
 .xs-list li[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+
+/* ===== v2: identidade "obra" — catálogo e catálogos personalizados herdam daqui ===== */
+.header{background:linear-gradient(180deg,#3535FF,var(--blue) 60%,var(--blue-600));border-bottom:3px solid var(--yellow);box-shadow:0 6px 24px rgba(11,11,69,.35)}
+.brand img{border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.35);transition:transform .5s var(--ease)}.brand:hover img{transform:rotate(-8deg) scale(1.06)}
+.chip-nav{transition:background .2s,color .2s,transform .2s var(--ease)}.chip-nav:hover{transform:translateY(-1px)}
+.chip-nav[aria-current=page]{background:var(--blue);color:#fff;box-shadow:inset 0 -3px 0 var(--yellow)}
+.hero{background:radial-gradient(120% 120% at 85% 0%,#3B3BFF 0%,#1B1BCF 45%,var(--blue-900) 100%)}
+.hero::before{content:'';position:absolute;inset:0;opacity:.35;background:linear-gradient(90deg,rgba(250,250,27,.35) 0 1px,transparent 1px) 0 0/72px 72px,linear-gradient(0deg,rgba(250,250,27,.35) 0 1px,transparent 1px) 0 0/72px 72px;mask-image:linear-gradient(200deg,#000,transparent 65%);-webkit-mask-image:linear-gradient(200deg,#000,transparent 65%)}
+.hero h1{font-weight:900;text-transform:uppercase;letter-spacing:-.025em;line-height:.98;font-size:clamp(30px,6.4vw,64px)}
+.card{border-radius:18px;transition:transform .35s var(--ease),box-shadow .35s;animation:cardIn .5s var(--ease) both;animation-delay:calc(min(var(--i,0),12)*35ms)}
+.card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(14,15,43,.16),0 0 0 2px var(--blue-100)}
+.card .ph img{transition:transform .6s var(--ease)}.card:hover .ph img{transform:scale(1.06)}
+.card .ph.empty{background:linear-gradient(135deg,var(--blue-50),#fff);}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px)}}
+.catcard{transition:transform .35s var(--ease),box-shadow .35s}.catcard:hover{transform:translateY(-5px) rotate(-.4deg);box-shadow:0 18px 40px rgba(14,15,43,.16)}
+.btn{transition:transform .2s var(--ease),box-shadow .25s,background .2s}.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(180deg,#3B3BFF,var(--blue-600));box-shadow:0 6px 16px rgba(45,45,255,.3)}.btn-primary:hover{box-shadow:0 10px 24px rgba(45,45,255,.42);transform:translateY(-1px)}
+.sec-h h2{position:relative;padding-bottom:8px}.sec-h h2::after{content:'';position:absolute;left:0;bottom:0;width:44px;height:4px;border-radius:2px;background:var(--red)}
+.footer{background:linear-gradient(180deg,var(--blue-900),#07072B);border-top:4px solid var(--yellow)}
+.sk{background:linear-gradient(100deg,#ECEDF7 30%,#F8F8FF 50%,#ECEDF7 70%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.card,.sk{animation:none}.card,.card .ph img,.catcard,.btn{transition:none}}

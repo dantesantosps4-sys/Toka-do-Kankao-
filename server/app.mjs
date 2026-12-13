@@ -506,7 +506,7 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
     res.setHeader('Cache-Control', noindex ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=600'); res.type('html').send(tpl().replace('<!--META-->', meta + bootTag));
   }
   const notFound = (res) => res.status(404).type('html').send(tpl().replace('<!--META-->', '<title>Página não encontrada</title><meta name="robots" content="noindex">'));
-  app.get('/', wrap(async (req, res) => { const S = await getStore(), p = S.pub; await page(req, res, { title: `${p.store} | Materiais de construção em Monsenhor Tabosa – CE`, desc: `${p.tagline}. ${S.items.length} produtos, pedido direto pelo WhatsApp. ${p.address}.`, canonical: '/', boot: { u: '/api/home', d: await homePayload({ store: S, items: S.items, catalog: null }) }, ld: { '@context': 'https://schema.org', '@type': 'HardwareStore', name: p.store, address: p.address, telephone: '+' + p.whatsapp, url: baseUrl(req), image: baseUrl(req) + '/img/logo.png' } }); }));
+  app.get(['/', '/loja'], wrap(async (req, res) => { const S = await getStore(), p = S.pub; await page(req, res, { title: `${req.path === '/loja' ? 'Loja | ' : ''}${p.store} | Materiais de construção em Monsenhor Tabosa – CE`, desc: `${p.tagline}. ${S.items.length} produtos, pedido direto pelo WhatsApp. ${p.address}.`, canonical: req.path === '/loja' ? '/loja' : '/', boot: { u: '/api/home', d: await homePayload({ store: S, items: S.items, catalog: null }) }, ld: { '@context': 'https://schema.org', '@type': 'HardwareStore', name: p.store, address: p.address, telephone: '+' + p.whatsapp, url: baseUrl(req), image: baseUrl(req) + '/img/logo.png' } }); }));
   app.get('/categoria/:slug/:sub?', wrap(async (req, res) => { const S = await getStore(), c = S.categories.find(x => x.slug === req.params.slug); if (!c) return notFound(res); await page(req, res, { title: `${c.name} | ${S.pub.store}`, desc: `${c.count} produtos de ${c.name} na ${S.pub.store}. Escolha as opções e peça pelo WhatsApp.`, canonical: `/categoria/${c.slug}`, boot: req.params.sub ? undefined : { u: `/api/lista?cat=${c.slug}&page=1`, d: Q.list(S, S.items, { cat: c.slug, page: 1 }) } }); }));
   app.get('/produto/:id/:slug?', wrap(async (req, res) => {
     const S = await getStore(), it = S.itemById.get(req.params.id);
@@ -521,7 +521,7 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
   app.get('/admin', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(adminHtml); });
   app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /catalogo/\nDisallow: /c/\nDisallow: /carrinho\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
   app.get('/sitemap.xml', wrap(async (req, res) => {
-    const u = baseUrl(req), s = await getStore(), urls = ['/', ...s.categories.map(c => `/categoria/${c.slug}`), ...s.items.map(i => `/produto/${i.id}/${s.slugify(i.n)}`)];
+    const u = baseUrl(req), s = await getStore(), urls = ['/', '/loja', ...s.categories.map(c => `/categoria/${c.slug}`), ...s.items.map(i => `/produto/${i.id}/${s.slugify(i.n)}`)];
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(x => `<url><loc>${esc(u + x)}</loc></url>`).join('')}</urlset>`);
   }));
   app.use('/dist', express.static(path.join(PUB, 'dist'), { maxAge: '1y', immutable: true, index: false }));

@@ -21,6 +21,7 @@ function load(path, alive, paint, fail) {
 
 // ---------- navegação ----------
 function link(href, props, ...kids) { return h('a', { href, ...props, onClick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(href); } }, ...kids); }
+const home = () => S.ctx ? url() : '/loja';
 function go(href, { replace = false } = {}) { history[replace ? 'replaceState' : 'pushState']({}, '', href); render(); window.scrollTo({ top: 0, behavior: 'instant' }); }
 addEventListener('popstate', render);
 
@@ -62,7 +63,7 @@ function buildShell() {
   document.addEventListener('click', (e) => { if (!form.contains(e.target)) closeSuggest(); });
   fab = h('button', { id: 'fabcart', class: 'btn btn-wa', onClick: openCart }, icon('cart', 20), h('span', { id: 'fabtxt' }, 'Ver pedido'));
   S.ui.badge = badge; S.ui.fab = fab;
-  const catNav = h('nav', { class: 'nav', 'aria-label': 'Categorias' }, h('div', { class: 'wrap' }, link(url(), { class: 'chip-nav', id: 'nav-home' }, 'Início'), ...S.categories.map(c => link(url(`/categoria/${c.slug}`), { class: 'chip-nav', dataset: { slug: c.slug } }, c.name))));
+  const catNav = h('nav', { class: 'nav', 'aria-label': 'Categorias' }, h('div', { class: 'wrap' }, link(home(), { class: 'chip-nav', id: 'nav-home' }, S.ctx ? 'Início' : 'Loja'), ...S.categories.map(c => link(url(`/categoria/${c.slug}`), { class: 'chip-nav', dataset: { slug: c.slug } }, c.name))));
   $('#shell').replaceChildren(
     h('div', { class: 'top' }, h('div', { class: 'wrap' }, h('span', null, icon('pin', 15), s.address), h('span', { class: 'hide-m' }, icon('clock', 15), s.hours))),
     h('header', { class: 'header' }, h('div', { class: 'wrap' },
@@ -135,11 +136,11 @@ function card(it, i = 0, eager = false) {
 function setMeta(title) { document.title = title ? `${title} | ${S.settings.store}` : `${S.settings.store} | ${S.settings.tagline}`; }
 function mark(path) {
   $$('.chip-nav').forEach(a => a.removeAttribute('aria-current'));
-  const m = path.match(/^\/categoria\/([^/]+)/); const el = m ? $(`.chip-nav[data-slug="${m[1]}"]`) : (path === '/' ? $('#nav-home') : null);
+  const m = path.match(/^\/categoria\/([^/]+)/); const el = m ? $(`.chip-nav[data-slug="${m[1]}"]`) : (path === '/' || path === '/loja' ? $('#nav-home') : null);
   if (el) { el.setAttribute('aria-current', 'page'); el.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 }
 const failBox = (e) => e?.status === 404
-  ? stateBox('box', 'Produto indisponível', 'Este produto saiu de linha ou o link está desatualizado.', link(url(), { class: 'btn btn-primary' }, 'Ver outros produtos'))
+  ? stateBox('box', 'Produto indisponível', 'Este produto saiu de linha ou o link está desatualizado.', link(home(), { class: 'btn btn-primary' }, 'Ver outros produtos'))
   : stateBox('box', 'Não foi possível carregar', 'Verifique sua conexão e tente novamente.', h('button', { class: 'btn btn-primary', onClick: () => render() }, 'Tentar de novo'));
 
 // ---------- roteador ----------
@@ -151,14 +152,31 @@ function render() {
   const q = new URLSearchParams(location.search);
   let m, node; const prev = S.view; S.view = full;
   app.setAttribute('aria-busy', 'false');
-  if (path === '/' || path === '') { setMeta(S.ctx ? S.ctx.title : ''); node = homeView(alive); }
+  const isLand = !S.ctx && (path === '/' || path === '');
+  document.body.classList.toggle('is-landing', isLand);
+  if (!isLand && landNode) { landNode.unmount?.(); landNode = null; }
+  if (!S.ctx && (path === '/' || path === '')) { setMeta(''); node = landingView(alive); }
+  else if (path === '/' || path === '' || (!S.ctx && path === '/loja')) { setMeta(S.ctx ? S.ctx.title : 'Loja'); node = homeView(alive); }
   else if ((m = path.match(/^\/categoria\/([^/]+)(?:\/([^/]+))?/))) node = listView({ cat: m[1], sub: m[2] && decodeURIComponent(m[2]), q }, alive);
   else if ((m = path.match(/^\/produto\/([^/]+)/))) node = productView(m[1], alive);
   else if (path === '/busca') node = listView({ query: q.get('q') || '', q }, alive);
-  else if (path === '/carrinho') { history.replaceState({}, '', url()); node = homeView(alive); openCart(); }
-  else node = stateBox('box', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(url(), { class: 'btn btn-primary' }, 'Voltar ao início'));
+  else if (path === '/carrinho') { history.replaceState({}, '', home()); node = homeView(alive); openCart(); }
+  else node = stateBox('box', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
   app.replaceChildren(node); mark(path);
   if (prev !== full) app.focus({ preventScroll: true });
+}
+
+// ---------- landing (só na loja principal; módulo carregado sob demanda) ----------
+let landMod = null, landNode = null;
+function landingView(alive) {
+  landNode?.unmount?.();
+  const root = h('div', { class: 'lp-boot' }, h('div', { class: 'lp-load' }, h('img', { src: logoSrc(), width: 96, height: 96, alt: 'Carregando' })));
+  Promise.all([landMod || import('./landing.js'), new Promise((ok, no) => load('/api/home', alive, ok, no))]).then(([m, d]) => {
+    landMod = m; if (!alive()) return;
+    landNode = m.mount({ d, S, link, go, url, icon, card, priceText, thumb, itemUrl, C });
+    root.replaceWith(landNode);
+  }).catch((e) => { if (alive()) root.replaceChildren(failBox(e)); });
+  return root;
 }
 
 // ---------- home ----------
@@ -192,7 +210,7 @@ function rail(title, items, href) {
 // ---------- listagem (filtros, ordem e paginação no servidor) ----------
 function listView({ cat, sub, query, q }, alive) {
   const c = cat ? catOf(cat) : null;
-  if (cat && !c) return stateBox('box', 'Categoria não encontrada', 'Ela pode ter sido removida.', link(url(), { class: 'btn btn-primary' }, 'Voltar ao início'));
+  if (cat && !c) return stateBox('box', 'Categoria não encontrada', 'Ela pode ter sido removida.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
   const title = cat ? (sub || c.name) : (query ? `Resultados para “${query}”` : 'Buscar produtos');
   if (cat) setMeta(title); else setMeta(`Busca: ${query}`);
   const f = { brands: new Set(), min: null, max: null, img: false, sort: null, sub: '' };
@@ -249,7 +267,7 @@ function listView({ cat, sub, query, q }, alive) {
     if (!listEl.firstChild) listEl.replaceChildren(skeletonGrid(8)); else listEl.style.opacity = .5;
     api(pth).then(r => { listEl.style.opacity = ''; if (alive()) paintFirst(r, tok); }).catch(() => { listEl.style.opacity = ''; if (alive() && tok === token) listEl.replaceChildren(failBox()); });
   }
-  const head = h('div', { class: 'page-h' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(url(), null, 'Início'), cat ? [icon('chev', 12), link(url(`/categoria/${cat}`), null, c.name)] : null, sub ? [icon('chev', 12), sub] : null), h('h1', null, title), countEl);
+  const head = h('div', { class: 'page-h' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), cat ? [icon('chev', 12), link(url(`/categoria/${cat}`), null, c.name)] : null, sub ? [icon('chev', 12), sub] : null), h('h1', null, title), countEl);
   const subs = cat && !sub ? h('div', { class: 'chips', style: { marginBottom: '8px' } }, ...c.subs.map(s => link(url(`/categoria/${cat}/${encodeURIComponent(s.name)}`), { class: 'chip' }, `${s.name} · ${s.count}`))) : null;
   const initialSort = new URLSearchParams(location.search).get('ordem') || (cat ? 'nome' : 'rel');
   const tb = h('div', { class: 'toolbar' }, h('button', { class: 'btn btn-ghost btn-sm sheet-filters', onClick: () => filtersEl.classList.add('open') }, icon('filter', 18), 'Filtros'), h('span', { style: { flex: 1 } }),
@@ -315,7 +333,7 @@ function productContent(it, relItems) {
     if (it.v.length > 1 && !single) document.title = `${it.n} ${C.variantLabel(it, vv)} | ${S.settings.store}`;
   }
   const add = () => { const v = cur(); addToCart(lineFrom(it, v, qty), `${it.n}${it.ax.length ? ' · ' + C.variantLabel(it, v) : ''}`); };
-  const info = h('div', { class: 'info' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(url(), null, 'Início'), icon('chev', 12), link(url(`/categoria/${it.c}`), null, c.name), icon('chev', 12), link(url(`/categoria/${it.c}/${encodeURIComponent(it.s)}`), null, it.s)),
+  const info = h('div', { class: 'info' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), icon('chev', 12), link(url(`/categoria/${it.c}`), null, c.name), icon('chev', 12), link(url(`/categoria/${it.c}/${encodeURIComponent(it.s)}`), null, it.s)),
     h('h1', null, it.n), it.cm && Object.keys(it.cm).length ? h('p', { style: { fontWeight: 700, color: 'var(--ink-2)', marginTop: '-8px' } }, Object.values(it.cm).join(' · ')) : null, skuEl, priceEl, optsEl, buy, h('p', { class: 'note' }, icon('whats', 16), 'Você revisa tudo no carrinho e finaliza pelo WhatsApp. Sem cadastro.'), it.d ? h('p', null, it.d) : null, specEl);
   paint();
   return [h('div', { class: 'pd' }, gal, info), relItems.length ? h('section', { class: 'related' }, h('div', { class: 'sec-h' }, h('h2', null, 'Veja também')), h('div', { class: 'rail' }, ...relItems.map((x, i) => card(x, i)))) : null, stick];

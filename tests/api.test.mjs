@@ -264,3 +264,12 @@ test('PATCH de produto com categoria e subcategoria juntas funciona e não mexe 
   assert.equal(dep.category, 'jardinagem'); assert.equal(dep.sub, 'Jardinagem'); assert.equal(dep.cat_manual, true);
   assert.deepEqual({ name: dep.name, price: dep.price, active: dep.active, image: dep.image }, antes);
 });
+
+test('landing em "/" e catálogo em "/loja": ambos entregam o app com dados; sitemap lista /loja; catálogo personalizado não vira landing', async () => {
+  const root = await call('/'); assert.equal(root.status, 200); assert.match(root.body, /rel="canonical" href="[^"]*\/"/);
+  const loja = await call('/loja'); assert.equal(loja.status, 200); assert.match(loja.body, /<title>Loja \| Toca do Kankão/); assert.match(loja.body, /rel="canonical" href="[^"]*\/loja"/);
+  assert.match(loja.body, /\/api\/home/);
+  const sm = await call('/sitemap.xml'); assert.match(sm.body, /<loc>[^<]*\/loja<\/loc>/);
+  const js = fs.readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
+  assert.match(js, /!S\.ctx && \(path === '\/' \|\| path === ''\)/, 'landing só na loja principal');
+});
