@@ -158,6 +158,8 @@ export function createApp(db) {
   // dashboard
   admin.get('/stats', wrap(async (req, res) => {
     const p = await db.get("SELECT COUNT(*)::int total, COALESCE(SUM(CASE WHEN active THEN 1 ELSE 0 END),0)::int active, COALESCE(SUM(CASE WHEN active AND image IS NULL THEN 1 ELSE 0 END),0)::int pending_img, COALESCE(SUM(CASE WHEN active AND price IS NULL THEN 1 ELSE 0 END),0)::int no_price FROM products");
+    const hid = await db.get("SELECT COALESCE(SUM(CASE WHEN active AND category=$1 THEN 1 ELSE 0 END),0)::int hidden FROM products", ['revisao-pendente']);
+    p.hidden = hid.hidden; p.visible = p.active - hid.hidden; // 'visible' = o que a vitrine realmente mostra
     const c = await db.get('SELECT COUNT(*)::int n, COALESCE(SUM(views),0)::int v FROM catalogs');
     const byCat = await db.all("SELECT category slug, COUNT(*)::int n, SUM(CASE WHEN image IS NULL THEN 1 ELSE 0 END)::int noimg FROM products WHERE active GROUP BY category");
     res.json({ products: p, catalogs: c, byCat, lastImport: (await db.get('SELECT * FROM import_log ORDER BY id DESC LIMIT 1')) || null });
