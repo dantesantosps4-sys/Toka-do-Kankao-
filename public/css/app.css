@@ -1024,3 +1024,4 @@ body.kk-lock{overflow:hidden!important}
 .state.has3d .k3d-state{display:block}.state.has3d .k-state{display:none}
 .mk3d-on .toast .at-k{display:none}
 .mk3d-cv{pointer-events:none}.mk3d-host .mk3d-cv{pointer-events:auto}
+.mk3d-cv{filter:saturate(1.25) contrast(1.06) brightness(1.03)}

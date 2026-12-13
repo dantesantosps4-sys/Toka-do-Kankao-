@@ -5,7 +5,7 @@ import { AnimationMixer, LoopRepeat, LoopOnce, Quaternion, Euler, Vector3, Box3 
 import { buildClip, META } from './library.js';
 import { MascotProps } from './props.js';
 
-const bb = new Box3(), TOE = [new Vector3(0, -.07, .11), new Vector3(0, -.07, -.03)], v3 = new Vector3(), R = Math.PI / 180, qa = new Quaternion(), qb = new Quaternion(), ea = new Euler();
+const FACE = { y: -32 }, bb = new Box3(), TOE = [new Vector3(0, -.07, .11), new Vector3(0, -.07, -.03)], v3 = new Vector3(), R = Math.PI / 180, qa = new Quaternion(), qb = new Quaternion(), ea = new Euler();
 export class MascotAnimationController {
   constructor(root, bones) {
     this.root = root; this.bones = bones; root.traverse?.((o) => { if (o.isSkinnedMesh) this.mesh = o; }); let up = root; while (up.parent) up = up.parent; up.traverse((o) => { if (o.isSkinnedMesh) this.mesh = o; }); this.mixer = new AnimationMixer(root); this.props = new MascotProps(bones);
@@ -58,10 +58,9 @@ export class MascotAnimationController {
     const L = this.look, k = Math.min(1, dt * 5);
     L.x += (L.tx - L.x) * k; L.y += (L.ty - L.y) * k;
     const w = (!m || m.prio <= 1) ? 1 : .25; L.w += (w - L.w) * Math.min(1, dt * 4);
-    if (L.on && (Math.abs(L.x) > .005 || Math.abs(L.y) > .005)) {
-      const yaw = -L.x * 30 * R * L.w, pit = -L.y * 12 * R * L.w; // x>0 (direita da tela) → olha para a direita
-      for (const [b, f] of [['head', 1], ['neck', .45]]) { const bo = this.bones[b]; if (!bo) continue; ea.set(pit * f, yaw * f, 0, 'YXZ'); const d = this.lk[b].copy(qa.setFromEuler(ea)); bo.quaternion.premultiply(d); this.lkOn[b] = true; }
-    }
+    // postura de frente: o modelo oficial repousa com a cabeça virada para a esquerda; corrige sempre e soma o olhar do mouse
+    const yaw = FACE.y * R + (L.on ? -L.x * 30 * R * L.w : 0), pit = L.on ? -L.y * 12 * R * L.w : 0;
+    for (const [b, f] of [['head', 1], ['neck', .4]]) { const bo = this.bones[b]; if (!bo) continue; ea.set(pit * f, yaw * f, 0, 'YXZ'); const d = this.lk[b].copy(qa.setFromEuler(ea)); bo.quaternion.premultiply(d); this.lkOn[b] = true; }
     this.props.update(dt);
   }
 }
