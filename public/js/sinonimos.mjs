@@ -83,6 +83,6 @@ export const SINONIMOS = [
 
   // ---- ferramentas
   { t: ['makita'], tec: 'marca Makita (no balcão costuma indicar serra mármore)', req: [['serra', 'marmore']], marca: true, amb: true, options: ['serra marmore', 'furadeira', 'parafusadeira'], reg: 'a-validar', conf: 'hipotese', status: 'lista-do-dono', fonte: L + '; marca ≠ produto: resultados da marca primeiro' , cat: 'ferramentas' },
-  { t: ['chave de boca'], tec: 'chave fixa', req: [['chave', 'fixa'], ['chave', 'boca']], reg: 'a-validar', conf: 'media', status: 'lista-do-dono', fonte: L, cat: 'ferramentas' },
+  { t: ['chave de boca'], tec: 'chave fixa, combinada ou estrela', req: [['chave', 'fixa'], ['chave', 'boca'], ['chave', 'combinada'], ['chave', 'estrela']], amb: true, options: ['chave combinada', 'chave estrela', 'chave ajustavel'], reg: 'a-validar', conf: 'media', status: 'lista-do-dono', fonte: L, cat: 'ferramentas' },
   { t: ['pe de cabra'], tec: 'alavanca tipo pé de cabra', req: [['pe', 'cabra'], ['alavanca']], reg: 'a-validar', conf: 'media', status: 'lista-do-dono', fonte: L, cat: 'ferramentas' },
 ];

@@ -26,7 +26,8 @@ export function home(store, items, scoped) {
   const cats = scopedCategories(store, items, scoped);
   const rails = [], feat = items.filter(i => i.f);
   if (feat.length) rails.push({ title: 'Em destaque', items: feat.slice(0, 12).map(card) });
-  for (const c of [...cats].sort((a, b) => b.count - a.count).slice(0, scoped ? 3 : 4)) {
+  const withImg = {}; for (const i of items) if (i.img) withImg[i.c] = (withImg[i.c] || 0) + 1; // vitrine prioriza categorias com fotos reais
+  for (const c of [...cats].sort((a, b) => ((withImg[b.slug] || 0) >= 6) - ((withImg[a.slug] || 0) >= 6) || b.count - a.count).slice(0, scoped ? 3 : 4)) {
     const list = items.filter(i => i.c === c.slug).sort((a, b) => (!!b.img - !!a.img) || (b.v.length - a.v.length));
     rails.push({ title: c.name, slug: c.slug, items: list.slice(0, 10).map(card) });
   }
@@ -48,7 +49,8 @@ export function list(store, items, q = {}) {
   if (!isNaN(lo) || !isNaN(hi)) l = l.filter(i => { const r = priceRange(i); return r && (isNaN(lo) || r[1] >= lo) && (isNaN(hi) || r[0] <= hi); });
   if (q.foto === '1') l = l.filter(i => i.img);
   const p = (i) => (priceRange(i) || [Infinity])[0];
-  const ordem = q.ordem || ((q.cat || !String(q.q || '').trim()) ? 'nome' : 'rel');
+  const ordem = q.ordem || 'rel';
+  if (ordem === 'rel' && !hasQ && !q.manual) { const tier = (i) => (i.img && !i.il ? 0 : i.img ? 1 : 2); l = [...l].sort((a, b) => tier(a) - tier(b) || natural(a.n, b.n)); }
   if (ordem === 'nome') l = [...l].sort((a, b) => natural(a.n, b.n));
   else if (ordem === 'menor') l = [...l].sort((a, b) => p(a) - p(b));
   else if (ordem === 'maior') l = [...l].sort((a, b) => (p(b) === Infinity ? -1 : p(b)) - (p(a) === Infinity ? -1 : p(a)));

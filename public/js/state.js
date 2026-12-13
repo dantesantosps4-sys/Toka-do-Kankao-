@@ -9,7 +9,7 @@ export const catOf = (slug) => S.categories.find(c => c.slug === slug);
 export const slugify = (s) => C.norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 export const itemUrl = (it) => url(`/produto/${it.id}/${slugify(it.n)}`);
 export const thumb = (p) => p && p.replace('/media/p/', '/media/t/');
-export const logoSrc = () => S.settings?.logo ? thumb(S.settings.logo) : '/img/logo-96.webp';
+export const logoSrc = () => S.settings?.logo ? thumb(S.settings.logo) : '/img/logo-96.webp?v=2';
 
 // preço/unidade atuais dos itens do carrinho (consulta leve ao servidor; sem resposta, vale o que foi salvo na linha)
 export function liveLines() {
@@ -32,6 +32,7 @@ export function refreshCart() {
   const { badge } = S.ui; if (!badge) return;
   const n = S.cart.length; badge.hidden = !n; badge.textContent = n;
   S.hooks.cart?.();
+  document.dispatchEvent(new Event('kk:cart'));
 }
 
 // linha do pedido a partir de um produto completo (página do produto)

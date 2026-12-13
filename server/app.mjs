@@ -34,10 +34,10 @@ export function createApp(db) {
 
   // ---------- segurança ----------
   app.use((req, res, next) => {
-    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors " + (req.path === '/catalogo/_previa' ? "'self'" : "'none'") + "; form-action 'self'");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Frame-Options', req.path === '/catalogo/_previa' ? 'SAMEORIGIN' : 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     if (isProd) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
@@ -72,7 +72,12 @@ export function createApp(db) {
   async function scope(req, res) {
     const store = await getStore(), slug = req.query.c;
     if (!slug) { res.setHeader('Cache-Control', CACHE_PUBLIC); return { store, items: store.items, catalog: null }; }
-    let catalog = await db.get('SELECT * FROM catalogs WHERE slug=$1', [String(slug)]);
+    let catalog;
+    if (String(slug) === '_previa') {
+      const who = await getSession(db, cookie(req, 'kk_sid'));
+      const row = who && await db.get('SELECT v FROM settings WHERE k=$1', ['catalog_preview:' + who.id]);
+      if (row) { const d = JSON.parse(row.v); catalog = { slug: '_previa', title: d.title || 'Novo catálogo', note: d.note || null, rules: d.rules, cover: d.cover || null, enabled: true }; }
+    } else catalog = await db.get('SELECT * FROM catalogs WHERE slug=$1', [String(slug)]);
     if (catalog && !catalog.enabled && !(await getSession(db, cookie(req, 'kk_sid')))) catalog = null; // rascunho: só o vendedor logado vê
     if (!catalog) { res.status(404).json({ error: 'Catálogo não encontrado ou desativado.' }); return null; }
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
@@ -81,16 +86,16 @@ export function createApp(db) {
   const banners = async () => (await db.all('SELECT id,title,image,link FROM banners WHERE active AND image IS NOT NULL ORDER BY position,id')).map(b => ({ id: b.id, t: b.title, img: `/media/p/${b.image}`, th: `/media/t/${b.image}`, link: b.link || null }));
   async function homePayload(sc) {
     const data = Q.home(sc.store, sc.items, !!sc.catalog);
-    if (sc.catalog) data.catalog = { slug: sc.catalog.slug, title: sc.catalog.title, note: sc.catalog.note, cover: sc.catalog.cover ? `/media/p/${sc.catalog.cover}` : null };
+    if (sc.catalog) data.catalog = { slug: sc.catalog.slug, title: sc.catalog.title, note: sc.catalog.note, cover: sc.catalog.cover ? `/media/p/${sc.catalog.cover}` : null, theme: sc.catalog.rules?.theme || null };
     else data.banners = await banners();
     return data;
   }
   app.get('/api/home', wrap(async (req, res) => {
     const sc = await scope(req, res); if (!sc) return;
-    if (sc.catalog) db.run('UPDATE catalogs SET views=views+1 WHERE slug=$1', [sc.catalog.slug]).catch(() => {});
+    if (sc.catalog && sc.catalog.slug !== '_previa') db.run('UPDATE catalogs SET views=views+1 WHERE slug=$1', [sc.catalog.slug]).catch(() => {});
     res.json(await homePayload(sc));
   }));
-  app.get('/api/lista', wrap(async (req, res) => { const sc = await scope(req, res); if (!sc) return; res.json(Q.list(sc.store, sc.items, req.query)); }));
+  app.get('/api/lista', wrap(async (req, res) => { const sc = await scope(req, res); if (!sc) return; res.json(Q.list(sc.store, sc.items, { ...req.query, manual: sc.catalog?.rules?.order === 'manual' || sc.catalog?.rules?.group === 'cat' })); }));
   app.get('/api/sugestoes', wrap(async (req, res) => { const sc = await scope(req, res); if (!sc) return; res.json(Q.suggest(sc.store, sc.items, req.query.q)); }));
   app.get('/api/produto/:id', wrap(async (req, res) => {
     const sc = await scope(req, res); if (!sc) return;
@@ -153,6 +158,8 @@ export function createApp(db) {
   // dashboard
   admin.get('/stats', wrap(async (req, res) => {
     const p = await db.get("SELECT COUNT(*)::int total, COALESCE(SUM(CASE WHEN active THEN 1 ELSE 0 END),0)::int active, COALESCE(SUM(CASE WHEN active AND image IS NULL THEN 1 ELSE 0 END),0)::int pending_img, COALESCE(SUM(CASE WHEN active AND price IS NULL THEN 1 ELSE 0 END),0)::int no_price FROM products");
+    const hid = await db.get("SELECT COALESCE(SUM(CASE WHEN active AND category=$1 THEN 1 ELSE 0 END),0)::int hidden FROM products", ['revisao-pendente']);
+    p.hidden = hid.hidden; p.visible = p.active - hid.hidden; // 'visible' = o que a vitrine realmente mostra
     const c = await db.get('SELECT COUNT(*)::int n, COALESCE(SUM(views),0)::int v FROM catalogs');
     const byCat = await db.all("SELECT category slug, COUNT(*)::int n, SUM(CASE WHEN image IS NULL THEN 1 ELSE 0 END)::int noimg FROM products WHERE active GROUP BY category");
     res.json({ products: p, catalogs: c, byCat, lastImport: (await db.get('SELECT * FROM import_log ORDER BY id DESC LIMIT 1')) || null });
@@ -418,6 +425,79 @@ export function createApp(db) {
     const n = await db.run('UPDATE products SET sub=$1,cat_manual=true WHERE category=$2 AND sub=$3', [to, req.params.slug, from]);
     await rebuildGroups(db); await invalidate(); res.json({ updated: n });
   }));
+  // ---------- subcategorias (somente painel; a vitrine pública não muda) ----------
+  // A subcategoria de cada produto continua sendo o campo products.sub; a tabela guarda ordem, situação e subcategorias ainda vazias.
+  const subList = async () => {
+    const cats = await db.all('SELECT slug,name,position FROM categories ORDER BY position');
+    const used = await db.all('SELECT category, sub name, COUNT(*)::int total, SUM(CASE WHEN active THEN 1 ELSE 0 END)::int active FROM products WHERE sub IS NOT NULL AND sub<>\'\' GROUP BY category, sub');
+    const meta = new Map((await db.all('SELECT * FROM subcategories')).map(r => [r.category + '::' + r.name, r]));
+    const rows = new Map();
+    for (const u of used) rows.set(u.category + '::' + u.name, { category: u.category, name: u.name, total: u.total, active_n: u.active });
+    for (const m of meta.values()) if (!rows.has(m.category + '::' + m.name)) rows.set(m.category + '::' + m.name, { category: m.category, name: m.name, total: 0, active_n: 0 });
+    const catIdx = new Map(cats.map(c => [c.slug, c])), cards = new Map();
+    for (const it of (await getStore()).items) if (it.s) cards.set(it.c + '::' + it.s, (cards.get(it.c + '::' + it.s) || 0) + 1);
+    return [...rows.values()].filter(r => catIdx.has(r.category)).map(r => { const m = meta.get(r.category + '::' + r.name); return { ...r, cards: cards.get(r.category + '::' + r.name) || 0, categoryName: catIdx.get(r.category).name, catPos: catIdx.get(r.category).position, position: m ? m.position : 999, active: m ? !!m.active : true }; })
+      .sort((a, b) => a.catPos - b.catPos || a.position - b.position || a.name.localeCompare(b.name, 'pt-BR'));
+  };
+  const subOk = async (category, name) => { if (!(await db.get('SELECT 1 x FROM categories WHERE slug=$1', [category]))) return 'Categoria inválida.'; if (!name || name.length < 2) return 'Informe o nome da subcategoria (mínimo 2 letras).'; return null; };
+  const subUp = (category, name, position, active) => db.run('INSERT INTO subcategories(category,name,position,active) VALUES ($1,$2,$3,$4) ON CONFLICT(category,name) DO UPDATE SET position=EXCLUDED.position, active=EXCLUDED.active', [category, name, position, active]);
+  admin.get('/subcategories', wrap(async (req, res) => {
+    const q = normalize(req.query.q || ''), cat = req.query.category;
+    res.json((await subList()).filter(r => (!cat || r.category === cat) && (!q || normalize(r.name + ' ' + r.categoryName).includes(q))));
+  }));
+  admin.post('/subcategories', wrap(async (req, res) => {
+    const category = str(req.body?.category, 60), name = str(req.body?.name, 80), err = await subOk(category, name); if (err) return bad(res, err);
+    const all = await subList(); if (all.some(r => r.category === category && normalize(r.name) === normalize(name))) return bad(res, 'Já existe uma subcategoria com este nome nesta categoria.');
+    const pos = Math.max(0, ...all.filter(r => r.category === category).map(r => r.position === 999 ? 0 : r.position)) + 1;
+    await subUp(category, name, pos, true); await invalidate(); res.json({ ok: true });
+  }));
+  admin.put('/subcategories/item', wrap(async (req, res) => {
+    const b = req.body || {}, category = str(b.category, 60), name = str(b.name, 80), err = await subOk(category, name); if (err) return bad(res, err);
+    const cur = (await subList()).find(r => r.category === category && r.name === name); if (!cur) return bad(res, 'Subcategoria não encontrada.', 404);
+    let target = name; const nn = b.newName === undefined ? null : str(b.newName, 80);
+    if (nn && nn !== name) {
+      if (nn.length < 2) return bad(res, 'Nome muito curto.');
+      if ((await subList()).some(r => r.category === category && r.name !== name && normalize(r.name) === normalize(nn))) return bad(res, 'Já existe uma subcategoria com este nome nesta categoria.');
+      await db.run('UPDATE products SET sub=$1,cat_manual=true WHERE category=$2 AND sub=$3', [nn, category, name]);
+      await db.run('DELETE FROM subcategories WHERE category=$1 AND name=$2', [category, name]); target = nn; await rebuildGroups(db);
+    }
+    await subUp(category, target, Number.isFinite(+b.position) ? +b.position : cur.position, b.active === undefined ? cur.active : !!b.active);
+    await invalidate(); res.json({ ok: true, name: target });
+  }));
+  admin.put('/subcategories/order', wrap(async (req, res) => {
+    const category = str(req.body?.category, 60), names = Array.isArray(req.body?.names) ? req.body.names.map(n => String(n).slice(0, 80)) : [];
+    const all = (await subList()).filter(r => r.category === category); if (!all.length) return bad(res, 'Categoria sem subcategorias.');
+    let i = 0; for (const n of names) { const r = all.find(x => x.name === n); if (r) await subUp(category, n, ++i, r.active); }
+    await invalidate(); res.json({ ok: true });
+  }));
+  admin.post('/subcategories/delete', wrap(async (req, res) => {
+    const category = str(req.body?.category, 60), name = str(req.body?.name, 80);
+    const cur = (await subList()).find(r => r.category === category && r.name === name); if (!cur) return bad(res, 'Subcategoria não encontrada.', 404);
+    if (cur.total > 0) return bad(res, `Esta subcategoria tem ${cur.total} produto(s). Mova os produtos para outra subcategoria ou desative-a.`);
+    await db.run('DELETE FROM subcategories WHERE category=$1 AND name=$2', [category, name]); await invalidate(); res.json({ ok: true });
+  }));
+  // associa (ou remove) produtos de uma subcategoria; só aceita produtos da mesma categoria
+  admin.post('/subcategories/assign', wrap(async (req, res) => {
+    const category = str(req.body?.category, 60), name = str(req.body?.name, 80), remove = !!req.body?.remove, err = await subOk(category, name); if (err) return bad(res, err);
+    const ids = new Set(Array.isArray(req.body?.ids) ? req.body.ids.map(String).slice(0, 5000) : []); if (!ids.size) return bad(res, 'Selecione ao menos um produto.');
+    const skus = []; for (const it of (await getStore()).items) if (ids.has(it.id) && it.c === category) for (const v of it.v) skus.push(v.sku);
+    if (!skus.length) return bad(res, 'Nenhum dos produtos selecionados pertence a esta categoria.');
+    if (!remove && !(await subList()).some(r => r.category === category && r.name === name)) await subUp(category, name, 999, true);
+    const pp = P(), ph = skus.map(k => pp.p(k)).join(',');
+    const n = await db.run(`UPDATE products SET sub=${pp.p(remove ? null : name)},cat_manual=true WHERE category=${pp.p(category)} AND sku IN (${ph})`, pp.a);
+    await rebuildGroups(db); await invalidate(); res.json({ updated: n });
+  }));
+  // árvore para o seletor de catálogos: categorias e subcategorias ativas com a contagem real da vitrine
+  admin.get('/catalog-tree', wrap(async (req, res) => {
+    const s = await getStore(), meta = await subList(), out = [];
+    for (const c of s.categories) {
+      const cnt = new Map(); for (const it of s.items) if (it.c === c.slug && it.s) cnt.set(it.s, (cnt.get(it.s) || 0) + 1);
+      const subs = [...cnt].map(([name, count]) => { const m = meta.find(r => r.category === c.slug && r.name === name); return { name, count, position: m ? m.position : 999, active: m ? m.active : true }; })
+        .filter(x => x.active).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'pt-BR'));
+      out.push({ slug: c.slug, name: c.name, count: c.count, subs });
+    }
+    res.json(out);
+  }));
   admin.get('/brands', wrap(async (req, res) => res.json(await db.all("SELECT brand name, COUNT(*)::int total, SUM(CASE WHEN active THEN 1 ELSE 0 END)::int active FROM products WHERE brand IS NOT NULL AND brand<>'' GROUP BY brand ORDER BY total DESC"))));
   admin.post('/brands/rename', wrap(async (req, res) => {
     const from = str(req.body?.from, 80), to = str(req.body?.to, 80); if (!from || !to) return bad(res, 'Informe os nomes.');
@@ -427,7 +507,7 @@ export function createApp(db) {
   // ---------- catálogos personalizados: a mesma loja, só com a seleção do vendedor ----------
   const rulesOf = (b) => {
     const arr = (v, n = 500) => Array.isArray(v) ? [...new Set(v.map(x => String(x).slice(0, 120)))].slice(0, n) : [];
-    return { categories: arr(b?.categories, 50), subs: arr(b?.subs, 200), items: arr(b?.items, 3000) };
+    return { categories: arr(b?.categories, 50), subs: arr(b?.subs, 200), items: arr(b?.items, 3000), ...(b?.order === 'manual' ? { order: 'manual' } : {}), ...(b?.group === 'cat' ? { group: 'cat' } : {}), ...(['azul', 'amarelo', 'vermelho', 'marinho'].includes(b?.theme) ? { theme: b.theme } : {}) };
   };
   const catalogOut = (c, s) => ({ slug: c.slug, title: c.title, note: c.note, enabled: !!c.enabled, views: c.views, createdAt: c.created_at, updatedAt: c.updated_at, rules: c.rules, selected: (c.rules.items || []).length, cover: c.cover || null, count: resolveCatalog(s, c.rules).length, path: `/catalogo/${c.slug}` });
   async function uniqueSlug(s, title) {
@@ -457,10 +537,17 @@ export function createApp(db) {
     await db.run('INSERT INTO catalogs(slug,title,note,rules,enabled,created_by,cover) VALUES ($1,$2,$3,$4::jsonb,false,$5,$6)', [slug, title, c.note, JSON.stringify(c.rules), req.user.username, c.cover]);
     res.json(catalogOut(await db.get('SELECT * FROM catalogs WHERE slug=$1', [slug]), s));
   }));
+  admin.put('/catalogs/preview-draft', wrap(async (req, res) => {
+    const rules = rulesOf(req.body), cover = req.body?.cover || null;
+    if (cover && !(await isFile(cover))) return bad(res, 'Imagem não encontrada na biblioteca.');
+    const v = JSON.stringify({ title: str(req.body?.title, 100), note: str(req.body?.note, 400) || null, cover, rules });
+    await db.run('INSERT INTO settings(k,v) VALUES ($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v', ['catalog_preview:' + req.user.id, v]);
+    res.json({ ok: true, count: resolveCatalog(await getStore(), rules).length });
+  }));
   admin.post('/catalogs/preview', wrap(async (req, res) => res.json({ count: resolveCatalog(await getStore(), rulesOf(req.body)).length })));
   admin.patch('/catalogs/:slug', wrap(async (req, res) => {
     const c = await db.get('SELECT * FROM catalogs WHERE slug=$1', [req.params.slug]); if (!c) return bad(res, 'Catálogo não encontrado.', 404);
-    const b = req.body || {}, rules = b.categories || b.subs || b.items ? rulesOf(b) : c.rules;
+    const b = req.body || {}, rules = b.categories || b.subs || b.items || b.theme !== undefined || b.order !== undefined || b.group !== undefined ? rulesOf({ categories: c.rules.categories, subs: c.rules.subs, items: c.rules.items, order: c.rules.order, group: c.rules.group, theme: c.rules.theme, ...b }) : c.rules;
     if ((b.categories || b.subs || b.items) && !resolveCatalog(await getStore(), rules).length) return bad(res, 'Selecione ao menos um produto ativo.');
     let cover = c.cover; if (b.cover !== undefined) { cover = b.cover || null; if (cover && !(await isFile(cover))) return bad(res, 'Imagem não encontrada na biblioteca.'); }
     await db.run('UPDATE catalogs SET title=$1,note=$2,rules=$3::jsonb,enabled=$4,updated_at=now(),cover=$6 WHERE slug=$5', [str(b.title, 100) || c.title, b.note === undefined ? c.note : (str(b.note, 400) || null), JSON.stringify(rules), b.enabled === undefined ? c.enabled : !!b.enabled, c.slug, cover]);
@@ -469,11 +556,13 @@ export function createApp(db) {
   admin.delete('/catalogs/:slug', wrap(async (req, res) => { await db.run('DELETE FROM catalogs WHERE slug=$1', [req.params.slug]); res.json({ ok: true }); }));
   // produtos disponíveis para o seletor (somente ativos), paginados; categoria/subcategoria/busca
   admin.get('/catalog-items', wrap(async (req, res) => {
-    const s = await getStore(), q = normalize(req.query.q || ''), cat = req.query.category, sub = req.query.sub;
+    const s = await getStore(), q = normalize(req.query.q || ''), cat = req.query.category, sub = req.query.sub, brand = req.query.brand;
     let list = s.items; if (cat) list = list.filter(i => i.c === cat); if (sub) list = list.filter(i => i.s === sub);
+    const bc = new Map(); for (const i of list) for (const b of (i.bs || [i.b])) if (b) bc.set(b, (bc.get(b) || 0) + 1);
+    if (brand) list = list.filter(i => i.b === brand || (i.bs || []).includes(brand));
     if (q) list = list.filter(i => normalize(i.n + ' ' + (i.b || '') + ' ' + i.v.map(v => v.sku).join(' ')).includes(q));
     const page = Math.max(1, +req.query.page || 1), size = Math.min(200, +req.query.size || 60);
-    res.json({ total: list.length, page, size, ids: req.query.ids === '1' ? list.map(i => i.id) : undefined, items: list.slice((page - 1) * size, page * size).map(i => ({ id: i.id, n: i.n, c: i.c, s: i.s, b: i.b, nv: i.v.length, img: i.img, sku: i.v[0].sku })), categories: s.categories.map(c => ({ slug: c.slug, name: c.name, count: c.count, subs: c.subs })) });
+    res.json({ brands: [...bc].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([name, count]) => ({ name, count })), total: list.length, page, size, ids: req.query.ids === '1' ? list.map(i => i.id) : undefined, items: list.slice((page - 1) * size, page * size).map(i => ({ id: i.id, n: i.n, c: i.c, s: i.s, b: i.b, nv: i.v.length, img: i.img, sku: i.v[0].sku })), categories: s.categories.map(c => ({ slug: c.slug, name: c.name, count: c.count, subs: c.subs })) });
   }));
 
   // configurações
@@ -516,8 +605,8 @@ export function createApp(db) {
     const meta = `<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${esc(u + canonical)}">`}
-<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(u + (image || (await getStore()).pub.og || '/img/og.jpg'))}">
-<link rel="icon" href="${esc((await getStore()).pub.favicon || '/img/favicon.png')}"><meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(u + (image || (await getStore()).pub.og || '/img/og.jpg?v=2'))}">
+<link rel="icon" href="${esc((await getStore()).pub.favicon || '/img/favicon.png?v=2')}"><meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">${ld ? `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}`;
     const S0 = await getStore(), bootObj = { ...(shell === false ? {} : { shell: { settings: S0.pub, categories: S0.categories } }), ...(boot || {}) }, bootTag = Object.keys(bootObj).length ? `\n<script type="application/json" id="boot">${JSON.stringify(bootObj).replace(/</g, '\\u003c')}</script>` : '';
     res.setHeader('Cache-Control', noindex ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=600'); res.type('html').send(tpl().replace('<!--META-->', meta + bootTag));

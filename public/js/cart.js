@@ -1,4 +1,5 @@
 // Carrinho, edição de opções e finalização pelo WhatsApp: carregado só quando o cliente abre o pedido.
+import { confirmDialog } from './confirm.js';
 import { h, $, toast } from './dom.js';
 import { icon } from './icons.js';
 import * as C from './core.mjs';
@@ -44,14 +45,14 @@ function cartStep(lines) {
   const items = lines.map((l) => {
     const idx = S.cart.findIndex(x => x.sku === l.sku), c = catOf(l.cat);
     return h('div', { class: 'line' + (l.gone ? ' gone' : '') }, l.img ? h('div', { class: 'ph' }, h('img', { src: thumb(l.img), alt: '', loading: 'lazy' })) : h('div', { class: 'ph empty', style: { '--c': c?.color } }, icon(c?.icon || 'box', 28)),
-      h('div', null, h('div', { class: 'nm' }, l.name), h('div', { class: 'op' }, [l.brand, ...Object.entries(l.opts || {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(' · ')), h('div', { class: 'op' }, `Cód. ${l.sku}`), l.price != null ? h('div', { class: 'op un' }, `${C.brl(l.price)} por ${C.unitName(l.unit)}${C.isBox(l) ? ` · ${C.fmtArea(l.bx)} m² por caixa` : ''}`) : null,
+      h('div', null, h('div', { class: 'nm' }, l.name), h('div', { class: 'op' }, [l.brand, ...Object.entries(l.opts || {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(' · ')), h('div', { class: 'op' }, `Cód. ${l.sku}`), l.price != null && S.settings.showPrices ? h('div', { class: 'op un' }, `${C.brl(l.price)} por ${C.unitName(l.unit)}${C.isBox(l) ? ` · ${C.fmtArea(l.bx)} m² por caixa` : ''}`) : null,
         l.gone ? h('div', { class: 'warn' }, 'Produto indisponível — será ignorado no pedido') : null,
         h('div', { class: 'row' }, l.gone ? null : qtyControl(l.unit, l.qty, (n) => { S.cart[idx].qty = n; saveCart(); }, true),
-          h('div', { style: { textAlign: 'right', fontWeight: 800 } }, C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, C.CONSULT), C.isBox(l) ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtArea(C.lineArea(l))} m² no total` + (l.price != null ? ` · ${C.brl(l.price)}/cx` : '')) : null)),
-        h('div', { class: 'acts' }, l.multi ? h('button', { onClick: () => editLine(idx) }, icon('edit', 15), 'Editar opções') : null, h('button', { onClick: (e) => { haptic(12); leave(e.currentTarget.closest('.line'), () => { S.cart.splice(idx, 1); saveCart(); }); } }, icon('trash', 15), 'Remover'))));
+          h('div', { style: { textAlign: 'right', fontWeight: 800 } }, !S.settings.showPrices ? null : C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, C.CONSULT), C.isBox(l) ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtArea(C.lineArea(l))} m² no total` + (l.price != null && S.settings.showPrices ? ` · ${C.brl(l.price)}/cx` : '')) : null)),
+        h('div', { class: 'acts' }, l.multi ? h('button', { onClick: () => editLine(idx) }, icon('edit', 15), 'Editar opções') : null, h('button', { onClick: (e) => { haptic(12); leave(e.currentTarget.closest('.line'), () => { const [gone] = S.cart.splice(idx, 1); saveCart(); undoToast(gone, idx); }); } }, icon('trash', 15), 'Remover'))));
   });
-  return [head(`Seu pedido (${lines.length})`), h('div', { class: 'body' }, ...items, h('button', { class: 'btn btn-danger-ghost btn-sm', style: { alignSelf: 'flex-start' }, onClick: () => { if (confirm('Limpar todo o pedido?')) { S.cart = []; saveCart(); } } }, icon('trash', 16), 'Limpar pedido')),
-    h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')), t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} preço a consultar pelo WhatsApp.`) : null,
+  return [head(`Seu pedido (${lines.length})`), h('div', { class: 'body' }, ...items, h('button', { class: 'btn btn-danger-ghost btn-sm', style: { alignSelf: 'flex-start' }, onClick: async () => { if (await confirmDialog({ title: 'Limpar seu pedido?', text: 'Todos os produtos adicionados serão removidos do seu pedido. Essa ação não poderá ser desfeita.', ok: 'Sim, limpar pedido', cancel: 'Manter pedido', tone: 'danger', icon: 'trash' })) { S.cart = []; saveCart(); toast('Pedido limpo.', 'ok'); } } }, icon('trash', 16), 'Limpar pedido')),
+    h('footer', null, !S.settings.showPrices ? null : h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')), S.settings.showPrices && t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} preço a consultar pelo WhatsApp.`) : null,
       h('button', { class: 'btn btn-wa btn-block', disabled: !lines.some(l => !l.gone), onClick: () => { step = 'checkout'; drawCart(); } }, icon('whats', 20), 'Finalizar pelo WhatsApp'), h('button', { class: 'btn btn-ghost btn-block', onClick: closeCart }, 'Continuar comprando'))];
 }
 async function editLine(idx) {
@@ -76,7 +77,7 @@ function checkoutStep(lines) {
   const mkMsg = () => C.buildMessage({ lines: live, form: { ...f, name: f.name || '…', city: f.city || '…', address: f.address || '…' }, store: S.settings, catalog: S.ctx?.title });
   const pv = h('pre'); const upd = () => { pv.textContent = mkMsg(); };
   const radios = ['retirada', 'entrega'].map(v => h('label', null, h('input', { type: 'radio', name: 'mode', value: v, checked: (f.mode || 'retirada') === v, onChange: () => { set('mode', v); toggleAddr(); upd(); } }), v === 'retirada' ? 'Retirar na loja' : 'Receber em casa'));
-  const payRadios = [['avista', 'À vista — 20% de desconto'], ['prazo', 'A prazo']].map(([v, t]) => h('label', null, h('input', { type: 'radio', name: 'pay', value: v, checked: f.pay === v, onChange: () => { set('pay', v); upd(); paintTotal(); } }), t));
+  const payRadios = [['avista', S.settings.showPrices ? 'À vista — 20% de desconto' : 'À vista'], ['prazo', 'A prazo']].map(([v, t]) => h('label', null, h('input', { type: 'radio', name: 'pay', value: v, checked: f.pay === v, onChange: () => { set('pay', v); upd(); paintTotal(); } }), t));
   const form = h('form', { id: 'ckform', novalidate: true, onSubmit: (e) => { e.preventDefault(); submit(); }, onInput: upd, style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
     fieldEl('name', 'Seu nome', inp('name', { autocomplete: 'name', placeholder: 'Como podemos te chamar?' }), true),
     fieldEl('phone', 'Telefone / WhatsApp (opcional)', inp('phone', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '(88) 9 9999-9999' })),
@@ -99,11 +100,12 @@ function checkoutStep(lines) {
     sending = true; const sb = $('#sendbtn'); sb?.classList.add('busy'); sb && (sb.disabled = true);
     setTimeout(() => { sending = false; sb?.classList.remove('busy'); sb && (sb.disabled = false); }, 2500);
     window.open(C.waUrl(S.settings.whatsapp, msg), '_blank', 'noopener');
-    toast('Abrindo o WhatsApp… é só enviar a mensagem.', 'ok');
+    toast('Abrindo o WhatsApp… é só enviar a mensagem.', 'ok', { mk: 'poses/joinha-cintura' });
     if (msg.length > 3000) toast('Pedido longo: se o WhatsApp não preencher tudo, use “Copiar mensagem”.');
   }
   const t = C.cartTotals(live), tot = h('div', { class: 'sumbox' }), fbar = h('div', { class: 'ckamt' });
   function paintTotal() {
+    if (!S.settings.showPrices) { const n = live.length; fbar.replaceChildren(h('small', null, 'Seu pedido'), h('b', null, `${n} ${n === 1 ? 'item' : 'itens'}`)); tot.replaceChildren(); return; }
     const pt = C.payTotals(t.total, f.pay), lb = t.partial ? 'Total parcial' : 'Total';
     fbar.replaceChildren(h('small', null, f.pay === 'avista' && t.priced ? lb + ' à vista' : lb), h('b', null, t.priced ? C.brl(f.pay === 'avista' ? pt.total : t.total) : 'A consultar'));
     tot.replaceChildren(...(t.priced && f.pay === 'avista' ? [
@@ -113,8 +115,19 @@ function checkoutStep(lines) {
   }
   paintTotal();
   const copy = h('button', { type: 'button', class: 'btn btn-ghost btn-block btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(mkMsg()); toast('Mensagem copiada.', 'ok'); } catch { toast('Não foi possível copiar.', 'err'); } } }, icon('copy', 16), 'Copiar mensagem');
-  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('div', { class: 'k-note' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), h('img', { src: '/img/k/clip.webp', alt: '', width: 84, height: 88 })), form, h('div', { class: 'resumo' }, h('h3', null, 'Resumo do pedido'), tot, copy)),
+  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('div', { class: 'k-note' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), h('img', { src: '/img/mascote/poses/prancheta.webp', alt: '', width: 64, height: 99 })), form, h('div', { class: 'resumo' }, h('h3', null, 'Resumo do pedido'), tot, copy)),
     h('footer', { class: 'ckbar' }, fbar, h('button', { class: 'btn btn-wa', id: 'sendbtn', type: 'submit', form: 'ckform' }, icon('whats', 20), h('span', null, 'Enviar pedido'), h('i', { class: 'spin', 'aria-hidden': 'true' })))];
 }
 S.hooks.cart = () => { if (drawer) drawCart(); };
 export { drawCart };
+
+// remoção com desfazer: o item volta na mesma posição (ou soma, se o cliente já o adicionou de novo)
+let undoT = 0;
+function undoToast(line, idx) {
+  const box = document.getElementById('toasts'); if (!box || !line) return;
+  box.querySelectorAll('.undo-t').forEach((x) => x.remove());
+  const t = h('div', { class: 'toast undo-t', role: 'status' }, h('span', { class: 'tx' }, h('b', null, 'Produto removido do pedido'), h('em', null, line.name)),
+    h('button', { type: 'button', class: 'see', onClick: () => { clearTimeout(undoT); t.remove(); const i = S.cart.findIndex((l) => l.sku === line.sku); if (i >= 0) S.cart = C.addLine(S.cart, line); else S.cart.splice(Math.min(idx, S.cart.length), 0, line); saveCart(); toast('Item de volta ao pedido.', 'ok'); } }, 'Desfazer'));
+  box.append(t); requestAnimationFrame(() => t.classList.add('in'));
+  clearTimeout(undoT); undoT = setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 250); }, 5000);
+}
