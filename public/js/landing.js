@@ -43,7 +43,7 @@ export function mount(ctx) {
   const title = h('h1', { class: 'lp-title', style: { '--len': len } }, ...lines.map((ln, li) => h('span', { class: 'ln' + (li ? ' y' : '') },
     ...ln.split(' ').flatMap((w, wi) => [wi ? ' ' : null, h('span', { class: 'mw' }, h('i', { style: { '--i': li * 2 + wi } }, w))]))));
   const picks = [];
-  for (const r of d.rails || []) for (const it of r.items) if (it.img && !picks.some(p => p.id === it.id) && picks.length < 4) picks.push(it);
+  for (const r of d.rails || []) { const it = r.items.find(x => x.img && !x.il); if (it && picks.length < 3) picks.push(it); }
   const floats = picks.map((it, i) => {
     const el = link(itemUrl(it), { class: `lp-prod p${i}`, 'data-depth': [1.1, .7, 1.5, .9][i], 'aria-label': it.n },
       h('span', { class: 'pic' }, h('img', { src: thumb(it.img), alt: '', width: 220, height: 220, decoding: 'async', loading: i < 2 ? 'eager' : 'lazy' })),

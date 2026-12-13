@@ -87,15 +87,15 @@ body.is-landing .footer{margin-top:0}
 .lp.ready .lp-hero [data-r]{opacity:1;transform:none}
 /* produtos reais flutuando */
 .lp-floats{position:absolute;inset:0;z-index:2;pointer-events:none}
-.lp-prod{position:absolute;pointer-events:auto;width:clamp(120px,13vw,200px);display:grid;gap:6px;padding:10px;border-radius:18px;background:rgba(255,255,255,.96);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.4);opacity:0;transform:translate3d(0,40px,0) scale(.9);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(.9s + var(--k,0)*.15s)}
+.lp-prod{position:absolute;pointer-events:auto;width:clamp(110px,10.5vw,150px);display:grid;gap:6px;padding:10px;border-radius:18px;background:rgba(255,255,255,.96);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.4);opacity:0;transform:translate3d(0,40px,0) scale(.9);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(.9s + var(--k,0)*.15s)}
 .lp.ready .lp-prod{opacity:1;transform:translate3d(calc(var(--px)*var(--dx,12)*1px),calc(var(--py)*var(--dy,10)*1px - var(--hp)*var(--dp,80)*1px),0)}
 .lp-prod .pic{aspect-ratio:1;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden}
 .lp-prod img{width:100%;height:100%;object-fit:contain}
 .lp-prod .nm{font-size:11.5px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lp-prod .pr{font-size:12px;font-weight:900;color:var(--blue)}
-.lp-prod.p0{right:14%;top:32%;--k:0;--dx:-26;--dy:-16;--dp:110;rotate:6deg}
-.lp-prod.p1{right:3%;top:58%;--k:1;--dx:18;--dy:14;--dp:60;rotate:-5deg}
-.lp-prod.p2{right:30%;top:66%;--k:2;--dx:-38;--dy:-22;--dp:150;rotate:3deg}
+.lp-prod.p0{right:19%;top:10%;--k:0;--dx:-26;--dy:-16;--dp:110;rotate:6deg}
+.lp-prod.p1{right:3%;top:60%;--k:1;--dx:18;--dy:14;--dp:60;rotate:-5deg}
+.lp-prod.p2{right:24%;top:70%;--k:2;--dx:-38;--dy:-22;--dp:150;rotate:3deg}
 .lp-prod.p3{right:25%;top:12%;--k:3;--dx:22;--dy:12;--dp:90;rotate:-8deg;width:clamp(100px,10vw,150px)}
 .lp-prod:hover{box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 0 3px var(--yellow)}
 .lp-scroll{position:absolute;left:50%;bottom:44px;z-index:3;display:grid;justify-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.3em;transform:translateX(-50%);opacity:calc(1 - var(--hp)*4)}
