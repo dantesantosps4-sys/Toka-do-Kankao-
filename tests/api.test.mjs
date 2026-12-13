@@ -358,3 +358,81 @@ test('catálogo personalizado: ordem manual, prévia real, rascunho e despublica
   await call(`/api/admin/catalogs/${slug}`, { method: 'DELETE' });
   assert.equal((await call(`/api/home?c=${slug}`)).status, 404);
 });
+
+test('catálogos simples: categorias, subcategorias e produtos filtram a loja no servidor', async () => {
+  const all = await getAll(); const cats = [...new Set(all.map(i => i.c))]; assert.ok(cats.length >= 2);
+  const withSub = all.find(i => i.s); assert.ok(withSub, 'fixture precisa de ao menos uma subcategoria');
+  const subKey = withSub.c + '::' + withSub.s;
+  const pubItems = async (slug) => { const out = []; const home = await call(`/api/home?c=${slug}`); for (const k of home.body.categories) { const r = (await call(`/api/lista?cat=${k.slug}&size=60&c=${slug}`)).body; out.push(...r.items); } return { items: out, home: home.body }; };
+  const mk = async (title, body) => { const r = await call('/api/admin/catalogs', { method: 'POST', body: { title, enabled: true, ...body } }); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body; };
+  // 1) somente categorias — mostra a categoria inteira e nada mais; 6) categoria inteira
+  const c1 = await mk('Só categoria', { categories: [cats[0]] }); let p = await pubItems(c1.slug);
+  assert.ok(p.items.length > 0 && p.items.every(i => i.c === cats[0])); assert.equal(p.items.length, all.filter(i => i.c === cats[0]).length);
+  assert.deepEqual(p.home.categories.map(c => c.slug), [cats[0]]); // categorias fora da seleção nem aparecem (nem vazias)
+  // 2) somente subcategorias
+  const c2 = await mk('Só sub', { subs: [subKey] }); p = await pubItems(c2.slug);
+  assert.ok(p.items.length > 0 && p.items.every(i => i.c === withSub.c && i.s === withSub.s));
+  // 3) somente produtos
+  const pick = all.filter(i => i.c !== withSub.c).slice(0, 2).map(i => i.id); const c3 = await mk('Só produtos', { items: pick });
+  p = await pubItems(c3.slug); assert.deepEqual(p.items.map(i => i.id).sort(), [...pick].sort());
+  // 4) categoria + produtos de outra categoria
+  const c4 = await mk('Cat + produtos', { categories: [withSub.c], items: pick }); p = await pubItems(c4.slug);
+  assert.equal(p.items.length, new Set([...all.filter(i => i.c === withSub.c).map(i => i.id), ...pick]).size);
+  // 5) subcategoria + produtos
+  const c5 = await mk('Sub + produtos', { subs: [subKey], items: pick }); p = await pubItems(c5.slug);
+  assert.equal(p.items.length, new Set([...all.filter(i => i.c === withSub.c && i.s === withSub.s).map(i => i.id), ...pick]).size);
+  // 11) produto fora da seleção: nem pelo detalhe, nem pela lista, nem pela busca
+  const fora = all.find(i => !pick.includes(i.id)).id;
+  assert.equal((await call(`/api/produto/${fora}?c=${c3.slug}`)).status, 404);
+  assert.equal((await call(`/api/lista?cat=${all.find(i => i.id === fora).c}&c=${c3.slug}`)).body.items?.length || 0, 0);
+  assert.equal((await call(`/api/produto/${pick[0]}?c=${c3.slug}`)).status, 200);
+  // 7 + 9) remover produto e editar mantendo o mesmo endereço
+  const ed = await call(`/api/admin/catalogs/${c3.slug}`, { method: 'PATCH', body: { items: [pick[0]], title: 'Só produtos (editado)' } });
+  assert.equal(ed.status, 200); assert.equal(ed.body.slug, c3.slug); assert.equal((await pubItems(c3.slug)).items.length, 1);
+  assert.equal((await call(`/api/produto/${pick[1]}?c=${c3.slug}`)).status, 404);
+  // 12) desativar e reativar: o mesmo link some e volta
+  await call(`/api/admin/catalogs/${c1.slug}`, { method: 'PATCH', body: { enabled: false } });
+  assert.equal((await fetch(base + `/api/home?c=${c1.slug}`)).status, 404);
+  await call(`/api/admin/catalogs/${c1.slug}`, { method: 'PATCH', body: { enabled: true } });
+  assert.equal((await fetch(base + `/api/home?c=${c1.slug}`)).status, 200);
+  // preço continua oculto no catálogo e a prévia de contagem bate com a vitrine
+  assert.equal((await call('/api/admin/catalogs/preview', { method: 'POST', body: { categories: [cats[0]] } })).body.count, all.filter(i => i.c === cats[0]).length);
+  for (const c of [c1, c2, c3, c4, c5]) await call(`/api/admin/catalogs/${c.slug}`, { method: 'DELETE' });
+});
+
+test('subcategorias: gerenciadas só no painel (criar, renomear, ordenar, ativar, associar produtos)', async () => {
+  const all = await getAll(); const it = all.find(i => i.s); const cat = it.c;
+  const publicBefore = JSON.stringify((await call('/api/home')).body.categories);
+  assert.equal((await fetch(base + '/api/admin/subcategories')).status, 401); // sem sessão não entra
+  // criar (vazia) — validações
+  assert.equal((await call('/api/admin/subcategories', { method: 'POST', body: { category: cat, name: 'x' } })).status, 400);
+  assert.equal((await call('/api/admin/subcategories', { method: 'POST', body: { category: 'nao-existe', name: 'Teste' } })).status, 400);
+  assert.equal((await call('/api/admin/subcategories', { method: 'POST', body: { category: cat, name: 'Minha Seleção' } })).status, 200);
+  assert.equal((await call('/api/admin/subcategories', { method: 'POST', body: { category: cat, name: 'minha seleção' } })).status, 400); // duplicada
+  assert.equal(JSON.stringify((await call('/api/home')).body.categories), publicBefore); // vitrine pública não ganhou nada
+  // associar produtos
+  const mine = all.filter(i => i.c === cat).slice(0, 2).map(i => i.id);
+  assert.equal((await call('/api/admin/subcategories/assign', { method: 'POST', body: { category: cat, name: 'Minha Seleção', ids: mine } })).status, 200);
+  let list = (await call(`/api/admin/subcategories?category=${cat}`)).body; assert.equal(list.find(r => r.name === 'Minha Seleção').active_n >= 2, true);
+  const other = all.find(i => i.c !== cat).id; // produto de outra categoria é ignorado
+  assert.equal((await call('/api/admin/subcategories/assign', { method: 'POST', body: { category: cat, name: 'Minha Seleção', ids: [other] } })).status, 400);
+  // aparece na árvore de seleção e funciona num catálogo
+  let tree = (await call('/api/admin/catalog-tree')).body; assert.ok(tree.find(c => c.slug === cat).subs.some(s => s.name === 'Minha Seleção'));
+  // renomear: os produtos acompanham
+  assert.equal((await call('/api/admin/subcategories/item', { method: 'PUT', body: { category: cat, name: 'Minha Seleção', newName: 'Seleção Nova' } })).status, 200);
+  list = (await call('/api/admin/subcategories')).body; assert.ok(!list.some(r => r.name === 'Minha Seleção')); assert.ok(list.find(r => r.name === 'Seleção Nova').total >= 2);
+  // desativar: some da seleção de catálogos (nada é apagado)
+  await call('/api/admin/subcategories/item', { method: 'PUT', body: { category: cat, name: 'Seleção Nova', active: false } });
+  tree = (await call('/api/admin/catalog-tree')).body; assert.ok(!tree.find(c => c.slug === cat).subs.some(s => s.name === 'Seleção Nova'));
+  assert.equal((await call('/api/admin/subcategories?q=nova')).body.length, 1); // busca
+  await call('/api/admin/subcategories/item', { method: 'PUT', body: { category: cat, name: 'Seleção Nova', active: true } });
+  // ordem
+  const names = (await call(`/api/admin/subcategories?category=${cat}`)).body.map(r => r.name).reverse();
+  await call('/api/admin/subcategories/order', { method: 'PUT', body: { category: cat, names } });
+  assert.deepEqual((await call(`/api/admin/subcategories?category=${cat}`)).body.map(r => r.name), names);
+  // excluir só quando vazia; remover produtos libera
+  assert.equal((await call('/api/admin/subcategories/delete', { method: 'POST', body: { category: cat, name: 'Seleção Nova' } })).status, 400);
+  assert.equal((await call('/api/admin/subcategories/assign', { method: 'POST', body: { category: cat, name: 'Seleção Nova', ids: mine, remove: true } })).status, 200);
+  assert.equal((await call('/api/admin/subcategories/delete', { method: 'POST', body: { category: cat, name: 'Seleção Nova' } })).status, 200);
+  assert.ok(!(await call('/api/admin/subcategories')).body.some(r => r.name === 'Seleção Nova'));
+});

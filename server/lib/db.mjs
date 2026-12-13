@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE INDEX IF NOT EXISTS ix_products_active ON products(active, category);
 CREATE INDEX IF NOT EXISTS ix_products_grp ON products(grp);
 CREATE TABLE IF NOT EXISTS categories (slug text PRIMARY KEY, name text NOT NULL, icon text, color text, position int DEFAULT 0, visible boolean DEFAULT true);
+CREATE TABLE IF NOT EXISTS subcategories (category text NOT NULL, name text NOT NULL, position int DEFAULT 999, active boolean DEFAULT true, PRIMARY KEY (category, name));
 CREATE TABLE IF NOT EXISTS catalogs (
   slug text PRIMARY KEY, title text NOT NULL, note text, rules jsonb NOT NULL, enabled boolean DEFAULT true, views int DEFAULT 0,
   created_by text, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());

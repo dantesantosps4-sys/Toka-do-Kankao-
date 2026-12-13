@@ -425,6 +425,79 @@ export function createApp(db) {
     const n = await db.run('UPDATE products SET sub=$1,cat_manual=true WHERE category=$2 AND sub=$3', [to, req.params.slug, from]);
     await rebuildGroups(db); await invalidate(); res.json({ updated: n });
   }));
+  // ---------- subcategorias (somente painel; a vitrine pública não muda) ----------
+  // A subcategoria de cada produto continua sendo o campo products.sub; a tabela guarda ordem, situação e subcategorias ainda vazias.
+  const subList = async () => {
+    const cats = await db.all('SELECT slug,name,position FROM categories ORDER BY position');
+    const used = await db.all('SELECT category, sub name, COUNT(*)::int total, SUM(CASE WHEN active THEN 1 ELSE 0 END)::int active FROM products WHERE sub IS NOT NULL AND sub<>\'\' GROUP BY category, sub');
+    const meta = new Map((await db.all('SELECT * FROM subcategories')).map(r => [r.category + '::' + r.name, r]));
+    const rows = new Map();
+    for (const u of used) rows.set(u.category + '::' + u.name, { category: u.category, name: u.name, total: u.total, active_n: u.active });
+    for (const m of meta.values()) if (!rows.has(m.category + '::' + m.name)) rows.set(m.category + '::' + m.name, { category: m.category, name: m.name, total: 0, active_n: 0 });
+    const catIdx = new Map(cats.map(c => [c.slug, c])), cards = new Map();
+    for (const it of (await getStore()).items) if (it.s) cards.set(it.c + '::' + it.s, (cards.get(it.c + '::' + it.s) || 0) + 1);
+    return [...rows.values()].filter(r => catIdx.has(r.category)).map(r => { const m = meta.get(r.category + '::' + r.name); return { ...r, cards: cards.get(r.category + '::' + r.name) || 0, categoryName: catIdx.get(r.category).name, catPos: catIdx.get(r.category).position, position: m ? m.position : 999, active: m ? !!m.active : true }; })
+      .sort((a, b) => a.catPos - b.catPos || a.position - b.position || a.name.localeCompare(b.name, 'pt-BR'));
+  };
+  const subOk = async (category, name) => { if (!(await db.get('SELECT 1 x FROM categories WHERE slug=$1', [category]))) return 'Categoria inválida.'; if (!name || name.length < 2) return 'Informe o nome da subcategoria (mínimo 2 letras).'; return null; };
+  const subUp = (category, name, position, active) => db.run('INSERT INTO subcategories(category,name,position,active) VALUES ($1,$2,$3,$4) ON CONFLICT(category,name) DO UPDATE SET position=EXCLUDED.position, active=EXCLUDED.active', [category, name, position, active]);
+  admin.get('/subcategories', wrap(async (req, res) => {
+    const q = normalize(req.query.q || ''), cat = req.query.category;
+    res.json((await subList()).filter(r => (!cat || r.category === cat) && (!q || normalize(r.name + ' ' + r.categoryName).includes(q))));
+  }));
+  admin.post('/subcategories', wrap(async (req, res) => {
+    const category = str(req.body?.category, 60), name = str(req.body?.name, 80), err = await subOk(category, name); if (err) return bad(res, err);
+    const all = await subList(); if (all.some(r => r.category === category && normalize(r.name) === normalize(name))) return bad(res, 'Já existe uma subcategoria com este nome nesta categoria.');
+    const pos = Math.max(0, ...all.filter(r => r.category === category).map(r => r.position === 999 ? 0 : r.position)) + 1;
+    await subUp(category, name, pos, true); await invalidate(); res.json({ ok: true });
+  }));
+  admin.put('/subcategories/item', wrap(async (req, res) => {
+    const b = req.body || {}, category = str(b.category, 60), name = str(b.name, 80), err = await subOk(category, name); if (err) return bad(res, err);
+    const cur = (await subList()).find(r => r.category === category && r.name === name); if (!cur) return bad(res, 'Subcategoria não encontrada.', 404);
+    let target = name; const nn = b.newName === undefined ? null : str(b.newName, 80);
+    if (nn && nn !== name) {
+      if (nn.length < 2) return bad(res, 'Nome muito curto.');
+      if ((await subList()).some(r => r.category === category && r.name !== name && normalize(r.name) === normalize(nn))) return bad(res, 'Já existe uma subcategoria com este nome nesta categoria.');
+      await db.run('UPDATE products SET sub=$1,cat_manual=true WHERE category=$2 AND sub=$3', [nn, category, name]);
+      await db.run('DELETE FROM subcategories WHERE category=$1 AND name=$2', [category, name]); target = nn; await rebuildGroups(db);
+    }
+    await subUp(category, target, Number.isFinite(+b.position) ? +b.position : cur.position, b.active === undefined ? cur.active : !!b.active);
+    await invalidate(); res.json({ ok: true, name: target });
+  }));
+  admin.put('/subcategories/order', wrap(async (req, res) => {
+    const category = str(req.body?.category, 60), names = Array.isArray(req.body?.names) ? req.body.names.map(n => String(n).slice(0, 80)) : [];
+    const all = (await subList()).filter(r => r.category === category); if (!all.length) return bad(res, 'Categoria sem subcategorias.');
+    let i = 0; for (const n of names) { const r = all.find(x => x.name === n); if (r) await subUp(category, n, ++i, r.active); }
+    await invalidate(); res.json({ ok: true });
+  }));
+  admin.post('/subcategories/delete', wrap(async (req, res) => {
+    const category = str(req.body?.category, 60), name = str(req.body?.name, 80);
+    const cur = (await subList()).find(r => r.category === category && r.name === name); if (!cur) return bad(res, 'Subcategoria não encontrada.', 404);
+    if (cur.total > 0) return bad(res, `Esta subcategoria tem ${cur.total} produto(s). Mova os produtos para outra subcategoria ou desative-a.`);
+    await db.run('DELETE FROM subcategories WHERE category=$1 AND name=$2', [category, name]); await invalidate(); res.json({ ok: true });
+  }));
+  // associa (ou remove) produtos de uma subcategoria; só aceita produtos da mesma categoria
+  admin.post('/subcategories/assign', wrap(async (req, res) => {
+    const category = str(req.body?.category, 60), name = str(req.body?.name, 80), remove = !!req.body?.remove, err = await subOk(category, name); if (err) return bad(res, err);
+    const ids = new Set(Array.isArray(req.body?.ids) ? req.body.ids.map(String).slice(0, 5000) : []); if (!ids.size) return bad(res, 'Selecione ao menos um produto.');
+    const skus = []; for (const it of (await getStore()).items) if (ids.has(it.id) && it.c === category) for (const v of it.v) skus.push(v.sku);
+    if (!skus.length) return bad(res, 'Nenhum dos produtos selecionados pertence a esta categoria.');
+    if (!remove && !(await subList()).some(r => r.category === category && r.name === name)) await subUp(category, name, 999, true);
+    const pp = P(), ph = skus.map(k => pp.p(k)).join(',');
+    const n = await db.run(`UPDATE products SET sub=${pp.p(remove ? null : name)},cat_manual=true WHERE category=${pp.p(category)} AND sku IN (${ph})`, pp.a);
+    await rebuildGroups(db); await invalidate(); res.json({ updated: n });
+  }));
+  // árvore para o seletor de catálogos: categorias e subcategorias ativas com a contagem real da vitrine
+  admin.get('/catalog-tree', wrap(async (req, res) => {
+    const s = await getStore(), meta = await subList(), out = [];
+    for (const c of s.categories) {
+      const cnt = new Map(); for (const it of s.items) if (it.c === c.slug && it.s) cnt.set(it.s, (cnt.get(it.s) || 0) + 1);
+      const subs = [...cnt].map(([name, count]) => { const m = meta.find(r => r.category === c.slug && r.name === name); return { name, count, position: m ? m.position : 999, active: m ? m.active : true }; })
+        .filter(x => x.active).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'pt-BR'));
+      out.push({ slug: c.slug, name: c.name, count: c.count, subs });
+    }
+    res.json(out);
+  }));
   admin.get('/brands', wrap(async (req, res) => res.json(await db.all("SELECT brand name, COUNT(*)::int total, SUM(CASE WHEN active THEN 1 ELSE 0 END)::int active FROM products WHERE brand IS NOT NULL AND brand<>'' GROUP BY brand ORDER BY total DESC"))));
   admin.post('/brands/rename', wrap(async (req, res) => {
     const from = str(req.body?.from, 80), to = str(req.body?.to, 80); if (!from || !to) return bad(res, 'Informe os nomes.');

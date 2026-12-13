@@ -1,5 +1,6 @@
 // Biblioteca de mídia do painel: área de envio própria (sem seletor nativo à mostra), seletor de imagens em janela
 // e gerenciador completo. Carregado só quando o vendedor usa imagens.
+import { confirmDialog } from './confirm.js';
 import { h, $, toast } from './dom.js';
 import { icon } from './icons.js';
 
@@ -128,8 +129,8 @@ function library({ pick, multiple, startFolder, onChange }) {
   }
   async function removeFiles(files) {
     const ids = files.map(f => f.id), inUse = files.filter(f => f.uses?.length);
-    const msg = inUse.length ? `${inUse.length} dos ${files.length} arquivo(s) estão em uso (produtos, banners, categorias…). Excluir remove a imagem desses lugares. Continuar?` : `Excluir ${files.length} arquivo(s) da biblioteca? Esta ação não pode ser desfeita.`;
-    if (!confirm(msg)) return;
+    const msg = inUse.length ? `${inUse.length} dos ${files.length} arquivo(s) estão em uso (produtos, banners, categorias…). Excluir remove a imagem desses lugares.` : `Excluir ${files.length} arquivo(s) da biblioteca? Esta ação não pode ser desfeita.`;
+    if (!(await confirmDialog({ title: inUse.length ? 'Excluir arquivos em uso?' : (files.length === 1 ? 'Excluir este arquivo?' : `Excluir ${files.length} arquivos?`), text: msg, ok: 'Sim, excluir', cancel: 'Manter arquivos', tone: 'danger', icon: 'trash' }))) return;
     await ctx.safe(async () => { await ctx.api('/media/delete', { method: 'POST', body: { ids, force: true } }); st.sel.clear(); st.cur = null; toast('Arquivo(s) excluído(s).', 'ok'); await load(true); })();
   }
   const up = uploader({ keepAlpha: false, label: 'Arraste as imagens para cá ou clique para escolher', send: (file, prog) => { const fd = new FormData(); fd.append('file', file); fd.append('folder', st.upFolder); fd.append('name', file.name.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ')); return xhrUpload('/media', fd, prog); },
