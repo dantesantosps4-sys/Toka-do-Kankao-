@@ -718,3 +718,27 @@ body:has(.drawer.in) .toast{transform:translateY(10px)}body:has(.drawer.in) .toa
 .ck-dlg{max-width:520px;max-height:88dvh;overflow:auto;padding:20px}.ck-sub{font-size:14px;opacity:.8;margin:6px 0 10px}
 @media (prefers-reduced-motion:reduce){.cookiebar{transition:none}}
 @media (min-width:700px){.cookiebar{grid-template-columns:1fr auto;align-items:center}.cb-btns{flex-wrap:nowrap}}
+
+/* ===== REBRANDING: tokens centrais extraídos da logo oficial (amostragem de pixels) =====
+   azul-royal #0C0C9C…#0C24CC · navy #0C0C54 · amarelo #FCE40C/#FCFC0C · vermelho #FC0C0C · branco.
+   Tudo no site lê estes tokens; para ajustar a marca, mude só aqui. */
+:root{
+  --brand-primary:#1818B4;--brand-primary-dark:#0F0F86;--brand-primary-light:#3A4CE0;--brand-navy:#0B0B48;
+  --brand-accent:#FFE30F;--brand-accent-dark:#E6C700;--brand-secondary:#C8101A;
+  --surface:#fff;--surface-alt:#F5F6FC;--text:#0B0B2E;--text-muted:#464968;--border:#DFE1F0;
+  --success:#12805C;--warning:#8A5A00;--danger:#B3121B;--focus:#0F0F86;--on-accent:#0B0B2E;
+  /* mapeia a escala antiga para a nova paleta */
+  --blue:var(--brand-primary);--blue-600:var(--brand-primary-dark);--blue-700:#0B0B6B;--blue-900:var(--brand-navy);--blue-100:#E6E8FF;--blue-50:#F2F3FF;
+  --yellow:var(--brand-accent);--yellow-600:var(--brand-accent-dark);--red:var(--brand-secondary);--red-50:#FDECEC;
+  --ink:var(--text);--ink-2:var(--text-muted);--ink-3:#5C5F82;--line:var(--border);--bg:var(--surface-alt);--card:var(--surface);--ok:var(--success);
+}
+:focus-visible{outline-color:var(--focus)}
+/* botão principal = amarelo da marca com texto escuro; secundário = azul da marca */
+.btn-primary{background:var(--brand-accent);color:var(--on-accent);box-shadow:0 3px 0 var(--brand-accent-dark),0 0 0 1.5px rgba(11,11,72,.18)}
+.btn-primary:hover{background:#FFEC52;box-shadow:0 4px 0 var(--brand-accent-dark),0 0 0 1.5px rgba(11,11,72,.25)}
+.btn-primary:active{box-shadow:0 1px 0 var(--brand-accent-dark),0 0 0 1.5px rgba(11,11,72,.25)}
+.btn-primary::after{background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%)}
+.btn-ghost{color:var(--brand-primary);box-shadow:inset 0 0 0 2px var(--brand-primary)}
+.btn-ghost:hover{background:var(--blue-50);box-shadow:inset 0 0 0 2px var(--brand-primary-dark)}
+.btn-wa{background:#0F7A40}.btn-wa:hover{background:#0B6334}
+meta{color:var(--brand-primary)}
