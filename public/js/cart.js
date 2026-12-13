@@ -38,7 +38,7 @@ function cartStep(lines) {
   });
   return [head(`Seu pedido (${lines.length})`), h('div', { class: 'body' }, ...items, h('button', { class: 'btn btn-danger-ghost btn-sm', style: { alignSelf: 'flex-start' }, onClick: () => { if (confirm('Limpar todo o pedido?')) { S.cart = []; saveCart(); } } }, icon('trash', 16), 'Limpar pedido')),
     h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')), t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} preço a consultar pelo WhatsApp.`) : null,
-      h('button', { class: 'btn btn-wa btn-block', disabled: !lines.some(l => !l.gone), onClick: () => { step = 'checkout'; drawCart(); } }, icon('whats', 20), 'Finalizar pedido'), h('button', { class: 'btn btn-ghost btn-block', onClick: closeCart }, 'Continuar comprando'))];
+      h('button', { class: 'btn btn-wa btn-block', disabled: !lines.some(l => !l.gone), onClick: () => { step = 'checkout'; drawCart(); } }, icon('whats', 20), 'Finalizar pelo WhatsApp'), h('button', { class: 'btn btn-ghost btn-block', onClick: closeCart }, 'Continuar comprando'))];
 }
 async function editLine(idx) {
   const old = S.cart[idx]; let it;
@@ -89,7 +89,7 @@ function checkoutStep(lines) {
       h('div', { class: 'sumrow' }, h('span', null, lb + ' à vista'), h('b', null, C.brl(pt.total)))] : [h('div', { class: 'sumrow' }, h('span', null, lb), h('b', null, t.priced ? C.brl(t.total) : 'A consultar'))]));
   }
   paintTotal();
-  return [head('Finalizar pedido', true), h('div', { class: 'body' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), form),
+  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), form),
     h('footer', null, tot,
       h('button', { class: 'btn btn-wa btn-block', type: 'submit', form: 'ckform' }, icon('whats', 20), 'Finalizar pedido pelo WhatsApp'),
       h('button', { class: 'btn btn-ghost btn-block btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(mkMsg()); toast('Mensagem copiada.', 'ok'); } catch { toast('Não foi possível copiar.', 'err'); } } }, icon('copy', 16), 'Copiar mensagem'))];

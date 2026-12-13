@@ -278,3 +278,17 @@ test('vercel.json encaminha todas as rotas de página do app (inclui /loja)', ()
   const rw = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).rewrites.map(r => r.source);
   for (const r of ['/', '/loja', '/busca', '/carrinho', '/ofertas', '/categoria/:path*', '/produto/:path*', '/catalogo/:path*']) assert.ok(rw.includes(r), 'falta rewrite: ' + r);
 });
+
+test('busca: sugestões trazem itens prontos para o carrinho; busca vazia lista o catálogo todo', async () => {
+  const sg = (await call('/api/sugestoes?q=tinta')).body;
+  assert.ok(sg.items.length > 0);
+  for (const it of sg.items) assert.ok('id' in it && 'n' in it && 'nv' in it && Array.isArray(it.v), 'item sem formato de card');
+  const all = (await call('/api/lista?q=&page=1')).body;
+  assert.ok(all.total >= sg.items.length && all.items.length > 0, 'busca vazia deve listar o catálogo');
+  const none = (await call('/api/lista?q=zzzxxqq&page=1')).body; assert.equal(none.total, 0);
+});
+
+test('shell sem barra inferior nem botão flutuante de carrinho', () => {
+  const js = fs.readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(js, /tabbar|fabcart/);
+});
