@@ -553,3 +553,66 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
 .lp-k.has3d .k3d{opacity:1}.lp-k.has3d .kb{visibility:hidden}.lp-k.has3d .sh{display:none}
 @media(prefers-reduced-motion:reduce){.lp-k .k3d{transition:none}}
 @media(max-width:899px){.lp-k .k3d{left:-42%;right:-8%;height:130%}}
+
+/* ===== MOBILE (≤600px): acabamento premium — só celular; desktop intocado ===== */
+@media(max-width:600px){
+  /* 1ª dobra: título, busca, ações e mascote juntos na mesma tela */
+  .lp-hero{min-height:calc(100svh - var(--hd))}
+  .lp-hero-in{grid-template-columns:minmax(0,1fr)}
+  .lp-hero-in>*{min-width:0}
+  .lp-hero-in{padding-top:22px;padding-bottom:min(54vw,230px);gap:12px}
+  .lp-title{font-size:clamp(40px,calc(86vw / var(--len) / .78),64px)}
+  .lp-sub{font-size:14.5px;line-height:1.45;max-width:30ch;margin:0;text-wrap:pretty}
+  .lp-find{gap:8px}
+  .lp-find{grid-template-columns:minmax(0,1fr);width:calc(100% + 40px);max-width:none;margin-inline:-20px;padding-inline:20px;box-sizing:border-box}
+  .lp-find .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-20px;padding:2px 20px 4px;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 28px),transparent)}
+  .lp-find .chips::-webkit-scrollbar{display:none}
+  .lp-find .chip{flex:none;scroll-snap-align:start;min-height:38px;display:inline-flex;align-items:center;padding:0 16px;font-size:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+  .lp-actions{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:10px;width:100%;max-width:340px}
+  .lp-cta{justify-content:space-between;min-height:54px;font-size:15px;letter-spacing:0;white-space:nowrap;padding:12px 12px 12px 20px}
+  .lp-hero{align-items:start}
+  .lp-sec-h a,.lp-sec-h .more{white-space:nowrap}
+  .lp-ghost{font-size:0;gap:0;padding:0;width:54px;height:54px;min-height:54px;justify-content:center;border-radius:50%;background:rgba(31,175,90,.18);border-color:rgba(31,175,90,.7)}
+  .lp-ghost svg{width:24px;height:24px}
+  .lp-k{width:min(46vw,210px);right:3vw}
+  .lp-roof{opacity:.35}
+
+  /* faixas fantasma: mais legíveis e sem corte brusco */
+  .lp-mq{font-size:clamp(34px,10vw,48px)}
+
+  /* seções: ritmo e hierarquia */
+  .lp-uni{padding:30px 0 44px}
+  .lp-uni-t h2{font-size:clamp(28px,8.6vw,38px);line-height:1.02;text-wrap:balance}
+  .lp-nums{gap:8px}
+  .lp-num{padding:14px 10px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .lp-cats{padding:40px 0 70px}
+  .lp-cats h2{font-size:clamp(28px,8.6vw,38px);text-wrap:balance}
+
+  /* categorias: faixa de cor + ícone com mais presença */
+  .lp .lp-cat{position:relative;border-radius:18px;padding:12px 10px 12px 14px;box-shadow:0 14px 26px -16px rgba(0,0,40,.7),inset 0 0 0 1px rgba(255,255,255,.6)}
+  .lp .lp-cat::after{content:'';position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+  .lp .lp-cat .ic{background:linear-gradient(145deg,color-mix(in srgb,var(--c) 10%,#fff),color-mix(in srgb,var(--c) 24%,#fff))}
+
+  /* destaques: painel claro sobe sobre o azul com cantos arredondados */
+  .lp-feat{position:relative;margin-top:-34px;border-radius:30px 30px 0 0;padding:34px 0 20px;box-shadow:0 -18px 40px -20px rgba(0,0,60,.55)}
+  .lp-feat::before{content:'';position:absolute;top:10px;left:50%;width:44px;height:4px;border-radius:4px;background:rgba(24,24,180,.18);transform:translateX(-50%)}
+  .lp-sec-h h2{font-size:clamp(24px,7vw,30px);letter-spacing:-.02em}
+
+  /* cards de produto no celular */
+  .lp-grid .card{border:0;border-radius:20px;box-shadow:0 14px 28px -18px rgba(24,24,120,.45),0 2px 6px rgba(24,24,120,.06)}
+  .lp-grid .card .b{padding:12px 12px 14px}
+  .lp-grid .card .nm{font-size:14px;font-weight:800;letter-spacing:-.005em;min-height:0}
+  .lp-grid .card .quick,.lp-grid .card .btn{border-radius:12px}
+  .lp-grid .card .quick{background:var(--blue,#1818B4);color:#fff;border-color:transparent;font-weight:800}
+}
+
+/* ===== MOBILE: espaço reservado para foto (sem foto) com mais acabamento ===== */
+@media(max-width:760px){
+  .ph.empty{background:
+      radial-gradient(60% 60% at 50% 42%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%),
+      repeating-linear-gradient(135deg,color-mix(in srgb,var(--c,#2D2DFF) 7%,#fff) 0 10px,color-mix(in srgb,var(--c,#2D2DFF) 15%,#fff) 10px 20px);
+    gap:0}
+  .ph.empty svg{width:44px;height:44px;padding:16px;box-sizing:content-box;border-radius:50%;background:#fff;color:var(--c,var(--blue));opacity:1;box-shadow:0 10px 22px -10px color-mix(in srgb,var(--c,#2D2DFF) 70%,#000),0 0 0 6px rgba(255,255,255,.55)}
+  .ph.empty small{bottom:10px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.82);color:var(--ink-2);opacity:1;font-size:10.5px;letter-spacing:.02em}
+}
+@media(max-width:380px){.lp-kicker{font-size:11px;letter-spacing:.02em;padding:6px 10px;gap:8px}.lp-find form input{font-size:15px}.lp-find form button{padding-inline:14px}}
