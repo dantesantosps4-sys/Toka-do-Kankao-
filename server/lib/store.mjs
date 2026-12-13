@@ -2,7 +2,8 @@
 import { getSettings, getVersion } from './db.mjs';
 import { saleModel, UNIT_INFO } from './sale.mjs';
 import { renderKey, axisLabel, accent } from './attrs.mjs';
-import { normalize } from './taxonomy.mjs';
+import { normalize, PENDING } from './taxonomy.mjs';
+const HIDDEN = new Set([PENDING]);
 import { buildIndex } from '../../public/js/core.mjs';
 
 export const UNIT_LABEL = Object.fromEntries(Object.entries(UNIT_INFO).map(([k, v]) => [k, v[0]]));
@@ -17,7 +18,8 @@ export async function buildStore(db) {
   const ver = await getVersion(db);
   const settings = await getSettings(db);
   const showPrices = settings.show_prices !== '0';
-  const cats = await db.all('SELECT slug,name,icon,color,position,image FROM categories WHERE visible=true ORDER BY position');
+  // categorias internas (ex.: "Revisão pendente") nunca entram na vitrine pública; os dados continuam no banco e no painel
+  const cats = (await db.all('SELECT slug,name,icon,color,position,image FROM categories WHERE visible=true ORDER BY position')).filter(c => !HIDDEN.has(c.slug));
   const rows = await db.all('SELECT sku,name,brand,category,sub,unit,price,box_m2,price_basis,image,image_source,gallery,attrs,fkey,grp,featured,description,manufacturer,model,mfr_code,ref,barcode,gtin_ok FROM products WHERE active=true');
   const groups = new Map(), items = [];
   for (const r of rows) {

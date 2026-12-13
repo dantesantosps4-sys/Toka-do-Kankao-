@@ -63,6 +63,18 @@ test('colunas de custo/fiscais nunca chegam à loja pública', async () => {
   const raw = JSON.stringify(await detailAll()) + JSON.stringify((await call('/api/home')).body);
   assert.ok(!/\b(cost|custo|ncm)\b/i.test(raw)); assert.ok(!raw.includes('"60"'));
 });
+test('"Revisão pendente" fica fora da vitrine pública (dados preservados)', async () => {
+  const before = (await call('/api/home')).body;
+  await db.run("UPDATE products SET category='revisao-pendente',sub='' WHERE sku='007'"); await bumpVersion(db);
+  const home = (await call('/api/home')).body;
+  assert.ok(!home.categories.some(c => c.slug === 'revisao-pendente' || /revis/i.test(c.name)));
+  assert.equal((await call('/api/lista?cat=revisao-pendente')).body.total ?? 0, 0);
+  assert.ok(!JSON.stringify((await call('/api/sugestoes?q=martelo')).body).includes('MARTELO'));
+  assert.equal((await call('/api/produto/p007')).status, 404);
+  const row = await db.all("SELECT active FROM products WHERE sku='007'"); assert.equal(row[0].active, true); // nada apagado nem desativado
+  await db.run("UPDATE products SET category='ferramentas' WHERE sku='007'"); await bumpVersion(db);
+  assert.ok(before.categories.length >= 1);
+});
 test('loja pública só tem produtos ativos e agrupa variações', async () => {
   const body = { items: await detailAll() }; const skus = body.items.flatMap(i => i.v.map(v => v.sku));
   assert.ok(!skus.includes('004') && !skus.includes('008') && skus.includes('001'));
