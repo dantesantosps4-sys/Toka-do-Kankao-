@@ -284,6 +284,7 @@ function listView({ cat, sub, query, q }, alive) {
     countEl.textContent = `${total.toLocaleString('pt-BR')} ${total === 1 ? 'produto' : 'produtos'}`;
     filterPanel(); listEl.replaceChildren();
     if (!r.items.length) { listEl.append(emptyBox()); return; }
+    if (r.via && !r.corrected) listEl.append(h('div', { class: 'fixnote via', role: 'status' }, icon('info', 16), h('span', null, r.via.amb ? [h('b', null, '“' + r.via.term + '”'), ' pode ser mais de um produto. Mostramos o que temos; para refinar: ', ...r.via.options.flatMap((o, i) => [i ? ' · ' : '', link(url('/busca?q=' + encodeURIComponent(o)), { class: 'vopt' }, o)])] : ['Mostrando ', h('b', null, r.via.tec), ' para “' + r.via.term + '”.'])));
     if (r.corrected) listEl.append(h('p', { class: 'fixnote', role: 'status' }, icon('info', 16), h('span', null, 'Não achamos “', query, '”. Mostrando resultados para ', h('b', null, '“' + r.corrected + '”'), '.')));
     const grid = h('div', { class: 'grid' }, ...r.items.map((x, i) => card(x, i, i < 2))); listEl.append(grid); moreBtn(grid, r.items.length);
   }

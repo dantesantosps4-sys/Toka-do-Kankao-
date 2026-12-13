@@ -656,3 +656,5 @@ body:has(.stickybuy) #toasts{bottom:calc(88px + env(safe-area-inset-bottom))}
 @media(max-width:899px){.filters.open{box-shadow:0 0 0 100vmax rgba(14,15,43,.5),0 -10px 30px rgba(14,15,43,.25)!important;animation:sheetUp .28s cubic-bezier(.25,1,.5,1)}}
 @keyframes sheetUp{from{transform:translateY(24px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.filters.open{animation:none}}
+
+.fixnote.via{background:#eef3ff;border-color:#c4d3fb}.fixnote .vopt{font-weight:800;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
