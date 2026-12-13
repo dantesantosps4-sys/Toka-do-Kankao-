@@ -1,3 +1,4 @@
+process.env.KK_PRICES = '1'; // os testes validam o cálculo de preços (ocultos só na interface)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

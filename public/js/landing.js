@@ -63,7 +63,7 @@ export function mount(ctx) {
   const floats = picks.map((it, i) => {
     const el = link(itemUrl(it), { class: `lp-prod p${i}`, 'data-depth': [1.1, .7, 1.5, .9][i], 'aria-label': it.n },
       h('span', { class: 'pic' }, h('img', { src: thumb(it.img), alt: '', width: 220, height: 220, decoding: 'async', loading: 'eager', crossorigin: 'anonymous' })),
-      h('span', { class: 'nm' }, it.n), h('span', { class: 'pr' }, priceText(it)));
+      h('span', { class: 'nm' }, it.n), S.settings.showPrices ? h('span', { class: 'pr' }, priceText(it)) : null);
     el.classList.add('free'); cutout(el.querySelector('img'));
     return el;
   });
@@ -135,7 +135,7 @@ export function mount(ctx) {
   const rf2 = roofDiv('#fff', 'var(--bg)');
   const rf3 = roofDiv('var(--bg)', 'var(--blue)');
   // ---------- âncoras integradas ao cabeçalho (sem barra extra; só telas largas) ----------
-  const anchors = [['lp-categorias', 'Categorias'], ['lp-destaques', 'Destaques'], ['lp-oferta', 'Oferta'], ['lp-como', 'Como comprar'], ['lp-loja', 'Loja']];
+  const anchors = [['lp-categorias', 'Categorias'], ['lp-destaques', 'Destaques'], ['lp-como', 'Como comprar'], ['lp-loja', 'Loja']];
   const jump = (id) => (e) => { e.preventDefault(); const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' }); };
   const alinks = anchors.map(([id, t]) => h('a', { href: '#' + id, 'data-id': id, onClick: jump(id) }, t));
   const hnav = h('nav', { class: 'lp-hnav', 'aria-label': 'Seções da página' }, ...alinks);
@@ -174,14 +174,14 @@ export function mount(ctx) {
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
 
-  root.append(hero, uni, pin, feat, wall, deal, more, rf1, how, rf2, inst, rf3, fin);
+  root.append(hero, uni, pin, feat, wall, ...(S.settings.showPrices ? [deal] : []), more, rf1, how, rf2, inst, rf3, fin);
   // títulos de seção: revelação por máscara, palavra por palavra
   root.querySelectorAll('h2[data-r]').forEach((el) => {
     if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';
     const ws = el.textContent.trim().split(/\s+/); el.setAttribute('aria-label', el.textContent.trim());
     el.replaceChildren(...ws.flatMap((w, i) => [i ? ' ' : null, h('span', { class: 'mw', 'aria-hidden': 'true' }, h('i', { style: { '--i': i } }, w))]));
   });
-  [deal, inst, fin].forEach((el) => { el.classList.add('lp-cur'); el.dataset.cur = ''; });
+  [...(S.settings.showPrices ? [deal] : []), inst, fin].forEach((el) => { el.classList.add('lp-cur'); el.dataset.cur = ''; });
 
   // ---------- motor de animação (só quando há movimento permitido) ----------
   // revelação por entrada na tela

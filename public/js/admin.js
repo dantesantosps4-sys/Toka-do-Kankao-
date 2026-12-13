@@ -70,7 +70,7 @@ async function painel() {
     h('div', { class: 'panel' }, h('h2', null, 'Atalhos'), h('div', { class: 'row' },
       h('button', { class: 'btn btn-primary', onClick: () => open('catalogos') }, icon('share', 18), 'Montar catálogo para um cliente'), h('button', { class: 'btn btn-ghost', onClick: () => open('importar') }, 'Importar planilha'), h('button', { class: 'btn btn-ghost', onClick: () => open('imagens') }, 'Imagens pendentes'))),
     h('div', { class: 'panel' }, h('h2', null, 'Última importação'), s.lastImport ? h('p', null, `${s.lastImport.ts} · ${s.lastImport.filename || ''} por ${s.lastImport.usr || '—'}`) : h('p', null, 'Nenhuma importação registrada ainda.')),
-    p.no_price ? h('div', { class: 'panel' }, h('p', null, `${p.no_price} produtos ativos estão sem preço e aparecem como “sob consulta”.`)) : null];
+    h('div', { class: 'panel' }, h('p', { class: 'note' }, icon('info', 16), 'Os preços estão ocultos temporariamente em toda a loja e nos catálogos. Eles continuam salvos no cadastro e voltam quando forem reativados.'))];
 }
 const stat = (n, l, warn) => h('div', { class: 'stat' + (warn ? ' warn' : '') }, h('b', null, Number(n || 0).toLocaleString('pt-BR')), h('span', null, l));
 
@@ -162,13 +162,13 @@ async function produtos() {
     const qs = new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), size: 40 });
     const r = await api('/products?' + qs); const pages = Math.max(1, Math.ceil(r.total / r.size));
     out.replaceChildren(h('p', { style: { marginBottom: '8px', fontWeight: 700 } }, `${r.total.toLocaleString('pt-BR')} produtos`), bulkBar(r.total),
-      h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Foto'), h('th', null, 'Produto'), h('th', null, 'Categoria'), h('th', null, 'Preço'), h('th', null, 'Situação'), h('th', null, ''))),
+      h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Foto'), h('th', null, 'Produto'), h('th', null, 'Categoria'), h('th', null, 'Unidade'), h('th', null, 'Situação'), h('th', null, ''))),
         h('tbody', null, ...r.rows.map(p => h('tr', null,
           h('td', null, h('input', { type: 'checkbox', 'aria-label': 'Selecionar', checked: picked.has(p.sku), onChange: (e) => { e.target.checked ? picked.add(p.sku) : picked.delete(p.sku); bulkBar(); } })),
           h('td', null, p.image ? h('img', { class: 'thumb', src: `/media/t/${p.image}`, alt: '' }) : h('div', { class: 'thumb e' }, 'sem foto')),
           h('td', null, h('b', null, p.name), h('br'), h('small', { style: { color: 'var(--ink-3)' } }, `SKU ${p.sku}${p.brand ? ' · ' + p.brand : ''}`)),
           h('td', null, catName(p.category), h('br'), h('small', { style: { color: 'var(--ink-3)' } }, p.sub || '')),
-          h('td', null, p.price != null ? `${brl(p.price)}/${p.unit}` : h('span', { class: 'pill off' }, 'sem preço'), p.sale?.unit === 'CX' && p.unit === 'M2' ? h('br') : null, p.sale?.unit === 'CX' && p.unit === 'M2' ? h('small', { style: { color: 'var(--ink-3)' } }, p.sale.price != null ? `venda: ${brl(p.sale.price)}/caixa` : 'preço da caixa pendente') : null, p.issues?.some(i => i.severity === 'block') ? h('br') : null, p.issues?.some(i => i.severity === 'block') ? h('span', { class: 'pill off' }, 'validar') : null),
+          h('td', null, p.sale?.unit === 'CX' && p.unit === 'M2' ? 'M2 · vendido por caixa' : p.unit, p.issues?.some(i => i.severity === 'block') ? h('br') : null, p.issues?.some(i => i.severity === 'block') ? h('span', { class: 'pill off' }, 'validar') : null),
           h('td', null, h('span', { class: 'pill ' + (p.active ? 'ok' : 'off') }, p.active ? 'Ativo' : 'Inativo')),
           h('td', null, h('button', { class: 'btn btn-sm btn-ghost', onClick: () => editProduct(p.sku, load) }, icon('edit', 15), 'Editar'))))))),
       h('div', { class: 'row sp', style: { marginTop: '12px' } }, h('button', { class: 'btn btn-sm btn-ghost', disabled: f.page <= 1, onClick: () => { f.page--; load(); } }, 'Anterior'), h('span', null, `Página ${f.page} de ${pages}`), h('button', { class: 'btn btn-sm btn-ghost', disabled: f.page >= pages, onClick: () => { f.page++; load(); } }, 'Próxima')));
@@ -320,7 +320,7 @@ async function config() {
   const pw = {};
   return [...title('Configurações'),
     h('div', { class: 'panel' }, h('h2', null, 'WhatsApp e dados da loja'), h('div', { class: 'grid2' }, fld('whatsapp', 'WhatsApp oficial (com DDD)', { inputmode: 'tel', placeholder: '(88) 99934-4679' }), fld('store_name', 'Nome da loja'), fld('tagline', 'Slogan'), fld('address', 'Endereço'), fld('hours', 'Horário de funcionamento'), fld('instagram', 'Instagram (sem @)'), fld('hero_title', 'Título da página inicial'), fld('hero_sub', 'Subtítulo da página inicial')),
-      h('label', { class: 'opt', style: { marginTop: '10px' } }, h('input', { type: 'checkbox', checked: s.show_prices !== '0', onChange: (e) => { d.show_prices = e.target.checked; } }), 'Exibir preços na loja (desmarque para tudo “sob consulta”)'),
+      h('label', { class: 'opt', style: { marginTop: '10px' } }, h('input', { type: 'checkbox', checked: s.show_prices !== '0', onChange: (e) => { d.show_prices = e.target.checked; } }), 'Exibir preços na loja (hoje ocultos por padrão do sistema; a opção volta a valer na reativação)'),
       h('div', { class: 'big-actions' }, h('button', { class: 'btn btn-primary', onClick: safe(async () => { await api('/settings', { method: 'PUT', body: d }); toast('Configurações salvas.', 'ok'); }) }, 'Salvar'))),
     h('div', { class: 'panel' }, h('h2', null, 'Identidade visual'), h('p', { class: 'sub' }, 'Escolha da biblioteca ou envie novas imagens. Sem escolha, vale a identidade original da loja.'),
       h('div', { class: 'grid2' }, ...[['logo_file', 'Logo da loja (cabeçalho e rodapé)'], ['favicon_file', 'Ícone do site (aba do navegador)'], ['og_file', 'Imagem de compartilhamento (WhatsApp/redes)']].map(([k, l]) => h('div', { class: 'field' }, h('label', null, l), MU.imageField({ value: s[k], folder: 'identidade-visual', label: l, thumbSize: 72, onChange: async (f) => { await api('/settings', { method: 'PUT', body: { [k]: f } }); toast('Identidade atualizada.', 'ok'); } }))))),

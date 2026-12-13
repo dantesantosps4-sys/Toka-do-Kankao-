@@ -102,7 +102,7 @@ async function suggest() {
   if (tok !== sTok) return;
   sIdx = -1; clear(suggestBox);
   for (const c of res.cats) suggestBox.append(link(url(`/categoria/${c.slug}`), { role: 'option', onClick: closeSuggest }, h('span', { class: 'th', style: { display: 'grid', placeItems: 'center', color: c.color } }, icon(c.icon, 22)), h('span', null, h('b', null, c.name), h('small', null, `Categoria · ${c.count} produtos`))));
-  for (const it of res.items) suggestBox.append(h('div', { class: 'sg' }, link(itemUrl(it), { role: 'option', onClick: closeSuggest }, it.img ? h('img', { class: 'th', src: thumb(it.img), alt: '', width: 44, height: 44, loading: 'lazy' }) : h('span', { class: 'th', style: { display: 'grid', placeItems: 'center', color: catOf(it.c)?.color } }, icon(catOf(it.c)?.icon || 'box', 22)), h('span', null, h('b', null, it.n), h('small', null, [it.b, it.nv > 1 ? `${it.nv} opções` : priceText(it)].filter(Boolean).join(' · '))), ),
+  for (const it of res.items) suggestBox.append(h('div', { class: 'sg' }, link(itemUrl(it), { role: 'option', onClick: closeSuggest }, it.img ? h('img', { class: 'th', src: thumb(it.img), alt: '', width: 44, height: 44, loading: 'lazy' }) : h('span', { class: 'th', style: { display: 'grid', placeItems: 'center', color: catOf(it.c)?.color } }, icon(catOf(it.c)?.icon || 'box', 22)), h('span', null, h('b', null, it.n), h('small', null, [it.b, it.nv > 1 ? `${it.nv} opções` : (S.settings.showPrices ? priceText(it) : '')].filter(Boolean).join(' · '))), ),
     it.nv === 1 ? h('button', { class: 'sg-add', type: 'button', 'aria-label': `Adicionar ${it.n}`, onClick: (e) => { e.stopPropagation(); addToCart(lineFromCard(it), it.n, e.currentTarget, e); } }, icon('plus', 20)) : null));
   if (!res.items.length && !res.cats.length) suggestBox.append(h('div', { style: { padding: '16px', fontWeight: 600 } }, 'Nada encontrado. Tente outra palavra ou o código do produto.'));
   else suggestBox.append(link(url(`/busca?q=${encodeURIComponent(q)}`), { class: 'more', onClick: closeSuggest }, `Ver todos os resultados para “${q}”`));
@@ -209,7 +209,7 @@ function card(it, i = 0, eager = false) {
     h('div', { class: it.img ? 'ph' : 'ph empty', style: { '--c': c.color } }, it.img ? [h('img', { src: thumb(it.img), alt: it.n, loading: eager ? 'eager' : 'lazy', fetchpriority: eager ? 'high' : null, width: 360, height: 360, decoding: 'async' }), it.il ? h('span', { class: 'illus' }, 'Foto ilustrativa') : null] : [icon(c.icon || 'box', 48), h('small', null, 'Foto em breve')]),
     h('div', { class: 'b' }, it.b ? h('span', { class: 'br' }, it.b) : null,
       link(itemUrl(it), { class: 'nm stretch' }, it.n),
-      h('div', { class: 'pr' }, txt === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [/^a partir de/i.test(txt) ? [h('small', { class: 'from' }, 'a partir de'), txt.replace(/^a partir de\s*/i, '')] : txt, !multi ? h('small', { class: 'un' }, ` /${C.unitName(v.u)}`) : null]),
+      !S.settings.showPrices ? null : h('div', { class: 'pr' }, txt === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [/^a partir de/i.test(txt) ? [h('small', { class: 'from' }, 'a partir de'), txt.replace(/^a partir de\s*/i, '')] : txt, !multi ? h('small', { class: 'un' }, ` /${C.unitName(v.u)}`) : null]),
       multi ? h('div', { class: 'nopt' }, `${it.nv} opções`) : null,
       !multi && v.bx ? h('div', { class: 'yield' }, `${C.fmtArea(v.bx)} m² por caixa`) : null),
     multi ? h('a', { class: 'btn btn-ghost btn-sm quick', href: itemUrl(it), onClick: (e) => { e.preventDefault(); go(itemUrl(it)); } }, 'Ver opções')
@@ -409,9 +409,9 @@ function productContent(it, relItems) {
     gal.replaceChildren(main ? h('div', { class: 'ph' }, h('img', { src: main, alt: it.n, width: 900, height: 900, fetchpriority: 'high', decoding: 'async' }), (v.img ? v.il : it.il) ? h('span', { class: 'illus' }, 'Foto ilustrativa — pode variar do produto') : null) : placeholder(it, true),
       galList.length > 1 && !v.img ? h('div', { class: 'thumbs' }, ...galList.map((g, i) => h('button', { class: 'tb', 'aria-label': `Foto ${i + 1}`, 'aria-pressed': i === gIdx, onClick: () => { gIdx = i; paint(); } }, h('img', { src: thumb(g), alt: '', width: 64, height: 64, loading: 'lazy' })))) : null);
     const pv = h('span', { class: 'pv' }, v.p != null ? C.brl(v.p) : ''); if (v.p != null) { countTo(pv, v.p, C.brl, 'pd-p-' + it.id); if (lastP !== undefined && lastP !== v.p) flash(priceEl); } lastP = v.p;
-    priceEl.replaceChildren(v.p != null ? h('div', { class: 'price' }, pv, h('small', null, ` / ${C.unitName(v.u)}`)) : h('div', { class: 'price' }, h('span', { class: 'consult' }, C.CONSULT)),
+    priceEl.replaceChildren(!S.settings.showPrices ? null : v.p != null ? h('div', { class: 'price' }, pv, h('small', null, ` / ${C.unitName(v.u)}`)) : h('div', { class: 'price' }, h('span', { class: 'consult' }, C.CONSULT)),
       isBox ? h('p', { class: 'yield' }, `Cada caixa contém ${C.fmtArea(v.bx)} m²`) : null,
-      v.p == null ? h('p', { class: 'note', style: { marginTop: '8px' } }, icon('info', 16), v.pend ? 'O valor deste item está em validação pela loja. Envie o pedido e confirmamos o preço pelo WhatsApp.' : 'O vendedor informa o valor quando você enviar o pedido.') : null);
+      !S.settings.showPrices || v.p != null ? null : h('p', { class: 'note', style: { marginTop: '8px' } }, icon('info', 16), v.pend ? 'O valor deste item está em validação pela loja. Envie o pedido e confirmamos o preço pelo WhatsApp.' : 'O vendedor informa o valor quando você enviar o pedido.'));
     skuEl.replaceChildren(h('span', null, `Cód. ${v.sku}`), v.ean ? h('span', null, `EAN ${v.ean}`) : null, h('span', null, `Venda por ${C.unitLabel(v.u).toLowerCase()}`), it.b ? h('span', null, it.b) : null);
     if (picker && !optsEl.firstChild) optsEl.append(h('div', { class: 'opts' }, picker));
     const qtyBlock = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
@@ -427,14 +427,14 @@ function productContent(it, relItems) {
     }
     function paintTotal() {
       const l = { unit: v.u, price: v.p, qty, bx: v.bx }, t = C.lineTotal(l), ar = C.lineArea(l), subB = h('b', null, t != null ? C.brl(t) : '');
-      const sum = () => h('div', { class: 'box-sum' }, h('span', null, 'Quantidade: ', h('b', null, `${C.fmtQty(qty)} ${C.unitName('CX', qty)}`)), h('span', null, 'Área total: ', h('b', null, `${C.fmtArea(ar)} m²`)), t != null ? h('span', null, 'Subtotal: ', subB) : h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT));
+      const sum = () => h('div', { class: 'box-sum' }, h('span', null, 'Quantidade: ', h('b', null, `${C.fmtQty(qty)} ${C.unitName('CX', qty)}`)), h('span', null, 'Área total: ', h('b', null, `${C.fmtArea(ar)} m²`)), t != null ? h('span', null, 'Subtotal: ', subB) : (S.settings.showPrices ? h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT) : null));
       const tl = $('#tl', buy);
-      if (tl) { tl.replaceChildren(isBox ? sum() : (t != null ? h('span', null, 'Subtotal: ', subB) : h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT))); if (t != null) { countTo(subB, t, C.brl, 'pd-sub-' + it.id); if (lastT !== undefined && lastT !== t) flash(tl); } }
+      if (tl) { tl.replaceChildren(isBox ? sum() : (t != null ? h('span', null, 'Subtotal: ', subB) : (S.settings.showPrices ? h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT) : null))); if (t != null) { countTo(subB, t, C.brl, 'pd-sub-' + it.id); if (lastT !== undefined && lastT !== t) flash(tl); } }
       lastT = t;
       const st = stick.querySelector('#stick-total'); if (st) { if (t != null) countTo(st, t, C.brl, 'pd-stick-' + it.id); else st.textContent = 'Consultar'; }
     }
-    stick.replaceChildren(h('div', { style: { flex: 1, lineHeight: 1.2 } }, h('small', { style: { color: 'var(--ink-3)', fontWeight: 700 } }, 'Subtotal'), h('div', { id: 'stick-total', style: { fontWeight: 900, fontStyle: 'italic', color: 'var(--blue-700)', fontSize: '18px' } }, '')),
-      h('button', { class: 'btn btn-primary', onClick: (e) => { add(e.currentTarget, e); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar'));
+    stick.replaceChildren(!S.settings.showPrices ? null : h('div', { style: { flex: 1, lineHeight: 1.2 } }, h('small', { style: { color: 'var(--ink-3)', fontWeight: 700 } }, 'Subtotal'), h('div', { id: 'stick-total', style: { fontWeight: 900, fontStyle: 'italic', color: 'var(--blue-700)', fontSize: '18px' } }, '')),
+      h('button', { class: 'btn btn-primary', style: S.settings.showPrices ? null : { flex: 1 }, onClick: (e) => { add(e.currentTarget, e); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar'));
     paintTotal(); updateGuide();
     const rows = [], vv = cur();
     if (single) for (const [k, val] of Object.entries(it.sp || {})) rows.push([k, val]);

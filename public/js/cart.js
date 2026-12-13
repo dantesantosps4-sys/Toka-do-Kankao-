@@ -44,14 +44,14 @@ function cartStep(lines) {
   const items = lines.map((l) => {
     const idx = S.cart.findIndex(x => x.sku === l.sku), c = catOf(l.cat);
     return h('div', { class: 'line' + (l.gone ? ' gone' : '') }, l.img ? h('div', { class: 'ph' }, h('img', { src: thumb(l.img), alt: '', loading: 'lazy' })) : h('div', { class: 'ph empty', style: { '--c': c?.color } }, icon(c?.icon || 'box', 28)),
-      h('div', null, h('div', { class: 'nm' }, l.name), h('div', { class: 'op' }, [l.brand, ...Object.entries(l.opts || {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(' · ')), h('div', { class: 'op' }, `Cód. ${l.sku}`), l.price != null ? h('div', { class: 'op un' }, `${C.brl(l.price)} por ${C.unitName(l.unit)}${C.isBox(l) ? ` · ${C.fmtArea(l.bx)} m² por caixa` : ''}`) : null,
+      h('div', null, h('div', { class: 'nm' }, l.name), h('div', { class: 'op' }, [l.brand, ...Object.entries(l.opts || {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(' · ')), h('div', { class: 'op' }, `Cód. ${l.sku}`), l.price != null && S.settings.showPrices ? h('div', { class: 'op un' }, `${C.brl(l.price)} por ${C.unitName(l.unit)}${C.isBox(l) ? ` · ${C.fmtArea(l.bx)} m² por caixa` : ''}`) : null,
         l.gone ? h('div', { class: 'warn' }, 'Produto indisponível — será ignorado no pedido') : null,
         h('div', { class: 'row' }, l.gone ? null : qtyControl(l.unit, l.qty, (n) => { S.cart[idx].qty = n; saveCart(); }, true),
-          h('div', { style: { textAlign: 'right', fontWeight: 800 } }, C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, C.CONSULT), C.isBox(l) ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtArea(C.lineArea(l))} m² no total` + (l.price != null ? ` · ${C.brl(l.price)}/cx` : '')) : null)),
+          h('div', { style: { textAlign: 'right', fontWeight: 800 } }, !S.settings.showPrices ? null : C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, C.CONSULT), C.isBox(l) ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtArea(C.lineArea(l))} m² no total` + (l.price != null && S.settings.showPrices ? ` · ${C.brl(l.price)}/cx` : '')) : null)),
         h('div', { class: 'acts' }, l.multi ? h('button', { onClick: () => editLine(idx) }, icon('edit', 15), 'Editar opções') : null, h('button', { onClick: (e) => { haptic(12); leave(e.currentTarget.closest('.line'), () => { const [gone] = S.cart.splice(idx, 1); saveCart(); undoToast(gone, idx); }); } }, icon('trash', 15), 'Remover'))));
   });
   return [head(`Seu pedido (${lines.length})`), h('div', { class: 'body' }, ...items, h('button', { class: 'btn btn-danger-ghost btn-sm', style: { alignSelf: 'flex-start' }, onClick: () => { if (confirm('Limpar todo o pedido?')) { S.cart = []; saveCart(); } } }, icon('trash', 16), 'Limpar pedido')),
-    h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')), t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} preço a consultar pelo WhatsApp.`) : null,
+    h('footer', null, !S.settings.showPrices ? null : h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')), S.settings.showPrices && t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} preço a consultar pelo WhatsApp.`) : null,
       h('button', { class: 'btn btn-wa btn-block', disabled: !lines.some(l => !l.gone), onClick: () => { step = 'checkout'; drawCart(); } }, icon('whats', 20), 'Finalizar pelo WhatsApp'), h('button', { class: 'btn btn-ghost btn-block', onClick: closeCart }, 'Continuar comprando'))];
 }
 async function editLine(idx) {
@@ -76,7 +76,7 @@ function checkoutStep(lines) {
   const mkMsg = () => C.buildMessage({ lines: live, form: { ...f, name: f.name || '…', city: f.city || '…', address: f.address || '…' }, store: S.settings, catalog: S.ctx?.title });
   const pv = h('pre'); const upd = () => { pv.textContent = mkMsg(); };
   const radios = ['retirada', 'entrega'].map(v => h('label', null, h('input', { type: 'radio', name: 'mode', value: v, checked: (f.mode || 'retirada') === v, onChange: () => { set('mode', v); toggleAddr(); upd(); } }), v === 'retirada' ? 'Retirar na loja' : 'Receber em casa'));
-  const payRadios = [['avista', 'À vista — 20% de desconto'], ['prazo', 'A prazo']].map(([v, t]) => h('label', null, h('input', { type: 'radio', name: 'pay', value: v, checked: f.pay === v, onChange: () => { set('pay', v); upd(); paintTotal(); } }), t));
+  const payRadios = [['avista', S.settings.showPrices ? 'À vista — 20% de desconto' : 'À vista'], ['prazo', 'A prazo']].map(([v, t]) => h('label', null, h('input', { type: 'radio', name: 'pay', value: v, checked: f.pay === v, onChange: () => { set('pay', v); upd(); paintTotal(); } }), t));
   const form = h('form', { id: 'ckform', novalidate: true, onSubmit: (e) => { e.preventDefault(); submit(); }, onInput: upd, style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
     fieldEl('name', 'Seu nome', inp('name', { autocomplete: 'name', placeholder: 'Como podemos te chamar?' }), true),
     fieldEl('phone', 'Telefone / WhatsApp (opcional)', inp('phone', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '(88) 9 9999-9999' })),
@@ -104,6 +104,7 @@ function checkoutStep(lines) {
   }
   const t = C.cartTotals(live), tot = h('div', { class: 'sumbox' }), fbar = h('div', { class: 'ckamt' });
   function paintTotal() {
+    if (!S.settings.showPrices) { const n = live.length; fbar.replaceChildren(h('small', null, 'Seu pedido'), h('b', null, `${n} ${n === 1 ? 'item' : 'itens'}`)); tot.replaceChildren(); return; }
     const pt = C.payTotals(t.total, f.pay), lb = t.partial ? 'Total parcial' : 'Total';
     fbar.replaceChildren(h('small', null, f.pay === 'avista' && t.priced ? lb + ' à vista' : lb), h('b', null, t.priced ? C.brl(f.pay === 'avista' ? pt.total : t.total) : 'A consultar'));
     tot.replaceChildren(...(t.priced && f.pay === 'avista' ? [

@@ -197,7 +197,7 @@ export function validateCheckout(f) {
   return e;
 }
 export function buildMessage({ lines, form, store, catalog }) {
-  const t = cartTotals(lines), out = [];
+  const t = cartTotals(lines), out = [], sp = store.showPrices !== false;
   out.push('Olá! Gostaria de realizar o seguinte pedido:', '', `*PEDIDO — ${store.store}*`);
   if (catalog) out.push(`_Catálogo: ${catalog}_`);
   out.push('');
@@ -208,26 +208,27 @@ export function buildMessage({ lines, form, store, catalog }) {
     if (isBox(l)) {
       out.push(`   Quantidade: ${fmtQty(qtyOf(l))} ${unitName('CX', qtyOf(l))}`, `   Cada caixa contém: ${fmtArea(l.bx)} m²`, `   Área total: ${fmtArea(lineArea(l))} m²`);
       const lt = lineTotal(l);
-      out.push(lt == null ? `   ${CONSULT}` : `   Valor: ${brl(l.price)}/caixa`, ...(lt == null ? [] : [`   Subtotal: ${brl(lt)}`]));
+      if (sp) out.push(lt == null ? `   ${CONSULT}` : `   Valor: ${brl(l.price)}/caixa`, ...(lt == null ? [] : [`   Subtotal: ${brl(lt)}`]));
     } else {
       out.push(`   Quantidade: ${fmtQty(l.qty)} ${unitName(l.unit, l.qty)}`);
       const lt = lineTotal(l);
-      out.push(lt == null ? `   ${CONSULT}` : `   Valor: ${brl(l.price)}/${unitName(l.unit)} → Subtotal: ${brl(lt)}`);
+      if (sp) out.push(lt == null ? `   ${CONSULT}` : `   Valor: ${brl(l.price)}/${unitName(l.unit)} → Subtotal: ${brl(lt)}`);
     }
     out.push('');
   });
   const pt = payTotals(t.total, form.pay), lbl = t.partial ? 'Total parcial' : 'Total';
-  if (!t.priced) out.push('*Total: a consultar pelo WhatsApp*');
+  if (!sp) { /* valores ocultos: o vendedor informa no atendimento */ }
+  else if (!t.priced) out.push('*Total: a consultar pelo WhatsApp*');
   else if (form.pay === 'avista') out.push(`${lbl === 'Total' ? 'Subtotal' : 'Subtotal parcial'}: ${brl(pt.subtotal)}`, `Desconto à vista (20%): -${brl(pt.discount)}`, `*${lbl} à vista: ${brl(pt.total)}*`, ...(t.partial ? [`(${t.pending} ${t.pending === 1 ? 'item' : 'itens'} com preço a consultar)`] : []));
   else out.push(t.partial ? `*Total parcial: ${brl(t.total)}* (${t.pending} ${t.pending === 1 ? 'item' : 'itens'} com preço a consultar)` : `*Total: ${brl(t.total)}*`);
-  if (form.pay === 'avista' || form.pay === 'prazo') out.push(`Pagamento: ${form.pay === 'avista' ? 'À vista (20% de desconto)' : 'A prazo'}`);
+  if (form.pay === 'avista' || form.pay === 'prazo') out.push(`Pagamento: ${form.pay === 'avista' ? (sp ? 'À vista (20% de desconto)' : 'À vista') : 'A prazo'}`);
   out.push('');
   out.push(`Cliente: ${form.name.trim()}`);
   if (form.phone?.trim()) out.push(`Telefone: ${form.phone.trim()}`);
   out.push(`Cidade: ${form.city.trim()}`);
   out.push(form.mode === 'entrega' ? `Recebimento: Entrega — ${form.address.trim()}` : 'Recebimento: Retirada na loja');
   if (form.notes?.trim()) out.push(`Observações: ${form.notes.trim()}`);
-  out.push('', '_Valores e disponibilidade sujeitos a confirmação pelo vendedor._');
+  out.push('', sp ? '_Valores e disponibilidade sujeitos a confirmação pelo vendedor._' : '_Valores e disponibilidade confirmados no atendimento pelo vendedor._');
   return out.join('\n');
 }
 export const waUrl = (number, text) => `https://wa.me/${String(number).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
