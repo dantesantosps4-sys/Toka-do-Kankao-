@@ -1,10 +1,10 @@
 import { h, $, $$, clear, toast } from './dom.js';
 import './select.js';
-import { initMotion, pageIn, busy, fly, wob, splash, cartPulse } from './motion.js';
+import { initMotion, pageIn, busy, fly, wob, splash, cartPulse, countTo } from './motion.js';
 import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
-import { stateBox, qtyControl, optionPicker } from './ui.js';
+import { stateBox, qtyControl, optionPicker, pick } from './ui.js';
 import { initConsent, openPrefsDialog, allows } from './consent.js';
 
 // ---------- dados (API enxuta; a 1ª resposta vem embutida no HTML) ----------
@@ -351,23 +351,27 @@ function productContent(it, relItems) {
   setMeta(it.n);
   const c = catOf(it.c) || {};
   let sel = { ...it.v[0].a }, qty = 1, need = '', resTxt = '';
+  const touched = new Set(); let qtyTouched = false, added = false, lastT, lastP;
+  const guideEl = h('div', { class: 'guide', role: 'status', 'aria-live': 'polite' }, h('div', { class: 'in' }));
   const buy = h('div'), gal = h('div', { class: 'gal' }), priceEl = h('div'), skuEl = h('div', { class: 'meta' }), optsEl = h('div'), specEl = h('div'), stick = h('div', { class: 'stickybuy', id: 'stickybuy' });
   const cur = () => C.matchVariant(it, sel) || it.v[0];
   const galList = [it.img, ...(it.gal || [])].filter(Boolean);
   let gIdx = 0;
+  const picker = it.ax.length ? optionPicker(it, sel, (n, prev, axK) => { sel = n; if (axK) touched.add(axK); for (const a of it.ax) if (prev[a.k] !== n[a.k]) touched.add(a.k); paint(); }) : null;
   function paint() {
     const v = cur(), single = it.v.length === 1, isBox = v.u === 'CX' && v.bx;
     const main = v.img || galList[gIdx] || it.img;
     gal.replaceChildren(main ? h('div', { class: 'ph' }, h('img', { src: main, alt: it.n, width: 900, height: 900, fetchpriority: 'high', decoding: 'async' }), (v.img ? v.il : it.il) ? h('span', { class: 'illus' }, 'Foto ilustrativa — pode variar do produto') : null) : placeholder(it, true),
       galList.length > 1 && !v.img ? h('div', { class: 'thumbs' }, ...galList.map((g, i) => h('button', { class: 'tb', 'aria-label': `Foto ${i + 1}`, 'aria-pressed': i === gIdx, onClick: () => { gIdx = i; paint(); } }, h('img', { src: thumb(g), alt: '', width: 64, height: 64, loading: 'lazy' })))) : null);
-    priceEl.replaceChildren(v.p != null ? h('div', { class: 'price' }, C.brl(v.p), h('small', null, ` / ${C.unitName(v.u)}`)) : h('div', { class: 'price' }, h('span', { class: 'consult' }, C.CONSULT)),
+    const pv = h('span', { class: 'pv' }, v.p != null ? C.brl(v.p) : ''); if (v.p != null) { countTo(pv, v.p, C.brl, 'pd-p-' + it.id); if (lastP !== undefined && lastP !== v.p) flash(priceEl); } lastP = v.p;
+    priceEl.replaceChildren(v.p != null ? h('div', { class: 'price' }, pv, h('small', null, ` / ${C.unitName(v.u)}`)) : h('div', { class: 'price' }, h('span', { class: 'consult' }, C.CONSULT)),
       isBox ? h('p', { class: 'yield' }, `Cada caixa contém ${C.fmtArea(v.bx)} m²`) : null,
       v.p == null ? h('p', { class: 'note', style: { marginTop: '8px' } }, icon('info', 16), v.pend ? 'O valor deste item está em validação pela loja. Envie o pedido e confirmamos o preço pelo WhatsApp.' : 'O vendedor informa o valor quando você enviar o pedido.') : null);
     skuEl.replaceChildren(h('span', null, `Cód. ${v.sku}`), v.ean ? h('span', null, `EAN ${v.ean}`) : null, h('span', null, `Venda por ${C.unitLabel(v.u).toLowerCase()}`), it.b ? h('span', null, it.b) : null);
-    optsEl.replaceChildren(it.ax.length ? h('div', { class: 'opts' }, optionPicker(it, sel, (n) => { sel = n; paint(); })) : '');
+    if (picker && !optsEl.firstChild) optsEl.append(h('div', { class: 'opts' }, picker));
     const qtyBlock = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
       isBox ? calc(v) : null,
-      h('div', { class: 'buyrow' }, qtyControl(v.u, qty, (n) => { qty = n; paintTotal(); }),
+      h('div', { class: 'buyrow' }, qtyControl(v.u, qty, (n) => { qty = n; qtyTouched = true; paintTotal(); updateGuide(); }),
         h('button', { class: 'btn btn-primary', onClick: (e) => { add(e.currentTarget, e); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar ao pedido')),
       h('div', { class: 'total-line', id: 'tl' }));
     buy.replaceChildren(qtyBlock);
@@ -377,15 +381,16 @@ function productContent(it, relItems) {
       return h('div', { class: 'calc' }, h('label', { for: 'm2need' }, 'Quantos m² você precisa?'), h('div', { class: 'calc-row' }, inp, h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: go }, 'Calcular caixas')), h('div', { id: 'calc-res', class: 'calc-out', 'aria-live': 'polite' }, need ? resTxt : ''), h('p', { class: 'note' }, icon('info', 16), 'Vendido por caixa. Calculamos o número de caixas inteiras; confira se precisa de margem para recortes.'));
     }
     function paintTotal() {
-      const l = { unit: v.u, price: v.p, qty, bx: v.bx }, t = C.lineTotal(l), ar = C.lineArea(l);
-      const tl = $('#tl', buy), sum = () => h('div', { class: 'box-sum' }, h('span', null, 'Quantidade: ', h('b', null, `${C.fmtQty(qty)} ${C.unitName('CX', qty)}`)), h('span', null, 'Área total: ', h('b', null, `${C.fmtArea(ar)} m²`)), t != null ? h('span', null, 'Subtotal: ', h('b', null, C.brl(t))) : h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT));
-      if (tl) tl.replaceChildren(isBox ? sum() : (t != null ? h('span', null, 'Subtotal: ', h('b', null, C.brl(t))) : h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT)));
-      const st = stick.querySelector('#stick-total'); if (st) st.textContent = t != null ? C.brl(t) : 'Consultar';
+      const l = { unit: v.u, price: v.p, qty, bx: v.bx }, t = C.lineTotal(l), ar = C.lineArea(l), subB = h('b', null, t != null ? C.brl(t) : '');
+      const sum = () => h('div', { class: 'box-sum' }, h('span', null, 'Quantidade: ', h('b', null, `${C.fmtQty(qty)} ${C.unitName('CX', qty)}`)), h('span', null, 'Área total: ', h('b', null, `${C.fmtArea(ar)} m²`)), t != null ? h('span', null, 'Subtotal: ', subB) : h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT));
+      const tl = $('#tl', buy);
+      if (tl) { tl.replaceChildren(isBox ? sum() : (t != null ? h('span', null, 'Subtotal: ', subB) : h('span', { style: { color: 'var(--ink-3)' } }, C.CONSULT))); if (t != null) { countTo(subB, t, C.brl, 'pd-sub-' + it.id); if (lastT !== undefined && lastT !== t) flash(tl); } }
+      lastT = t;
+      const st = stick.querySelector('#stick-total'); if (st) { if (t != null) countTo(st, t, C.brl, 'pd-stick-' + it.id); else st.textContent = 'Consultar'; }
     }
-    paintTotal();
     stick.replaceChildren(h('div', { style: { flex: 1, lineHeight: 1.2 } }, h('small', { style: { color: 'var(--ink-3)', fontWeight: 700 } }, 'Subtotal'), h('div', { id: 'stick-total', style: { fontWeight: 900, fontStyle: 'italic', color: 'var(--blue-700)', fontSize: '18px' } }, '')),
       h('button', { class: 'btn btn-primary', onClick: (e) => { add(e.currentTarget, e); pulse(e.currentTarget); } }, icon('cart', 20), 'Adicionar'));
-    paintTotal();
+    paintTotal(); updateGuide();
     const rows = [], vv = cur();
     if (single) for (const [k, val] of Object.entries(it.sp || {})) rows.push([k, val]);
     else { for (const [k, val] of Object.entries(it.cm || {})) rows.push([k, val]); for (const a of it.ax) rows.push([a.l, vv.a[a.k]]); }
@@ -397,12 +402,29 @@ function productContent(it, relItems) {
     specEl.replaceChildren(h('section', { class: 'specs' }, h('h2', null, 'Características'), h('dl', null, ...rows.flatMap(([k, val]) => [h('dt', null, k), h('dd', null, val)]))));
     if (it.v.length > 1 && !single) document.title = `${it.n} ${C.variantLabel(it, vv)} | ${S.settings.store}`;
   }
-  const add = (from, ev) => { const v = cur(); addToCart(lineFrom(it, v, qty), `${it.n}${it.ax.length ? ' · ' + C.variantLabel(it, v) : ''}`, from, ev); };
+  const add = (from, ev) => { const v = cur(); addToCart(lineFrom(it, v, qty), `${it.n}${it.ax.length ? ' · ' + C.variantLabel(it, v) : ''}`, from, ev); added = true; guideRuns++; updateGuide(); };
+  // orientação contextual: uma frase por vez, destaca o próximo controle e some quando o passo é cumprido
+  let guideT = 0, guideKey = '';
+  function updateGuide() {
+    const steps = [...it.ax.filter((a) => !touched.has(a.k)).slice(0, 1).map((a) => ({ k: 'ax' + a.k, t: pick(a.l), tg: () => picker?.group(a.k) })),
+      ...(qtyTouched ? [] : [{ k: 'qty', t: 'Defina a quantidade', tg: () => buy.querySelector('.qty') }]), ...(added ? [] : [{ k: 'add', t: qtyTouched ? 'Confira o subtotal e adicione ao pedido' : 'Adicione ao seu pedido', tg: () => buy.querySelector('.buyrow .btn-primary') }])];
+    document.querySelectorAll('.pd .nudge').forEach((x) => x.classList.remove('nudge'));
+    const quiet = guideRuns >= 2 && !added; // quem já comprou aqui nesta visita não precisa de dicas
+    let text = '', ok = false;
+    if (added) { text = 'Adicionado ao pedido'; ok = true; } else if (!quiet && steps.length) { text = steps[0].t; steps[0].tg()?.classList.add('nudge'); }
+    const inner = guideEl.firstChild;
+    if (!text) { guideEl.classList.remove('open'); guideKey = ''; return; }
+    if (guideKey !== text) { guideKey = text; inner.replaceChildren(icon(ok ? 'check' : 'info', 16), h('span', null, text)); inner.classList.remove('swap'); void inner.offsetWidth; inner.classList.add('swap'); }
+    guideEl.classList.toggle('done', ok); guideEl.classList.add('open');
+    if (ok) { clearTimeout(guideT); guideT = setTimeout(() => { guideEl.classList.remove('open'); guideKey = ''; added = false; qtyTouched = true; it.ax.forEach((a) => touched.add(a.k)); }, 2600); }
+  }
   const info = h('div', { class: 'info' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), icon('chev', 12), link(url(`/categoria/${it.c}`), null, c.name), icon('chev', 12), link(url(`/categoria/${it.c}/${encodeURIComponent(it.s)}`), null, it.s)),
-    h('h1', null, it.n), it.cm && Object.keys(it.cm).length ? h('p', { style: { fontWeight: 700, color: 'var(--ink-2)', marginTop: '-8px' } }, Object.values(it.cm).join(' · ')) : null, skuEl, priceEl, optsEl, buy, h('p', { class: 'note' }, icon('whats', 16), 'Você revisa tudo no carrinho e finaliza pelo WhatsApp. Sem cadastro.'), it.d ? h('p', null, it.d) : null, specEl);
+    h('h1', null, it.n), it.cm && Object.keys(it.cm).length ? h('p', { style: { fontWeight: 700, color: 'var(--ink-2)', marginTop: '-8px' } }, Object.values(it.cm).join(' · ')) : null, skuEl, priceEl, optsEl, guideEl, buy, h('p', { class: 'note' }, icon('whats', 16), 'Você revisa tudo no carrinho e finaliza pelo WhatsApp. Sem cadastro.'), it.d ? h('p', null, it.d) : null, specEl);
   paint();
   return [h('div', { class: 'pd' }, gal, info), relItems.length ? h('section', { class: 'related' }, h('div', { class: 'sec-h' }, h('h2', null, 'Veja também')), h('div', { class: 'rail' }, ...relItems.map((x, i) => card(x, i)))) : null, stick];
 }
+let guideRuns = 0;
+function flash(el) { if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 function pulse(btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 700); }
 
 boot();
