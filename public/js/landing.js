@@ -112,6 +112,16 @@ export function mount(ctx) {
 
   // ---------- parede sendo erguida (divisor) ----------
   const wall = h('div', { class: 'lp-wall', 'data-wall': '', 'aria-hidden': 'true' }, ...[0, 1].map((r) => h('div', { class: 'row r' + r }, ...Array.from({ length: 30 }, (_, i) => h('i', { style: { '--i': (i * 7 + r * 3) % 30, '--k': (i + r) % 5 } })))));
+  // ---------- divisores em telhado ----------
+  const roofDiv = (prev, cur) => h('div', { class: 'lp-rf', 'data-rf': '', 'aria-hidden': 'true', style: { '--p': prev, '--c': cur } });
+  const rf1 = roofDiv('var(--brand-accent,#FFE30F)', '#fff');
+  const rf2 = roofDiv('#fff', 'var(--bg)');
+  const rf3 = roofDiv('var(--bg)', 'var(--blue)');
+  // ---------- menu de âncoras ----------
+  const anchors = [['lp-categorias', 'Categorias'], ['lp-destaques', 'Destaques'], ['lp-oferta', 'Oferta'], ['lp-como', 'Como comprar'], ['lp-loja', 'Visite a loja']];
+  const jump = (id) => (e) => { e.preventDefault(); const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' }); };
+  const alinks = anchors.map(([id, t]) => h('a', { href: '#' + id, 'data-id': id, onClick: jump(id) }, t));
+  const anav = h('nav', { class: 'lp-anav', 'aria-label': 'Seções da página' }, h('div', { class: 'in' }, ...alinks, link(url('/loja'), { class: 'cat' }, 'Catálogo', icon('chev', 14))));
   // ---------- 4b. OFERTA (regra real do checkout: pagamento à vista) ----------
   const deal = h('section', { class: 'lp-deal', id: 'lp-oferta', 'aria-label': 'Condição à vista' }, h('div', { class: 'lp-wrap lp-deal-in' },
     h('div', { class: 'lp-pctw', 'data-r': '', 'aria-hidden': 'true' }, h('div', { class: 'lp-pct' }, h('b', { 'data-count': 20 }, '20'), h('span', null, '%')), h('div', { class: 'lp-tag' }, h('i'), h('span', null, 'À VISTA'))),
@@ -146,7 +156,7 @@ export function mount(ctx) {
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
 
   const topbar = h('i', { class: 'lp-topbar', 'aria-hidden': 'true' });
-  root.append(topbar, hero, uni, pin, feat, wall, deal, how, inst, fin);
+  root.append(topbar, anav, hero, uni, pin, feat, wall, deal, rf1, how, rf2, inst, rf3, fin);
   // títulos de seção: revelação por máscara, palavra por palavra
   root.querySelectorAll('h2[data-r]').forEach((el) => {
     if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';
@@ -158,7 +168,7 @@ export function mount(ctx) {
   // ---------- motor de animação (só quando há movimento permitido) ----------
   // revelação por entrada na tela
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (e.target.dataset.count) countUp(e.target); } }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
-  const arm = () => { root.querySelectorAll('[data-r],[data-m],[data-cur],[data-count],[data-wall]').forEach(el => { io.observe(el); }); };
+  const arm = () => { root.querySelectorAll('[data-r],[data-m],[data-cur],[data-count],[data-wall],[data-rf]').forEach(el => { io.observe(el); }); };
   function countUp(el) {
     const to = +el.dataset.count; if (rm || !to) return; const t0 = performance.now(), dur = 1300;
     const step = (t) => { const p = clamp((t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('pt-BR'); if (p < 1) requestAnimationFrame(step); };
@@ -167,7 +177,7 @@ export function mount(ctx) {
   cleanups.push(() => io.disconnect());
 
   // pausa as animações contínuas do hero quando ele sai da tela
-  const hio = new IntersectionObserver(([e]) => hero.classList.toggle('paused', !e.isIntersecting), { threshold: 0 });
+  const hio = new IntersectionObserver(([e]) => { hero.classList.toggle('paused', !e.isIntersecting); anav.classList.toggle('show', !e.isIntersecting); }, { threshold: 0 });
   hio.observe(hero); cleanups.push(() => hio.disconnect());
 
   let pinMode = false, pinTotal = 0, ticking = false, px = 0, py = 0, tx = 0, ty = 0, rafPtr = 0;
@@ -191,6 +201,8 @@ export function mount(ctx) {
       for (const el of panels) { const b = el.getBoundingClientRect(), c = (b.left + b.width / 2 - vw2()) / vw2(); el.style.setProperty('--t', clamp(c, -1.2, 1.2).toFixed(3)); }
     }
   };
+  const aio = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) alinks.forEach((a) => { const on = a.dataset.id === e.target.id; a.classList.toggle('on', on); if (on) { const sc = anav.firstChild; sc.scrollTo({ left: a.offsetLeft - sc.clientWidth / 2 + a.offsetWidth / 2, behavior: rm ? 'auto' : 'smooth' }); } }); }, { rootMargin: '-35% 0px -60% 0px' });
+  anchors.forEach(([id]) => { const t = document.getElementById(id) || root.querySelector('#' + id); if (t) aio.observe(t); }); cleanups.push(() => aio.disconnect());
   const vw2 = () => innerWidth / 2;
   const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } };
   if (!rm) {
