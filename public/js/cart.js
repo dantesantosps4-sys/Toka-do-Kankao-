@@ -48,7 +48,7 @@ function cartStep(lines) {
         l.gone ? h('div', { class: 'warn' }, 'Produto indisponível — será ignorado no pedido') : null,
         h('div', { class: 'row' }, l.gone ? null : qtyControl(l.unit, l.qty, (n) => { S.cart[idx].qty = n; saveCart(); }, true),
           h('div', { style: { textAlign: 'right', fontWeight: 800 } }, C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, C.CONSULT), C.isBox(l) ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtArea(C.lineArea(l))} m² no total` + (l.price != null ? ` · ${C.brl(l.price)}/cx` : '')) : null)),
-        h('div', { class: 'acts' }, l.multi ? h('button', { onClick: () => editLine(idx) }, icon('edit', 15), 'Editar opções') : null, h('button', { onClick: (e) => { haptic(12); leave(e.currentTarget.closest('.line'), () => { S.cart.splice(idx, 1); saveCart(); }); } }, icon('trash', 15), 'Remover'))));
+        h('div', { class: 'acts' }, l.multi ? h('button', { onClick: () => editLine(idx) }, icon('edit', 15), 'Editar opções') : null, h('button', { onClick: (e) => { haptic(12); leave(e.currentTarget.closest('.line'), () => { const [gone] = S.cart.splice(idx, 1); saveCart(); undoToast(gone, idx); }); } }, icon('trash', 15), 'Remover'))));
   });
   return [head(`Seu pedido (${lines.length})`), h('div', { class: 'body' }, ...items, h('button', { class: 'btn btn-danger-ghost btn-sm', style: { alignSelf: 'flex-start' }, onClick: () => { if (confirm('Limpar todo o pedido?')) { S.cart = []; saveCart(); } } }, icon('trash', 16), 'Limpar pedido')),
     h('footer', null, h('div', { class: 'sumrow' }, h('span', null, t.partial ? 'Total parcial' : 'Total'), h('b', null, t.priced ? C.brl(t.total) : 'A consultar')), t.partial ? h('p', { class: 'note' }, icon('info', 16), `${t.pending} ${t.pending === 1 ? 'item tem' : 'itens têm'} preço a consultar pelo WhatsApp.`) : null,
@@ -118,3 +118,14 @@ function checkoutStep(lines) {
 }
 S.hooks.cart = () => { if (drawer) drawCart(); };
 export { drawCart };
+
+// remoção com desfazer: o item volta na mesma posição (ou soma, se o cliente já o adicionou de novo)
+let undoT = 0;
+function undoToast(line, idx) {
+  const box = document.getElementById('toasts'); if (!box || !line) return;
+  box.querySelectorAll('.undo-t').forEach((x) => x.remove());
+  const t = h('div', { class: 'toast undo-t', role: 'status' }, h('span', { class: 'tx' }, h('b', null, 'Item removido'), h('em', null, line.name)),
+    h('button', { type: 'button', class: 'see', onClick: () => { clearTimeout(undoT); t.remove(); const i = S.cart.findIndex((l) => l.sku === line.sku); if (i >= 0) S.cart = C.addLine(S.cart, line); else S.cart.splice(Math.min(idx, S.cart.length), 0, line); saveCart(); toast('Item de volta ao pedido.', 'ok'); } }, 'Desfazer'));
+  box.append(t); requestAnimationFrame(() => t.classList.add('in'));
+  clearTimeout(undoT); undoT = setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 250); }, 5000);
+}

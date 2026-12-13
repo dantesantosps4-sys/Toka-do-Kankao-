@@ -278,7 +278,7 @@ function listView({ cat, sub, query, q }, alive) {
   const f = { brands: new Set(), min: null, max: null, img: false, sort: null, sub: '' };
   const setQ = (mut) => { const n = new URLSearchParams(location.search); mut(n); history.replaceState({}, '', location.pathname + (n.toString() ? '?' + n : '')); draw(); };
   const wrap = h('div', { class: 'wrap' }), listEl = h('div'), countEl = h('span', { class: 'count', 'aria-live': 'polite' });
-  const filtersEl = h('aside', { class: 'filters', 'aria-label': 'Filtros' });
+  const filtersEl = h('aside', { class: 'filters', 'aria-label': 'Filtros' }), activeEl = h('div', { class: 'active-f', role: 'group', 'aria-label': 'Filtros ativos' }), fbadge = h('i', { class: 'fbadge', hidden: true });
   let facets = { brands: [], subs: [], anyImg: false }, total = 0, page = 1, busy = false, token = 0;
   const sortOf = () => f.sort || ((cat || !query) ? 'nome' : 'rel');
   const path = (pg) => {
@@ -299,6 +299,16 @@ function listView({ cat, sub, query, q }, alive) {
     parts.push(h('button', { class: 'btn btn-ghost btn-sm', onClick: () => { history.replaceState({}, '', location.pathname + (query != null && !cat ? `?q=${encodeURIComponent(query)}` : '')); filtersEl.classList.remove('open'); draw(); } }, 'Limpar filtros'));
     filtersEl.replaceChildren(...parts);
   }
+  // filtros ativos: cada um vira uma etiqueta removível; o botão "Filtros" mostra quantos há
+  function paintActive() {
+    const tags = [], rm = (fn) => () => setQ(fn), tag = (t, fn) => h('button', { type: 'button', class: 'af', 'aria-label': `Remover filtro ${t}`, onClick: rm(fn) }, t, icon('plus', 14));
+    f.brands.forEach((b) => tags.push(tag(b, (u) => { const cur = u.getAll('marca').filter((x) => x !== b); u.delete('marca'); cur.forEach((x) => u.append('marca', x)); })));
+    if (f.min || f.max) tags.push(tag(`Preço ${f.min ? 'de R$ ' + f.min : ''}${f.max ? ' até R$ ' + f.max : ''}`.trim(), (u) => { u.delete('min'); u.delete('max'); }));
+    if (f.img) tags.push(tag('Só com foto', (u) => u.delete('foto')));
+    if (f.sub && !sub) tags.push(tag(f.sub, (u) => u.delete('sub')));
+    activeEl.replaceChildren(...tags, tags.length > 1 ? h('button', { type: 'button', class: 'af clr', onClick: () => { history.replaceState({}, '', location.pathname + (query != null && !cat ? `?q=${encodeURIComponent(query)}` : '')); draw(); } }, 'Limpar tudo') : null);
+    activeEl.hidden = !tags.length; fbadge.hidden = !tags.length; fbadge.textContent = String(tags.length);
+  }
   function emptyBox() {
     return stateBox('search', query ? 'Nenhum produto encontrado' : 'Nada com esses filtros', query ? 'Confira a escrita, procure por uma palavra mais simples (ex.: “cano” ou “tinta”) ou fale com o vendedor.' : 'Remova algum filtro para ver mais produtos.', h('a', { class: 'btn btn-wa', href: C.waUrl(S.settings.whatsapp, `Olá! Não encontrei ${query ? '“' + query + '”' : 'um produto'} na loja virtual. Podem me ajudar?`), target: '_blank', rel: 'noopener' }, icon('whats', 20), 'Perguntar no WhatsApp'));
   }
@@ -316,7 +326,7 @@ function listView({ cat, sub, query, q }, alive) {
     if (tok !== token) return;
     facets = r.facets || facets; total = r.total; page = 1;
     countEl.textContent = `${total.toLocaleString('pt-BR')} ${total === 1 ? 'produto' : 'produtos'}`;
-    filterPanel(); listEl.replaceChildren();
+    filterPanel(); paintActive(); listEl.replaceChildren();
     if (!r.items.length) { listEl.append(emptyBox()); return; }
     if (r.via && !r.corrected) listEl.append(h('div', { class: 'fixnote via', role: 'status' }, icon('info', 16), h('span', null, r.via.amb ? [h('b', null, '“' + r.via.term + '”'), ' pode ser mais de um produto. Mostramos o que temos; para refinar: ', ...r.via.options.flatMap((o, i) => [i ? ' · ' : '', link(url('/busca?q=' + encodeURIComponent(o)), { class: 'vopt' }, o)])] : ['Mostrando ', h('b', null, r.via.tec), ' para “' + r.via.term + '”.'])));
     if (r.corrected) listEl.append(h('p', { class: 'fixnote', role: 'status' }, icon('info', 16), h('span', null, 'Não achamos “', query, '”. Mostrando resultados para ', h('b', null, '“' + r.corrected + '”'), '.')));
@@ -334,9 +344,9 @@ function listView({ cat, sub, query, q }, alive) {
   const head = h('div', { class: 'page-h' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), cat ? [icon('chev', 12), link(url(`/categoria/${cat}`), null, c.name)] : null, sub ? [icon('chev', 12), sub] : null), h('h1', null, title));
   const subs = cat && !sub ? h('div', { class: 'subs', role: 'navigation', 'aria-label': 'Subcategorias' }, ...c.subs.map(s => link(url(`/categoria/${cat}/${encodeURIComponent(s.name)}`), { class: 'chip' }, s.name, h('small', null, s.count)))) : null;
   const initialSort = new URLSearchParams(location.search).get('ordem') || (cat ? 'nome' : 'rel');
-  const tb = h('div', { class: 'toolbar' }, h('button', { class: 'btn btn-ghost btn-sm sheet-filters', onClick: () => filtersEl.classList.add('open') }, icon('filter', 18), 'Filtros'), countEl, h('span', { style: { flex: 1 } }),
+  const tb = h('div', { class: 'toolbar' }, h('button', { class: 'btn btn-ghost btn-sm sheet-filters', onClick: () => filtersEl.classList.add('open') }, icon('filter', 18), 'Filtros', fbadge), countEl, h('span', { style: { flex: 1 } }),
     h('label', { class: 'sr', for: 'ord' }, 'Ordenar por'), h('select', { id: 'ord', onChange: (e) => setQ(u => u.set('ordem', e.target.value)) }, ...[['rel', 'Mais relevantes', !cat], ['nome', 'Nome (A–Z)', true], ['menor', 'Menor preço', S.settings.showPrices], ['maior', 'Maior preço', S.settings.showPrices]].filter(x => x[2]).map(([v, t]) => h('option', { value: v, selected: initialSort === v }, t))));
-  wrap.append(...[head, subs, tb, h('div', { class: 'layout' }, filtersEl, listEl)].filter(Boolean));
+  wrap.append(...[head, subs, tb, activeEl, h('div', { class: 'layout' }, filtersEl, listEl)].filter(Boolean));
   draw();
   return wrap;
 }

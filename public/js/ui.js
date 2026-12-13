@@ -41,7 +41,7 @@ export function optionPicker(it, sel, onChange) {
       const fix = C.selectAxis(it, cur, ax.k, value), changed = it.ax.filter((a) => a.k !== ax.k && fix[a.k] !== cur[a.k]);
       const others = it.ax.filter((a) => a.k !== ax.k).map((a) => cur[a.k]).join(' · ');
       say(h('span', null, `${value} não está disponível em ${others}. `),
-        h('button', { type: 'button', class: 'linkbtn', onClick: () => apply(fix, true, `${lbl(changed[0]?.k || ax.k)} ajustado para ${changed.map((a) => fix[a.k]).join(' · ')}, pois ${value} não existe em ${others}.`) }, `Usar ${value}${changed.length ? ' com ' + changed.map((a) => fix[a.k]).join(' · ') : ''}`));
+        h('button', { type: 'button', class: 'linkbtn', onClick: () => apply(fix, true, `Ajustamos ${lbl(changed[0]?.k || ax.k).toLowerCase()} para ${changed.map((a) => fix[a.k]).join(' · ')}, pois ${value} não existe em ${others}.`) }, `Usar ${value}${changed.length ? ' com ' + changed.map((a) => fix[a.k]).join(' · ') : ''}`));
       return;
     }
     if (cur[ax.k] === value) { btn.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], { duration: 220 }); return; }
