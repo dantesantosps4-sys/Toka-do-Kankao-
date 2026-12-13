@@ -56,18 +56,18 @@ function hammer() {
 // nome → { make, bone, pos, rot, scale }  (pos/rot no espaço local do osso)
 export const PROP_DEFS = {
   box: { make: box, bone: 'chest', pos: [0.0, -.1, .2], rot: [0, 0, 0], scale: 1.5 },
-  bag: { make: bag, bone: 'elbowL', pos: [-.03, .11, .04], rot: [0, 0, .2], scale: 1.45 },
-  can: { make: can, bone: 'elbowL', pos: [-.035, .13, .05], rot: [0, 0, .3], scale: 1.7 },
+  bag: { make: bag, bone: 'elbowL', pos: [.07, .1, .02], rot: [0, 0, .2], scale: 1.45 },
+  can: { make: can, bone: 'elbowL', pos: [.07, .1, .02], rot: [0, 0, .3], scale: 1.7 },
   basket: { make: basket, bone: 'chest', pos: [0, -.15, .24], rot: [.15, 0, 0], scale: 1.4 },
-  hammer: { make: hammer, bone: 'elbowL', pos: [-.035, .12, .07], rot: [.4, 0, .3], scale: 1.6 },
-  magnifier: { make: magnifier, bone: 'elbowL', pos: [-.04, .13, .08], rot: [0, 0, 0], scale: 1.8 },
+  hammer: { make: hammer, bone: 'elbowL', pos: [.07, .1, .02], rot: [.4, 0, .3], scale: 1.6 },
+  magnifier: { make: magnifier, bone: 'elbowL', pos: [.07, .1, .02], rot: [0, 0, 0], scale: 1.8 },
 };
 
 export class MascotProps {
   constructor(bones) {
     this.items = {};
     for (const [name, d] of Object.entries(PROP_DEFS)) {
-      const obj = d.make(), holder = new Group(); holder.add(obj); holder.position.set(...d.pos); holder.rotation.set(...d.rot); holder.visible = false; holder.userData.s = d.scale || 1; holder.scale.setScalar(0.0001);
+      const obj = d.make(), holder = new Group(); holder.add(obj); if (d.bone === 'elbowL') obj.traverse((o) => { if (o.isMesh) { o.renderOrder = 10; [].concat(o.material).forEach((m) => { m.depthTest = false; }); } }); holder.position.set(...d.pos); holder.rotation.set(...d.rot); holder.visible = false; holder.userData.s = d.scale || 1; holder.scale.setScalar(0.0001);
       (bones[d.bone] || bones.chest).add(holder); this.items[name] = { holder, target: 0, cur: 0 };
     }
   }

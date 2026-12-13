@@ -10,7 +10,7 @@ import { AnimationClip, QuaternionKeyframeTrack, VectorKeyframeTrack, Quaternion
 
 const R = Math.PI / 180, S = Math.sin, TAU = Math.PI * 2;
 export const PRIORITY = { idle: 0, ambient: 1, gesture: 2, reaction: 3, critical: 4 };
-export const ARM = { dz: 40, de: 12 }; // calibração da asa esquerda baixada
+export const ARM = { dz: 20, de: 6 }; // calibração da asa esquerda baixada
 export const NEUTRAL = { shoulderL: [0, 0, 98], elbowL: [0, 0, 28] }; // asa esquerda baixada (postura-base)
 
 // ---- curva suave por quadros-chave: pts = [[u, a, b, c…], …] com u em 0..1 ----
