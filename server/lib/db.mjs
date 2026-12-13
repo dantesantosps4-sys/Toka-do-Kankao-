@@ -114,6 +114,7 @@ const DEFAULTS = {
   instagram: 'tocadokankao', show_prices: '1', hero_title: 'A obra dos seus sonhos é garantida',
   hero_sub: 'Milhares de itens para construção e acabamento. Monte seu pedido e finalize direto no WhatsApp.',
 };
+const SCHEMA_RACE = new Set(['42P07', '42710', '23505']);
 export const SCHEMA_TAG = crypto.createHash('sha1').update(JSON.stringify([SCHEMA, CATEGORIES, DEFAULTS, FOLDERS])).digest('hex').slice(0, 16);
 
 // Cada instância nova chamava init() inteiro (~70 comandos) antes de responder, segurando conexões no pior
@@ -123,7 +124,12 @@ export async function init(db, { force = false } = {}) {
     try { if ((await db.get("SELECT v FROM meta WHERE k='schema'"))?.v === SCHEMA_TAG) return; }
     catch (e) { if (e?.code !== '42P01') throw e; /* banco novo: tabela meta ainda não existe */ }
   }
-  for (const stmt of SCHEMA.split(/;\s*\n/).map(s => s.trim()).filter(Boolean)) await db.run(stmt);
+  // Duas cópias iniciando juntas podem criar a mesma tabela ao mesmo tempo; o IF NOT EXISTS não cobre essa
+  // corrida e o Postgres acusa "already exists" (42P07/42710) ou chave duplicada no catálogo (23505). A tabela
+  // existe de qualquer jeito, então segue em frente.
+  for (const stmt of SCHEMA.split(/;\s*\n/).map(s => s.trim()).filter(Boolean)) {
+    try { await db.run(stmt); } catch (e) { if (!SCHEMA_RACE.has(e?.code)) throw e; }
+  }
   // categorias novas entram sozinhas (ON CONFLICT preserva edições do painel); "hidden" nasce fora da vitrine
   for (let i = 0; i < CATEGORIES.length; i++) { const c = CATEGORIES[i]; await db.run('INSERT INTO categories(slug,name,icon,color,position,visible) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING', [c.slug, c.name, c.icon, c.color, i, !c.hidden]); }
   for (const [k, v] of Object.entries(DEFAULTS)) await db.run('INSERT INTO settings(k,v) VALUES ($1,$2) ON CONFLICT DO NOTHING', [k, v]);

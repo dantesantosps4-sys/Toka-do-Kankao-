@@ -49,3 +49,22 @@ test('retryBusy tenta de novo só em "too many connections"', async () => {
   await assert.rejects(retryBusy(always, [1, 1]), /too many/);
   assert.equal(k, 3);
 });
+
+test('init segue em frente quando outra cópia criou a tabela ao mesmo tempo', async () => {
+  const db = fakeDb('antiga');
+  let thrown = 0;
+  const run = db.run;
+  db.run = async (sql) => {
+    if (/CREATE TABLE IF NOT EXISTS security_log/.test(sql)) { thrown++; const e = new Error('relation "security_log" already exists'); e.code = '42P07'; throw e; }
+    return run(sql);
+  };
+  await init(db);
+  assert.equal(thrown, 1);
+  assert.match(db.calls.at(-1), /INSERT INTO meta\(k,v\) VALUES \('schema'/);
+});
+
+test('init não engole outros erros do schema', async () => {
+  const db = fakeDb('antiga');
+  db.run = async () => { const e = new Error('permission denied'); e.code = '42501'; throw e; };
+  await assert.rejects(init(db), /permission denied/);
+});
