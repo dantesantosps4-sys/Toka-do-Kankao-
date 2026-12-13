@@ -434,3 +434,5 @@ body:not(.is-landing) .lp-topbar{display:none}
   .lp-prod.free .nm{font-size:11px}.lp-prod.free .pr{font-size:12px}
 }
 @media(max-width:899px){.lp-prod.free .nm{font-size:10.5px}.lp-prod.free .pr{font-size:11px}}
+@media(max-width:600px){.lp-hero-in{padding-bottom:330px}}
+@media(min-width:1600px){.lp-prod.p0{right:15%;top:6%}.lp-prod.p1{right:3%}}
