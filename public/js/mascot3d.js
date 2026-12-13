@@ -1,8 +1,11 @@
 // Ponte leve do mascote 3D: só carrega three.js/GLB (chunk separado) se o aparelho puder e depois que a página estiver ociosa.
 // Se não puder (movimento reduzido, economia de dados, aparelho fraco, sem WebGL), nada acontece e o mascote 2D permanece.
 let mod = null;
+// Mascote 3D DESATIVADO por decisão do cliente: o site usa só as imagens 2D do mascote. Para reativar, troque para true.
+const ENABLED = false;
 const can = () => {
   try {
+    if (!ENABLED) return false;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     const c = navigator.connection || {}; if (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')) return false;
     if (navigator.deviceMemory && navigator.deviceMemory <= 2) return false; return true;
