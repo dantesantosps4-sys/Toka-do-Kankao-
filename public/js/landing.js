@@ -56,6 +56,11 @@ export function mount(ctx) {
   const roof = h('div', { class: 'lp-roof', 'aria-hidden': 'true' });
   roof.innerHTML = '<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet" focusable="false"><path class="r1" d="M30 290 L300 40 L570 290" pathLength="100"/><path class="r3" d="M80 262 L300 76 L520 262" pathLength="100"/><path class="r2" d="M300 40 L440 40" pathLength="100"/></svg>';
   const tape = h('div', { class: 'lp-tape', 'aria-hidden': 'true' }, h('div', { class: 'in' }));
+  const qs = (q) => go(url(`/busca?q=${encodeURIComponent(q)}`));
+  const qin = h('input', { type: 'search', name: 'q', placeholder: 'O que você precisa?', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Buscar produtos' });
+  const searchBox = h('div', { class: 'lp-find', 'data-r': '', style: { '--d': '.62s' } },
+    h('form', { role: 'search', onSubmit: (e) => { e.preventDefault(); const q = qin.value.trim(); if (q) qs(q); else qin.focus(); } }, icon('search', 22), qin, h('button', { type: 'submit' }, 'Buscar')),
+    h('div', { class: 'chips', 'aria-label': 'Buscas rápidas' }, ...['cimento', 'tinta', 'porcelanato', 'torneira', 'fio', 'cano'].map((t) => link(url(`/busca?q=${t}`), { class: 'chip' }, t))));
   const hero = h('section', { class: 'lp-hero', 'aria-label': 'Apresentação' },
     h('div', { class: 'lp-glow', 'aria-hidden': 'true' }),
     h('div', { class: 'lp-floor', 'aria-hidden': 'true' }, h('div', { class: 'tiles' })),
@@ -65,6 +70,7 @@ export function mount(ctx) {
       h('p', { class: 'lp-kicker', 'data-r': '' }, h('span', { class: 'dot' }), 'Monsenhor Tabosa – CE · ' + total.toLocaleString('pt-BR') + ' produtos'),
       title,
       h('p', { class: 'lp-sub', 'data-r': '', style: { '--d': '.55s' } }, s.heroSub || 'Milhares de itens para construção e acabamento. Monte seu pedido e finalize direto no WhatsApp.'),
+      searchBox,
       h('div', { class: 'lp-actions', 'data-r': '', style: { '--d': '.7s' } }, ctaBtn('EXPLORAR CATÁLOGO'),
         h('a', { class: 'lp-ghost', href: C.waUrl(s.whatsapp, 'Olá! Vim pelo site da loja.'), target: '_blank', rel: 'noopener' }, icon('whats', 20), 'Falar no WhatsApp'))),
     h('div', { class: 'lp-floats' }, ...floats),
@@ -90,29 +96,41 @@ export function mount(ctx) {
     h('b', null, c.name), h('small', null, `${(c.count ?? 0).toLocaleString('pt-BR')} produtos`), h('span', { class: 'go' }, 'Ver categoria', icon('chev', 16))));
   const track = h('div', { class: 'lp-track' }, ...panels);
   const bar = h('i', { class: 'lp-bar' });
-  const pin = h('section', { class: 'lp-pin', 'aria-label': 'Categorias' },
+  const pin = h('section', { class: 'lp-pin', id: 'lp-categorias', 'aria-label': 'Categorias' },
     h('div', { class: 'lp-stick' }, h('div', { class: 'lp-wrap lp-pin-h' }, h('p', { class: 'lp-eyebrow' }, 'Compre por categoria'), h('h2', null, 'Escolha por onde começar'), h('div', { class: 'lp-prog' }, bar)), track));
 
   // ---------- 4. DESTAQUES (produtos reais e ativos) ----------
   const rails = (d.rails || []).slice(0, 2).map(r => h('section', { class: 'lp-wrap lp-rail', 'data-r': '' },
     h('div', { class: 'lp-sec-h' }, h('h2', null, r.title), r.slug ? link(url(`/categoria/${r.slug}`), null, 'Ver tudo', icon('chev', 16)) : null),
     h('div', { class: 'rail' }, ...r.items.map((it, i) => card(it, i)))));
-  const feat = h('section', { class: 'lp-feat' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Destaques da loja')), ...rails);
+  const feat = h('section', { class: 'lp-feat', id: 'lp-destaques' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Destaques da loja')), ...rails);
 
-  // ---------- 4b. CONFIANÇA E FACILIDADE (somente o que a loja já oferece no site) ----------
-  const why = [['box', `Catálogo amplo`, `${total.toLocaleString('pt-BR')} produtos em ${cats.length} categorias.`], ['whats', 'Pedido pelo WhatsApp', 'Você monta o pedido aqui e a conversa já chega pronta ao vendedor.'], ['pin', 'Retirada na loja', 'Marque "retirada" no pedido e busque na loja.'], ['home', 'Entrega, conforme disponibilidade', 'Informe o endereço no pedido; prazo e frete são combinados no atendimento.'], ['search', 'Fácil de achar', 'A busca entende nomes populares e pequenos erros de digitação.']];
-  const trust = h('section', { class: 'lp-trust', 'aria-label': 'Por que comprar aqui' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Compra sem complicação'),
-    h('ul', { class: 'lp-why' }, ...why.map(([ic, t, d], i) => h('li', { 'data-r': '', style: { '--d': `${i * .06}s` } }, h('span', { class: 'ic' }, icon(ic, 24)), h('b', null, t), h('span', null, d))))));
+  // ---------- 4b. OFERTA (regra real do checkout: pagamento à vista) ----------
+  const deal = h('section', { class: 'lp-deal', id: 'lp-oferta', 'aria-label': 'Condição à vista' }, h('div', { class: 'lp-wrap lp-deal-in' },
+    h('div', { class: 'lp-pct', 'data-r': '', 'aria-hidden': 'true' }, h('b', { 'data-count': 20 }, '20'), h('span', null, '%')),
+    h('div', { class: 'lp-deal-t' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Pagamento à vista'),
+      h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Desconto de 20% no pedido à vista.'),
+      h('p', { 'data-r': '', style: { '--d': '.16s' } }, 'Escolha "À vista" na finalização e o desconto aparece no resumo do pedido. Condições confirmadas no atendimento.'),
+      h('div', { 'data-r': '', style: { '--d': '.24s' } }, ctaBtn('MONTAR MEU PEDIDO')))));
+
+  // ---------- 4c. COMO COMPRAR (sequência real do site) ----------
+  const steps = [['search', 'Encontre', 'Busque pelo nome popular ou navegue pelas categorias.'], ['cart', 'Monte o pedido', 'Escolha marca, medida e quantidade e adicione ao carrinho.'], ['whats', 'Finalize no WhatsApp', 'Retire na loja ou combine a entrega; a conversa já chega pronta.']];
+  const how = h('section', { class: 'lp-how', id: 'lp-como', 'aria-label': 'Como comprar' }, h('div', { class: 'lp-wrap' },
+    h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Como comprar'), h('h2', { 'data-r': '' }, 'Do catálogo ao balcão em 3 passos'),
+    h('ol', { class: 'lp-steps' }, ...steps.map(([ic, t, d], i) => h('li', { 'data-r': '', style: { '--d': `${i * .12}s` } }, h('span', { class: 'sn' }, String(i + 1)), h('span', { class: 'ic' }, icon(ic, 26)), h('b', null, t), h('span', { class: 'tx' }, d))))));
 
   // ---------- 5. INSTITUCIONAL (textos vêm das configurações do painel) ----------
-  const inst = h('section', { class: 'lp-inst' }, h('div', { class: 'lp-wrap lp-inst-in' },
+  const inst = h('section', { class: 'lp-inst', id: 'lp-loja' }, h('div', { class: 'lp-wrap lp-inst-in' },
     h('div', null, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Sobre a loja'),
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, s.store || 'Toca do Kankão'),
       h('p', { class: 'big', 'data-r': '', style: { '--d': '.16s' } }, `${s.tagline}. ${s.heroSub || ''}`.trim())),
     h('ul', { class: 'lp-info' },
       h('li', { 'data-r': '', style: { '--d': '.1s' } }, icon('pin', 22), h('div', null, h('b', null, 'Endereço'), s.address)),
       h('li', { 'data-r': '', style: { '--d': '.2s' } }, icon('clock', 22), h('div', null, h('b', null, 'Horário'), s.hours)),
-      h('li', { 'data-r': '', style: { '--d': '.3s' } }, icon('whats', 22), h('div', null, h('b', null, 'Atendimento'), 'Monte o pedido no site e finalize direto no WhatsApp.')))));
+      h('li', { 'data-r': '', style: { '--d': '.3s' } }, icon('whats', 22), h('div', null, h('b', null, 'Atendimento'), 'Monte o pedido no site e finalize direto no WhatsApp.')),
+      h('li', { class: 'lp-visit', 'data-r': '', style: { '--d': '.4s' } }, h('a', { class: 'btn btn-primary', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.address || ''), target: '_blank', rel: 'noopener' }, icon('pin', 18), 'Como chegar'),
+        h('a', { class: 'btn btn-ghost', href: C.waUrl(s.whatsapp, 'Olá! Vim pelo site da loja.'), target: '_blank', rel: 'noopener' }, icon('whats', 18), 'WhatsApp'),
+        s.instagram ? h('a', { class: 'btn btn-ghost', href: 'https://instagram.com/' + String(s.instagram).replace(/^@/, ''), target: '_blank', rel: 'noopener' }, icon('insta', 18), 'Instagram') : null))));
 
   // ---------- 6. CHAMADA FINAL ----------
   const fin = h('section', { class: 'lp-final' }, h('div', { class: 'lp-final-roof', 'aria-hidden': 'true' }), h('img', { class: 'lp-final-k', src: '/img/k/point-hd.webp', alt: '', width: 520, height: 698, loading: 'lazy', decoding: 'async' }),
@@ -120,14 +138,14 @@ export function mount(ctx) {
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
 
-  root.append(hero, uni, pin, feat, trust, inst, fin);
+  root.append(hero, uni, pin, feat, deal, how, inst, fin);
   // títulos de seção: revelação por máscara, palavra por palavra
   root.querySelectorAll('h2[data-r]').forEach((el) => {
     if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';
     const ws = el.textContent.trim().split(/\s+/); el.setAttribute('aria-label', el.textContent.trim());
     el.replaceChildren(...ws.flatMap((w, i) => [i ? ' ' : null, h('span', { class: 'mw', 'aria-hidden': 'true' }, h('i', { style: { '--i': i } }, w))]));
   });
-  [feat, inst, fin].forEach((el) => { el.classList.add('lp-cur'); el.dataset.cur = ''; });
+  [feat, deal, inst, fin].forEach((el) => { el.classList.add('lp-cur'); el.dataset.cur = ''; });
 
   // ---------- motor de animação (só quando há movimento permitido) ----------
   // revelação por entrada na tela
