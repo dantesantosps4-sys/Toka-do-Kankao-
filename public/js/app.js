@@ -292,7 +292,7 @@ function homeContent(d) {
   return h('div', null, hero, banners, grid, rails.length ? h('div', { class: 'feat' }, ...rails) : null, all);
 }
 function rail(title, items, href) {
-  return h('section', { class: 'wrap sec' }, h('div', { class: 'sec-h' }, h('h2', null, title), href ? link(href, null, 'Ver tudo', icon('chev', 16)) : null), h('div', { class: 'rail' }, ...items.map((it, i) => card(it, i))));
+  return h('section', { class: 'wrap sec' }, h('div', { class: 'sec-h' }, h('h2', null, title), href ? link(href, null, 'Ver tudo', icon('chev', 16)) : null), h('div', { class: 'grid lp-grid' }, ...items.map((it, i) => card(it, i))));
 }
 
 // ---------- listagem (filtros, ordem e paginação no servidor) ----------
@@ -466,7 +466,7 @@ function productContent(it, relItems) {
   const info = h('div', { class: 'info' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), icon('chev', 12), link(url(`/categoria/${it.c}`), null, c.name), icon('chev', 12), link(url(`/categoria/${it.c}/${encodeURIComponent(it.s)}`), null, it.s)),
     h('h1', null, it.n), it.cm && Object.keys(it.cm).length ? h('p', { style: { fontWeight: 700, color: 'var(--ink-2)', marginTop: '-8px' } }, Object.values(it.cm).join(' · ')) : null, skuEl, priceEl, optsEl, guideEl, buy, h('p', { class: 'note' }, icon('whats', 16), 'Você revisa tudo no carrinho e finaliza pelo WhatsApp. Sem cadastro.'), it.d ? h('p', null, it.d) : null, specEl);
   paint();
-  return [h('div', { class: 'pd' }, gal, info), relItems.length ? h('section', { class: 'related' }, h('div', { class: 'sec-h' }, h('h2', null, 'Veja também')), h('div', { class: 'rail' }, ...relItems.map((x, i) => card(x, i)))) : null, stick];
+  return [h('div', { class: 'pd' }, gal, info), relItems.length ? h('section', { class: 'related' }, h('div', { class: 'sec-h' }, h('h2', null, 'Veja também')), h('div', { class: 'grid lp-grid' }, ...relItems.map((x, i) => card(x, i)))) : null, stick];
 }
 let guideRuns = 0;
 function flash(el) { if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
