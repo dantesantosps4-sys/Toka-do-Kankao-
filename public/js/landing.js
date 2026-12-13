@@ -61,11 +61,16 @@ export function mount(ctx) {
   const searchBox = h('div', { class: 'lp-find', 'data-r': '', style: { '--d': '.62s' } },
     h('form', { role: 'search', onSubmit: (e) => { e.preventDefault(); const q = qin.value.trim(); if (q) qs(q); else qin.focus(); } }, icon('search', 22), qin, h('button', { type: 'submit' }, 'Buscar')),
     h('div', { class: 'chips', 'aria-label': 'Buscas rápidas' }, ...['cimento', 'tinta', 'porcelanato', 'torneira', 'fio', 'cano'].map((t) => link(url(`/busca?q=${t}`), { class: 'chip' }, t))));
+  const props = h('div', { class: 'lp-props', 'aria-hidden': 'true' });
+  props.innerHTML = `
+  <svg class="pr lamp" viewBox="0 0 80 120"><g class="gl"><circle cx="40" cy="42" r="38"/></g><path d="M24 44a16 16 0 1 1 32 0c0 8-5 11-8 18H32c-3-7-8-10-8-18z" fill="#FFE30F"/><path d="M33 70h14M34 77h12M36 84h8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M33 40l7 10 7-10" stroke="#0B0B48" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+  <svg class="pr tap" viewBox="0 0 120 150"><path d="M0 26h62a30 30 0 0 1 30 30v6H72v-6a10 10 0 0 0-10-10H0z" fill="#C9CCF5"/><rect x="62" y="56" width="30" height="16" rx="4" fill="#9EA3E8"/><rect x="40" y="8" width="8" height="18" fill="#FFE30F"/><rect x="28" y="2" width="32" height="8" rx="4" fill="#C8101A"/><circle class="d d1" cx="77" cy="84" r="5" fill="#6FD0FF"/><circle class="d d2" cx="77" cy="84" r="5" fill="#6FD0FF"/><circle class="d d3" cx="77" cy="84" r="5" fill="#6FD0FF"/></svg>
+  <svg class="pr bucket" viewBox="0 0 120 130"><path d="M16 38h88l-10 82H26z" fill="#1818B4" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><ellipse cx="60" cy="38" rx="44" ry="10" fill="#FFE30F"/><path class="dr" d="M26 40v22a6 6 0 0 0 12 0V44M70 44v32a6 6 0 0 0 12 0V44" fill="#FFE30F"/><rect x="34" y="70" width="52" height="26" rx="6" fill="#fff"/><path d="M42 84h36" stroke="#C8101A" stroke-width="5" stroke-linecap="round"/><path d="M20 38c0-30 80-30 80 0" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/></svg>`;
   const hero = h('section', { class: 'lp-hero', 'aria-label': 'Apresentação' },
     h('div', { class: 'lp-glow', 'aria-hidden': 'true' }),
     h('div', { class: 'lp-floor', 'aria-hidden': 'true' }, h('div', { class: 'tiles' })),
     h('div', { class: 'lp-slab a', 'aria-hidden': 'true' }), h('div', { class: 'lp-slab b', 'aria-hidden': 'true' }), h('div', { class: 'lp-slab c', 'aria-hidden': 'true' }),
-    roof, tape, mascot,
+    roof, tape, props, mascot,
     h('div', { class: 'lp-hero-in' },
       h('p', { class: 'lp-kicker', 'data-r': '' }, h('span', { class: 'dot' }), 'Monsenhor Tabosa – CE · ' + total.toLocaleString('pt-BR') + ' produtos'),
       title,
@@ -105,9 +110,11 @@ export function mount(ctx) {
     h('div', { class: 'rail' }, ...r.items.map((it, i) => card(it, i)))));
   const feat = h('section', { class: 'lp-feat', id: 'lp-destaques' }, h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Destaques da loja')), ...rails);
 
+  // ---------- parede sendo erguida (divisor) ----------
+  const wall = h('div', { class: 'lp-wall', 'data-wall': '', 'aria-hidden': 'true' }, ...[0, 1].map((r) => h('div', { class: 'row r' + r }, ...Array.from({ length: 30 }, (_, i) => h('i', { style: { '--i': (i * 7 + r * 3) % 30, '--k': (i + r) % 5 } })))));
   // ---------- 4b. OFERTA (regra real do checkout: pagamento à vista) ----------
   const deal = h('section', { class: 'lp-deal', id: 'lp-oferta', 'aria-label': 'Condição à vista' }, h('div', { class: 'lp-wrap lp-deal-in' },
-    h('div', { class: 'lp-pct', 'data-r': '', 'aria-hidden': 'true' }, h('b', { 'data-count': 20 }, '20'), h('span', null, '%')),
+    h('div', { class: 'lp-pctw', 'data-r': '', 'aria-hidden': 'true' }, h('div', { class: 'lp-pct' }, h('b', { 'data-count': 20 }, '20'), h('span', null, '%')), h('div', { class: 'lp-tag' }, h('i'), h('span', null, 'À VISTA'))),
     h('div', { class: 'lp-deal-t' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Pagamento à vista'),
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Desconto de 20% no pedido à vista.'),
       h('p', { 'data-r': '', style: { '--d': '.16s' } }, 'Escolha "À vista" na finalização e o desconto aparece no resumo do pedido. Condições confirmadas no atendimento.'),
@@ -138,7 +145,8 @@ export function mount(ctx) {
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
 
-  root.append(hero, uni, pin, feat, deal, how, inst, fin);
+  const topbar = h('i', { class: 'lp-topbar', 'aria-hidden': 'true' });
+  root.append(topbar, hero, uni, pin, feat, wall, deal, how, inst, fin);
   // títulos de seção: revelação por máscara, palavra por palavra
   root.querySelectorAll('h2[data-r]').forEach((el) => {
     if (el.children.length) return; el.removeAttribute('data-r'); el.dataset.m = '';
@@ -150,7 +158,7 @@ export function mount(ctx) {
   // ---------- motor de animação (só quando há movimento permitido) ----------
   // revelação por entrada na tela
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (e.target.dataset.count) countUp(e.target); } }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
-  const arm = () => { root.querySelectorAll('[data-r],[data-m],[data-cur],[data-count]').forEach(el => { io.observe(el); }); };
+  const arm = () => { root.querySelectorAll('[data-r],[data-m],[data-cur],[data-count],[data-wall]').forEach(el => { io.observe(el); }); };
   function countUp(el) {
     const to = +el.dataset.count; if (rm || !to) return; const t0 = performance.now(), dur = 1300;
     const step = (t) => { const p = clamp((t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('pt-BR'); if (p < 1) requestAnimationFrame(step); };
@@ -172,6 +180,7 @@ export function mount(ctx) {
   const onScroll = () => {
     ticking = false; const vh = innerHeight, y = scrollY;
     // hero: parallax por camadas e saída suave
+    topbar.style.transform = `scaleX(${clamp(y / Math.max(1, document.documentElement.scrollHeight - vh)).toFixed(4)})`;
     const hp = clamp(y / (vh * 1.1)); hero.style.setProperty('--hp', hp.toFixed(3));
     // marquee em sentidos opostos
     const ur = uni.getBoundingClientRect(); const up = (vh - ur.top) / (vh + ur.height); uni.style.setProperty('--mq', (up * 520).toFixed(1));
@@ -194,6 +203,10 @@ export function mount(ctx) {
       hero.addEventListener('pointermove', move); cleanups.push(() => hero.removeEventListener('pointermove', move));
     }
   }
+  if (fine() && !rm) root.querySelectorAll('.lp-steps li,.lp-info li').forEach((el) => {
+    el.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); el.style.setProperty('--ry', (((e.clientX - r.left) / r.width - .5) * 9).toFixed(2) + 'deg'); el.style.setProperty('--rx', ((.5 - (e.clientY - r.top) / r.height) * 7).toFixed(2) + 'deg'); });
+    el.addEventListener('pointerleave', () => { el.style.setProperty('--ry', '0deg'); el.style.setProperty('--rx', '0deg'); });
+  });
   requestAnimationFrame(() => { arm(); layout(); requestAnimationFrame(() => root.classList.add('ready')); });
   root.unmount = () => cleanups.forEach(f => f());
   return root;
