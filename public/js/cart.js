@@ -30,7 +30,7 @@ function cartStep(lines) {
   const items = lines.map((l) => {
     const idx = S.cart.findIndex(x => x.sku === l.sku), c = catOf(l.cat);
     return h('div', { class: 'line' + (l.gone ? ' gone' : '') }, l.img ? h('div', { class: 'ph' }, h('img', { src: thumb(l.img), alt: '', loading: 'lazy' })) : h('div', { class: 'ph empty', style: { '--c': c?.color } }, icon(c?.icon || 'box', 28)),
-      h('div', null, h('div', { class: 'nm' }, l.name), h('div', { class: 'op' }, [l.brand, ...Object.entries(l.opts || {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(' · ')), h('div', { class: 'op' }, `Cód. ${l.sku}`),
+      h('div', null, h('div', { class: 'nm' }, l.name), h('div', { class: 'op' }, [l.brand, ...Object.entries(l.opts || {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(' · ')), h('div', { class: 'op' }, `Cód. ${l.sku}`), l.price != null ? h('div', { class: 'op un' }, `${C.brl(l.price)} por ${C.unitName(l.unit)}${C.isBox(l) ? ` · ${C.fmtArea(l.bx)} m² por caixa` : ''}`) : null,
         l.gone ? h('div', { class: 'warn' }, 'Produto indisponível — será ignorado no pedido') : null,
         h('div', { class: 'row' }, l.gone ? null : qtyControl(l.unit, l.qty, (n) => { S.cart[idx].qty = n; saveCart(); }, true),
           h('div', { style: { textAlign: 'right', fontWeight: 800 } }, C.lineTotal(l) != null ? C.brl(C.lineTotal(l)) : h('span', { style: { color: 'var(--ink-3)', fontSize: '12.5px' } }, C.CONSULT), C.isBox(l) ? h('small', { style: { display: 'block', color: 'var(--ink-3)', fontWeight: 600 } }, `${C.fmtArea(C.lineArea(l))} m² · ${C.brl(l.price) ?? ''}/cx`) : null)),

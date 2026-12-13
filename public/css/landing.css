@@ -204,3 +204,8 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
   .lp-title .mw i{transform:none}.lp-prod{opacity:1;transform:none}
   .lp-roof path{stroke-dashoffset:0}
 }
+@media(max-width:899px){
+  .lp-roof{top:auto;bottom:11%;transform:translate3d(-50%,0,0);width:96vw;opacity:.55}
+  .lp-roof .r2{display:none}
+  .lp-kicker{font-size:12px;padding:6px 12px}
+}
