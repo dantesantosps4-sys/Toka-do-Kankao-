@@ -26,7 +26,7 @@ export const REACTIONS = {
 export class MascotInteractionManager {
   constructor(ctl) { this.ctl = ctl; this.lastClick = 0; this._mv = (e) => this._pointer(e); }
   react(type, o = {}) {
-    const r = REACTIONS[type]; if (!r) return false;
+    const r = type.startsWith('clip:') ? { clip: type.slice(5) } : REACTIONS[type]; if (!r) return false;
     if (r.max && count(type) >= r.max && !o.force) return false;
     const ok = this.ctl.play(r.clip, { force: !!(r.force || o.force), queue: o.queue ?? true, hold: r.hold || 0 });
     if (ok && r.max) bump(type); return ok;

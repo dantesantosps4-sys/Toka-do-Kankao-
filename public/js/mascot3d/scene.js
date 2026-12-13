@@ -18,7 +18,7 @@ export class MascotScene {
     this.perf = perf; this.hosts = []; this.ready = false; this.failed = false; this.raf = 0; this._t = 0; this.ctl = null; this.disposed = false;
     this.scene = new Scene(); this.cam = new PerspectiveCamera(26, 1, .1, 20); this.cam.position.set(0, .56, 2.6); this.cam.lookAt(0, .49, 0);
     this.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.resize()) : null;
-    this.io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((es) => { for (const e of es) e.target.__vis = e.isIntersecting; this._vis(); }) : null;
+    this.io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((es) => { for (const e of es) { e.target.__vis = e.isIntersecting; e.target.__ratio = e.intersectionRatio; } this._vis(); }, { threshold: [0, .15, .3, .5, .75, 1] }) : null;
   }
   async load() {
     if (this._p) return this._p;
@@ -48,12 +48,18 @@ export class MascotScene {
   fail(why) { if (this.failed) return; this.failed = true; this.ready = false; cancelAnimationFrame(this.raf); this.onFail?.(why); }
   // um host é um <div> visível; o canvas fica dentro do último host montado e visível
   addHost(el) { if (!this.hosts.includes(el)) { this.hosts.push(el); el.__vis = true; this.ro?.observe(el); this.io?.observe(el); } this._vis(); }
-  removeHost(el) { this.hosts = this.hosts.filter((h) => h !== el); this.ro?.unobserve(el); this.io?.unobserve(el); if (this.canvas?.parentNode === el) el.removeChild(this.canvas); this._vis(); }
-  get host() { for (let i = this.hosts.length - 1; i >= 0; i--) if (this.hosts[i].__vis !== false) return this.hosts[i]; return null; }
+  removeHost(el) { this.hosts = this.hosts.filter((h) => h !== el); this.ro?.unobserve(el); this.io?.unobserve(el); if (this.canvas?.parentNode === el) { el.removeChild(this.canvas); el.dispatchEvent(new CustomEvent('mk3d:detach')); } this._vis(); }
+  // host que segura o canvas: o companheiro tem prioridade; senão mantém o atual enquanto estiver bem visível; senão o mais visível
+  get host() {
+    const vis = this.hosts.filter((x) => x.__vis !== false); if (!vis.length) return null;
+    const pr = vis.filter((x) => x.__prio); if (pr.length) return pr[pr.length - 1];
+    const cur = this.canvas?.parentNode; if (cur && vis.includes(cur) && (cur.__ratio ?? 1) >= .85) return cur;
+    return vis.reduce((a, b) => ((b.__ratio ?? 1) >= (a.__ratio ?? 1) ? b : a));
+  }
   _vis() {
     this.hosts = this.hosts.filter((x) => x.isConnected);
     const h = this.host; this.perf.hostsVisible = !!h;
-    if (this.canvas && h && this.canvas.parentNode !== h) { h.appendChild(this.canvas); this.resize(); }
+    if (this.canvas && h && this.canvas.parentNode !== h) { const old = this.canvas.parentNode; h.appendChild(this.canvas); this.resize(); old?.dispatchEvent?.(new CustomEvent('mk3d:detach')); h.dispatchEvent(new CustomEvent('mk3d:attach')); }
     if (this.ready && h && this.perf.active) this.start(); else this.stop();
   }
   resize() {

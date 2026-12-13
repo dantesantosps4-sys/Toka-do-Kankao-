@@ -3,7 +3,7 @@ import { detectTier, MascotPerformanceManager } from './perf.js';
 import { MascotScene } from './scene.js';
 import { MascotInteractionManager } from './interaction.js';
 
-const CSS = `.mk3d-host{position:relative}.mk3d-cv{display:block;width:100%;height:100%;touch-action:pan-y;outline:none}
+const CSS = `:where(.mk3d-host){position:relative}.mk3d-cv{display:block;width:100%;height:100%;touch-action:pan-y;outline:none}
 .mk3d-comp{position:fixed;left:6px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:150px;height:190px;z-index:98;pointer-events:none;transform:translate3d(-130%,0,0);opacity:0;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s}
 .mk3d-comp.on{transform:none;opacity:1}
 @media(max-width:700px){.mk3d-comp{width:112px;height:140px;bottom:calc(150px + env(safe-area-inset-bottom,0px));left:2px}}
@@ -28,14 +28,14 @@ async function start() {
 }
 function teardown(why) {
   off = true; document.body.classList.remove('mk3d-on'); const hosts = sc?.hosts.slice() || []; sc?.dispose(); sc = null; im = null; comp.hide(true);
-  hosts.forEach((h) => { h.classList.remove('mk3d-host'); h.dispatchEvent(new CustomEvent('mk3d:off', { detail: why })); });
+  hosts.forEach((h) => { h.classList.remove('mk3d-host'); h.dispatchEvent(new CustomEvent('mk3d:detach')); h.dispatchEvent(new CustomEvent('mk3d:off', { detail: why })); });
 }
 
 // ---- companheiro flutuante (aparece, reage e some) ----
 const comp = {
   el: null, timer: 0, inHero: false,
   ensure() { if (this.el) return this.el; style(); const e = document.createElement('div'); e.className = 'mk3d-comp'; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); return (this.el = e); },
-  show() { const e = this.ensure(); clearTimeout(this.timer); sc.addHost(e); requestAnimationFrame(() => e.classList.add('on')); this.timer = setTimeout(() => this.hide(), 7000); },
+  show() { const e = this.ensure(); clearTimeout(this.timer); e.__prio = true; sc.addHost(e); requestAnimationFrame(() => e.classList.add('on')); this.timer = setTimeout(() => this.hide(), 7000); },
   hide(now) { const e = this.el; if (!e) return; clearTimeout(this.timer); e.classList.remove('on'); const done = () => { if (sc) sc.removeHost(e); }; now ? done() : (this.timer = setTimeout(done, 520)); },
   tick(name, t) { if (!this.el || !this.el.classList.contains('on')) return; if (t === 'end') { clearTimeout(this.timer); this.timer = setTimeout(() => this.hide(), 900); } },
 };
@@ -44,8 +44,8 @@ export async function mount(el, o = {}) {
   const s = await start(); if (!s || !el.isConnected) return null;
   style(); el.classList.add('mk3d-host'); s.addHost(el); im.lookAtPointer(o.look !== false, el);
   const click = () => im.poke(); if (o.click !== false) { el.style.cursor = 'pointer'; el.addEventListener('click', click); }
-  if (o.react) im.react(o.react, { force: true });
-  return { el, react: (t, x) => im.react(t, x), lookToward: (n) => im.lookToward(n), unmount() { el.removeEventListener('click', click); el.classList.remove('mk3d-host'); sc?.removeHost(el); } };
+  const on = () => { if (o.react) im.react(o.react, { force: true }); }; el.addEventListener('mk3d:attach', on); if (s.canvas.parentNode === el) on();
+  return { el, react: (t, x) => im.react(t, x), lookToward: (n) => im.lookToward(n), unmount() { el.removeEventListener('click', click); el.removeEventListener('mk3d:attach', on); el.classList.remove('mk3d-host'); sc?.removeHost(el); } };
 }
 export async function react(type, o = {}) {
   const s = await start(); if (!s) return false;

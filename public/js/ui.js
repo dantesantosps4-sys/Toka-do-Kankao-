@@ -21,8 +21,8 @@ export function stateBox(ic, title, text, action) {
   const slot = r3 ? h('div', { class: 'k3d-state', 'aria-hidden': 'true' }) : null;
   const box = h('div', { class: 'state' }, k ? h('img', { class: `k-state k-${ic} mk mk-${k.a}`, src: `/img/mascote/${k.src}.webp`, alt: '', width: k.w, height: k.h, loading: 'lazy', decoding: 'async' }) : h('div', { class: 'big' }, icon(ic, 44)), slot, h('h2', { class: k?.txt ? 'sr-only' : null }, title), h('p', null, text), action);
   if (slot) { // 3D só quando pronto; senão a pose 2D continua
-    slot.addEventListener('mk3d:off', () => box.classList.remove('has3d'));
-    mount3d(slot, { react: r3, look: true }).then((m) => { if (!m) return; if (!slot.isConnected) return m.unmount(); box.classList.add('has3d'); const mo = new MutationObserver(() => { if (!slot.isConnected) { m.unmount(); mo.disconnect(); } }); mo.observe(document.body, { childList: true, subtree: true }); });
+    slot.addEventListener('mk3d:attach', () => box.classList.add('has3d')); slot.addEventListener('mk3d:detach', () => box.classList.remove('has3d'));
+    mount3d(slot, { react: r3, look: true }).then((m) => { if (!m) return; if (!slot.isConnected) return m.unmount(); const mo = new MutationObserver(() => { if (!slot.isConnected) { m.unmount(); mo.disconnect(); } }); mo.observe(document.body, { childList: true, subtree: true }); });
   }
   return box;
 }

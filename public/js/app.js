@@ -6,6 +6,7 @@ import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
 import { stateBox, qtyControl, optionPicker, pick } from './ui.js';
 import { react3d } from './mascot3d.js';
+import { with3d } from './k3d.js';
 import { initConsent, openPrefsDialog, allows } from './consent.js';
 
 // ---------- dados (API enxuta; a 1ª resposta vem embutida no HTML) ----------
@@ -280,7 +281,7 @@ function homeContent(d) {
   const intro = S.ctx ? (S.ctx.note || 'Seleção preparada pelo nosso vendedor. Escolha os produtos e finalize pelo WhatsApp.') : s.heroSub;
   const hero = h('section', { class: 'hero' + (S.ctx && !S.ctx.cover && S.ctx.theme ? ' th-' + S.ctx.theme : '') },
     S.ctx?.cover ? h('img', { class: 'cover', src: S.ctx.cover, alt: '', width: 1600, height: 640, fetchpriority: 'low' }) : null,
-    h('img', { class: 'hero-k mk mk-point', src: '/img/mascote/poses/joinha-cintura.webp', alt: '', width: 327, height: 513, decoding: 'async' }),
+    with3d(h('img', { class: 'hero-k mk mk-point', src: '/img/mascote/poses/joinha-cintura.webp', alt: '', width: 327, height: 513, decoding: 'async' }), 'clip:welcome'),
     h('div', { class: 'wrap' }, h('h1', null, title), h('p', null, intro),
       h('div', { class: 'cta' }, h('a', { class: 'btn btn-yellow', href: '#categorias', onClick: (e) => { e.preventDefault(); $('#categorias').scrollIntoView({ behavior: 'smooth' }); } }, 'Explorar produtos', icon('chevd', 18))),
       h('ul', { class: 'facts' }, ...[`${total.toLocaleString('pt-BR')} produtos`, 'Pedido direto no WhatsApp', 'Sem cadastro'].map(t => h('li', null, icon('check', 14), t)))));

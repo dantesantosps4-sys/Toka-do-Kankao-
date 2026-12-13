@@ -1025,3 +1025,6 @@ body.kk-lock{overflow:hidden!important}
 .mk3d-on .toast .at-k{display:none}
 .mk3d-cv{pointer-events:none}.mk3d-host .mk3d-cv{pointer-events:auto}
 .mk3d-cv{filter:saturate(1.25) contrast(1.06) brightness(1.03)}
+:where(.k3w){position:relative}.k3w .k3i{display:block;height:100%;width:auto;max-width:none}.k3w.lp-final-k .k3i{width:100%;height:auto}
+.k3w .k3h{position:absolute;inset:-14% -16% -4% -16%;opacity:0;pointer-events:none;transition:opacity .35s ease}
+.k3w.has3d .k3h{opacity:1;pointer-events:auto}.k3w.has3d .k3i{visibility:hidden}
