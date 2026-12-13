@@ -273,3 +273,8 @@ test('landing em "/" e catálogo em "/loja": ambos entregam o app com dados; sit
   const js = fs.readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
   assert.match(js, /!S\.ctx && \(path === '\/' \|\| path === ''\)/, 'landing só na loja principal');
 });
+
+test('vercel.json encaminha todas as rotas de página do app (inclui /loja)', () => {
+  const rw = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).rewrites.map(r => r.source);
+  for (const r of ['/', '/loja', '/busca', '/carrinho', '/ofertas', '/categoria/:path*', '/produto/:path*', '/catalogo/:path*']) assert.ok(rw.includes(r), 'falta rewrite: ' + r);
+});
