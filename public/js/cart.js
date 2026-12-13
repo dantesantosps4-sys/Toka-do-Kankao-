@@ -6,14 +6,22 @@ import { S, LS, catOf, thumb, saveCart, liveLines, loadLive, lineFrom } from './
 import { stateBox, optionPicker, qtyControl } from './ui.js';
 import { countTo, leave, haptic } from './motion.js';
 
-let drawer = null, scrim = null, step = 'cart', opener = null;
+let drawer = null, scrim = null, step = 'cart', opener = null, vvOff = null;
+// teclado virtual: a gaveta acompanha a área visível e rola o campo focado para o centro
+function trackKeyboard() {
+  const vv = window.visualViewport; if (!vv || !drawer) return;
+  const on = () => { if (!drawer) return; drawer.style.setProperty('--vvh', vv.height + 'px'); drawer.classList.toggle('kb', innerHeight - vv.height - vv.offsetTop > 120); };
+  const fi = (e) => { if (e.target.matches?.('input,textarea')) setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280); };
+  vv.addEventListener('resize', on); vv.addEventListener('scroll', on); drawer.addEventListener('focusin', fi); on();
+  vvOff = () => { vv.removeEventListener('resize', on); vv.removeEventListener('scroll', on); vvOff = null; };
+}
 export function openCart() {
   if (drawer) return; opener = document.activeElement; step = 'cart';
   scrim = h('div', { class: 'scrim', onClick: closeCart }); drawer = h('aside', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Seu pedido' });
   drawer.classList.add('first'); setTimeout(() => drawer && drawer.classList.remove('first'), 900); document.body.append(scrim, drawer); document.body.style.overflow = 'hidden'; drawCart(); loadLive().then(() => { if (drawer && step === 'cart') drawCart(); });
-  requestAnimationFrame(() => { scrim.classList.add('in'); drawer.classList.add('in'); }); document.addEventListener('keydown', escClose);
+  requestAnimationFrame(() => { scrim.classList.add('in'); drawer.classList.add('in'); }); document.addEventListener('keydown', escClose); trackKeyboard();
 }
-function closeCart() { if (!drawer) return; const d = drawer, s = scrim; d.classList.remove('in'); s.classList.remove('in'); document.body.style.overflow = ''; document.removeEventListener('keydown', escClose); drawer = scrim = null; setTimeout(() => { d.remove(); s.remove(); }, 320); opener?.focus?.(); }
+function closeCart() { if (!drawer) return; vvOff && vvOff(); const d = drawer, s = scrim; d.classList.remove('in'); s.classList.remove('in'); document.body.style.overflow = ''; document.removeEventListener('keydown', escClose); drawer = scrim = null; setTimeout(() => { d.remove(); s.remove(); }, 320); opener?.focus?.(); }
 const escClose = (e) => { if (e.key === 'Escape') { if ($('.modal')) closeModal(); else closeCart(); } };
 function drawCart() {
   if (!drawer) return; const lines = liveLines();
@@ -56,8 +64,9 @@ function checkoutStep(lines) {
   const set = (k, v) => { f[k] = v; LS.set('kk_form_v1', f); };
   const fieldEl = (k, label, input, required) => h('div', { class: 'field', id: 'f-' + k }, h('label', { for: 'i-' + k }, label, required ? h('i', null, ' *') : null), input, h('span', { class: 'em', role: 'alert' }));
   const inp = (k, props = {}) => h('input', { id: 'i-' + k, value: f[k] || '', onInput: (e) => set(k, e.target.value), ...props });
-  const addr = fieldEl('address', 'Endereço de entrega', inp('address', { placeholder: 'Rua, número, bairro e ponto de referência', autocomplete: 'street-address' }), true);
-  const toggleAddr = () => { addr.hidden = f.mode !== 'entrega'; };
+  const addr0 = fieldEl('address', 'Endereço de entrega', inp('address', { placeholder: 'Rua, número, bairro e ponto de referência', autocomplete: 'street-address' }), true);
+  const addr = h('div', { class: 'addrwrap' }, h('div', null, addr0));
+  const toggleAddr = () => { const on = f.mode === 'entrega'; addr.classList.toggle('open', on); addr.inert = !on; addr.setAttribute('aria-hidden', String(!on)); };
   const mkMsg = () => C.buildMessage({ lines: live, form: { ...f, name: f.name || '…', city: f.city || '…', address: f.address || '…' }, store: S.settings, catalog: S.ctx?.title });
   const pv = h('pre'); const upd = () => { pv.textContent = mkMsg(); };
   const radios = ['retirada', 'entrega'].map(v => h('label', null, h('input', { type: 'radio', name: 'mode', value: v, checked: (f.mode || 'retirada') === v, onChange: () => { set('mode', v); toggleAddr(); upd(); } }), v === 'retirada' ? 'Retirar na loja' : 'Receber em casa'));
@@ -71,28 +80,35 @@ function checkoutStep(lines) {
     fieldEl('notes', 'Observações (opcional)', h('textarea', { id: 'i-notes', placeholder: 'Ex.: horário, dúvidas sobre cor ou disponibilidade…', onInput: (e) => set('notes', e.target.value) }, f.notes || '')),
     h('details', { class: 'pv' }, h('summary', null, 'Ver a mensagem que será enviada'), pv));
   toggleAddr(); upd();
+  const chk = (k) => { const box = $('#f-' + k); if (!box) return; const e = C.validateCheckout({ ...f, mode: f.mode || 'retirada' }); box.classList.toggle('err', !!e[k]); box.classList.toggle('ok', !e[k] && !!(f[k] || '').trim()); const em = $('.em', box); if (em) em.textContent = e[k] || ''; };
+  form.addEventListener('focusout', (e) => { const k = e.target.id?.replace('i-', ''); if (['name', 'city', 'phone', 'address'].includes(k)) chk(k); });
+  form.addEventListener('input', (e) => { const k = e.target.id?.replace('i-', ''), b = $('#f-' + k); if (b?.classList.contains('err')) chk(k); });
+  let sending = false;
   function submit() {
+    if (sending) return;
     if (!f.mode) f.mode = 'retirada'; const e = C.validateCheckout(f);
     for (const k of ['name', 'phone', 'city', 'pay', 'mode', 'address']) { const box = $('#f-' + k); if (!box) continue; box.classList.toggle('err', !!e[k]); const em = $('.em', box); if (em) em.textContent = e[k] || ''; }
     const first = Object.keys(e)[0]; if (first) { $('#i-' + first)?.focus(); toast('Confira os campos destacados.', 'err'); return; }
     const msg = C.buildMessage({ lines: live, form: f, store: S.settings, catalog: S.ctx?.title });
+    sending = true; const sb = $('#sendbtn'); sb?.classList.add('busy'); sb && (sb.disabled = true);
+    setTimeout(() => { sending = false; sb?.classList.remove('busy'); sb && (sb.disabled = false); }, 2500);
     window.open(C.waUrl(S.settings.whatsapp, msg), '_blank', 'noopener');
     toast('Abrindo o WhatsApp… é só enviar a mensagem.', 'ok');
     if (msg.length > 3000) toast('Pedido longo: se o WhatsApp não preencher tudo, use “Copiar mensagem”.');
   }
-  const t = C.cartTotals(live), tot = h('div', { class: 'sumbox' });
+  const t = C.cartTotals(live), tot = h('div', { class: 'sumbox' }), fbar = h('div', { class: 'ckamt' });
   function paintTotal() {
     const pt = C.payTotals(t.total, f.pay), lb = t.partial ? 'Total parcial' : 'Total';
+    fbar.replaceChildren(h('small', null, f.pay === 'avista' && t.priced ? lb + ' à vista' : lb), h('b', null, t.priced ? C.brl(f.pay === 'avista' ? pt.total : t.total) : 'A consultar'));
     tot.replaceChildren(...(t.priced && f.pay === 'avista' ? [
       h('div', { class: 'sumrow' }, h('span', null, 'Subtotal'), h('span', null, C.brl(pt.subtotal))),
       h('div', { class: 'sumrow' }, h('span', null, 'Desconto à vista (20%)'), h('span', { style: { color: 'var(--green-700, #1a7f37)', fontWeight: 700 } }, '-' + C.brl(pt.discount))),
       h('div', { class: 'sumrow' }, h('span', null, lb + ' à vista'), h('b', null, C.brl(pt.total)))] : [h('div', { class: 'sumrow' }, h('span', null, lb), h('b', null, t.priced ? C.brl(t.total) : 'A consultar'))]));
   }
   paintTotal();
-  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('div', { class: 'k-note' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), h('img', { src: '/img/k/clip.webp', alt: '', width: 84, height: 88 })), form),
-    h('footer', null, tot,
-      h('button', { class: 'btn btn-wa btn-block', type: 'submit', form: 'ckform' }, icon('whats', 20), 'Finalizar pedido pelo WhatsApp'),
-      h('button', { class: 'btn btn-ghost btn-block btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(mkMsg()); toast('Mensagem copiada.', 'ok'); } catch { toast('Não foi possível copiar.', 'err'); } } }, icon('copy', 16), 'Copiar mensagem'))];
+  const copy = h('button', { type: 'button', class: 'btn btn-ghost btn-block btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(mkMsg()); toast('Mensagem copiada.', 'ok'); } catch { toast('Não foi possível copiar.', 'err'); } } }, icon('copy', 16), 'Copiar mensagem');
+  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('div', { class: 'k-note' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), h('img', { src: '/img/k/clip.webp', alt: '', width: 84, height: 88 })), form, h('div', { class: 'resumo' }, h('h3', null, 'Resumo do pedido'), tot, copy)),
+    h('footer', { class: 'ckbar' }, fbar, h('button', { class: 'btn btn-wa', id: 'sendbtn', type: 'submit', form: 'ckform' }, icon('whats', 20), h('span', null, 'Enviar pedido'), h('i', { class: 'spin', 'aria-hidden': 'true' })))];
 }
 S.hooks.cart = () => { if (drawer) drawCart(); };
 export { drawCart };

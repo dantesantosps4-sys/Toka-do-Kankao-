@@ -608,3 +608,45 @@ h1,h2,h3{text-wrap:balance}
 .card:active,.catcard:active{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){.btn:active,.cartbtn:active,.qty button:active,.sg-add:active,.card:active,.catcard:active{transform:none}}
 .k-state[src*=lens]{width:min(170px,46vw)}
+
+/* ===== v7: checkout compacto, teclado virtual, confirmação de adição ===== */
+.drawer{height:var(--vvh,100dvh)}
+.drawer .body{scroll-padding-block:16px;overscroll-behavior:contain}
+.drawer>footer.ckbar{flex-direction:row;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.ckamt{display:flex;flex-direction:column;line-height:1.15;min-width:0}.ckamt small{font-size:12px;font-weight:700;color:var(--ink-3)}
+.ckamt b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ckbar .btn-wa{flex:1;min-height:52px;position:relative}
+.ckbar .btn-wa .spin{display:none;width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:ksp .7s linear infinite}
+.ckbar .btn-wa.busy .spin{display:inline-block}.ckbar .btn-wa.busy svg{display:none}
+@keyframes ksp{to{transform:rotate(360deg)}}
+.drawer.kb>footer.ckbar{padding-bottom:10px}
+.drawer.kb .k-note img{display:none}
+.resumo{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:var(--r);background:var(--bg-2,#f6f4ee);margin-top:4px}
+.resumo h3{font-size:15px}.resumo .sumbox{display:flex;flex-direction:column;gap:6px}
+.drawer .body form{padding-bottom:4px}
+/* endereço: abre/fecha suave (sem animar altura em px) */
+.addrwrap{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s cubic-bezier(.25,1,.5,1),opacity .25s}
+.addrwrap>div{overflow:hidden;min-height:0}.addrwrap.open{grid-template-rows:1fr;opacity:1}
+.addrwrap .field{padding:2px}
+.field input,.field textarea{font-size:16px;transition:border-color .2s,box-shadow .2s}
+.field input:focus,.field textarea:focus{box-shadow:0 0 0 4px rgba(26,70,200,.14)}
+.field.ok input{border-color:var(--ok,#1a7f37)}
+.field.ok label::after{content:" ✓";color:var(--ok,#1a7f37)}
+.field.err{animation:fshake .32s cubic-bezier(.25,1,.5,1)}@keyframes fshake{25%{translate:-4px}75%{translate:4px}}
+.field .em:empty{display:none}
+.seg label{transition:background-color .2s,border-color .2s,transform .15s}.seg label:active{transform:scale(.97)}
+/* botão confirmado ao adicionar */
+.btn.added,.quick.added,.sg-add.added{background:var(--ok,#1a7f37)!important;border-color:var(--ok,#1a7f37)!important;color:#fff!important}
+.added svg{animation:ckpop .35s cubic-bezier(.25,1,.5,1)}@keyframes ckpop{from{scale:.4;opacity:0}}
+/* toast rico */
+#toasts .toast.added-t{pointer-events:auto;display:flex;align-items:center;gap:12px;border-radius:16px;padding:10px 10px 10px 10px;background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:var(--sh-lg);width:100%;max-width:440px;text-align:left}
+.added-t .at{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#f4f2ec;flex:none;display:grid;place-items:center}
+.added-t .tx{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+.added-t small{font-size:11.5px;font-weight:800;color:var(--ok,#1a7f37)}
+.added-t b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.added-t em{font-style:normal;font-size:12.5px;color:var(--ink-3);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.added-t .see{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:14px}
+.added-t .see:active{transform:scale(.96)}
+body:has(.stickybuy) #toasts{bottom:calc(88px + env(safe-area-inset-bottom))}
+@media(min-width:760px){body:has(.stickybuy) #toasts{bottom:calc(14px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.addrwrap,.field.err{transition:none;animation:none}.added svg{animation:none}}

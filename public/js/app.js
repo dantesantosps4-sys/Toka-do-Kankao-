@@ -1,6 +1,6 @@
 import { h, $, $$, clear, toast } from './dom.js';
 import './select.js';
-import { initMotion, pageIn, busy, fly } from './motion.js';
+import { initMotion, pageIn, busy, fly, wob } from './motion.js';
 import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
@@ -120,8 +120,29 @@ function skeletonGrid(n) { return h('div', { class: 'grid' }, ...Array.from({ le
 function addToCart(line, label, from) {
   S.cart = C.addLine(S.cart, line); saveCart();
   fly(from?.closest('.card, .pd, .sg')?.querySelector('.ph img, .gal img, .th') || from, badge.parentElement);
-  toast(`Adicionado ao pedido: ${label}`, 'ok');
+  confirmBtn(from); addedToast(line, label); wob(badge.parentElement);
   badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
+}
+// botão confirma a ação por ~1,3 s (volta sozinho ao rótulo original; não bloqueia novos toques)
+function confirmBtn(b) {
+  if (!b || !b.classList || !b.isConnected) return;
+  const ic = b.classList.contains('sg-add');
+  if (!b._keep) b._keep = [...b.childNodes];
+  clearTimeout(b._t); b.classList.add('added'); b.replaceChildren(icon('check', ic ? 20 : 16), ...(ic ? [] : ['Adicionado']));
+  b._t = setTimeout(() => { b.classList.remove('added'); b.replaceChildren(...b._keep); b._keep = null; }, 1300);
+}
+// confirmação discreta: miniatura, nome, quantidade, variação e atalho para o pedido (sem abrir o carrinho nem bloquear a tela)
+let addTimer = 0;
+function addedToast(line, label) {
+  const box = $('#toasts'); if (!box) return;
+  const vt = label.includes(' · ') ? label.split(' · ').slice(1).join(' · ') : '';
+  const t = h('div', { class: 'toast added-t', role: 'status' },
+    line.img ? h('img', { class: 'at', src: thumb(line.img), alt: '', width: 44, height: 44 }) : h('span', { class: 'at ph' }, icon('box', 22)),
+    h('span', { class: 'tx' }, h('small', null, 'Adicionado ao pedido'), h('b', null, line.name), h('em', null, [`Qtd. ${line.qty}`, vt].filter(Boolean).join(' · '))),
+    h('button', { type: 'button', class: 'see', onClick: () => { t.remove(); openCart(); } }, 'Ver pedido'));
+  box.querySelectorAll('.added-t').forEach((x) => x.remove());
+  box.append(t); requestAnimationFrame(() => t.classList.add('in'));
+  clearTimeout(addTimer); addTimer = setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 250); }, 3600);
 }
 // cartão enxuto da API: { id, n, b, c, s, img, nv, pr, v:[primeira variação], f }
 function card(it, i = 0, eager = false) {
