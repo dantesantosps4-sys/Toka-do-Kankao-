@@ -179,12 +179,13 @@ function addedToast(line, label) {
 // cartão enxuto da API: { id, n, b, c, s, img, nv, pr, v:[primeira variação], f }
 function card(it, i = 0, eager = false) {
   const c = catOf(it.c) || {}, multi = it.nv > 1, v = it.v[0], txt = priceText(it);
-  return h('article', { class: 'card' },
+  return h('article', { class: 'card', style: { '--i': i % 12 } },
     multi ? h('span', { class: 'tag' }, `${it.nv} opções`) : null,
     h('div', { class: it.img ? 'ph' : 'ph empty', style: { '--c': c.color } }, it.img ? [h('img', { src: thumb(it.img), alt: it.n, loading: eager ? 'eager' : 'lazy', fetchpriority: eager ? 'high' : null, width: 360, height: 360, decoding: 'async' }), it.il ? h('span', { class: 'illus' }, 'Foto ilustrativa') : null] : [icon(c.icon || 'box', 48), h('small', null, 'Foto em breve')]),
     h('div', { class: 'b' }, it.b ? h('span', { class: 'br' }, it.b) : null,
       link(itemUrl(it), { class: 'nm stretch' }, it.n),
       h('div', { class: 'pr' }, txt === C.CONSULT ? h('span', { class: 'consult' }, C.CONSULT) : [txt, !multi ? h('small', null, ` /${C.unitName(v.u)}`) : null]),
+      txt !== C.CONSULT && S.settings.showPrices !== false ? h('div', { class: 'avista' }, '−20% à vista') : null,
       !multi && v.bx ? h('div', { class: 'yield' }, `${C.fmtArea(v.bx)} m² por caixa`) : null),
     multi ? h('a', { class: 'btn btn-ghost btn-sm quick', href: itemUrl(it), onClick: (e) => { e.preventDefault(); go(itemUrl(it)); } }, 'Escolher opções')
       : h('button', { class: 'btn btn-primary btn-sm quick', onClick: (e) => addToCart(lineFromCard(it), it.n, e.currentTarget, e) }, icon('plus', 16), 'Adicionar'));
@@ -280,7 +281,7 @@ function listView({ cat, sub, query, q }, alive) {
   const wrap = h('div', { class: 'wrap' }), listEl = h('div'), countEl = h('span', { class: 'count', 'aria-live': 'polite' });
   const filtersEl = h('aside', { class: 'filters', 'aria-label': 'Filtros' }), activeEl = h('div', { class: 'active-f', role: 'group', 'aria-label': 'Filtros ativos' }), fbadge = h('i', { class: 'fbadge', hidden: true });
   let facets = { brands: [], subs: [], anyImg: false }, total = 0, page = 1, busy = false, token = 0;
-  const sortOf = () => f.sort || ((cat || !query) ? 'nome' : 'rel');
+  const sortOf = () => f.sort || 'rel';
   const path = (pg) => {
     const p = new URLSearchParams();
     if (cat) p.set('cat', cat); else p.set('q', query || '');
@@ -320,7 +321,8 @@ function listView({ cat, sub, query, q }, alive) {
       try { const r = await api(path(page + 1)); page++; grid.append(...r.items.map(card)); moreBtn(grid, (page - 1) * r.size + r.items.length); } catch { btn.disabled = false; btn.textContent = 'Tentar de novo'; }
       busy = false;
     } }, `Mostrar mais (${(total - shown).toLocaleString('pt-BR')})`);
-    listEl.append(h('div', { class: 'more-wrap' }, btn));
+    const mw = h('div', { class: 'more-wrap' }, btn); listEl.append(mw);
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !busy && btn.isConnected && !btn.disabled) { io.disconnect(); btn.click(); } }, { rootMargin: '700px 0px' }); io.observe(mw); }
   }
   function paintFirst(r, tok) {
     if (tok !== token) return;
@@ -341,14 +343,22 @@ function listView({ cat, sub, query, q }, alive) {
     if (!listEl.firstChild) listEl.replaceChildren(skeletonGrid(8)); else listEl.style.opacity = .5;
     api(pth).then(r => { listEl.style.opacity = ''; if (alive()) paintFirst(r, tok); }).catch(() => { listEl.style.opacity = ''; if (alive() && tok === token) listEl.replaceChildren(failBox()); });
   }
-  const head = h('div', { class: 'page-h' }, h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), cat ? [icon('chev', 12), link(url(`/categoria/${cat}`), null, c.name)] : null, sub ? [icon('chev', 12), sub] : null), h('h1', null, title));
-  const subs = cat && !sub ? h('div', { class: 'subs', role: 'navigation', 'aria-label': 'Subcategorias' }, ...c.subs.map(s => link(url(`/categoria/${cat}/${encodeURIComponent(s.name)}`), { class: 'chip' }, s.name, h('small', null, s.count)))) : null;
-  const initialSort = new URLSearchParams(location.search).get('ordem') || (cat ? 'nome' : 'rel');
-  const tb = h('div', { class: 'toolbar' }, h('button', { class: 'btn btn-ghost btn-sm sheet-filters', onClick: () => filtersEl.classList.add('open') }, icon('filter', 18), 'Filtros', fbadge), countEl, h('span', { style: { flex: 1 } }),
-    h('label', { class: 'sr', for: 'ord' }, 'Ordenar por'), h('select', { id: 'ord', onChange: (e) => setQ(u => u.set('ordem', e.target.value)) }, ...[['rel', 'Mais relevantes', !cat], ['nome', 'Nome (A–Z)', true], ['menor', 'Menor preço', S.settings.showPrices], ['maior', 'Maior preço', S.settings.showPrices]].filter(x => x[2]).map(([v, t]) => h('option', { value: v, selected: initialSort === v }, t))));
-  wrap.append(...[head, subs, tb, activeEl, h('div', { class: 'layout' }, filtersEl, listEl)].filter(Boolean));
+  const crumbs = h('nav', { class: 'crumbs', 'aria-label': 'Você está em' }, link(home(), null, S.ctx ? 'Início' : 'Loja'), cat ? [icon('chev', 12), link(url(`/categoria/${cat}`), null, c.name)] : null, sub ? [icon('chev', 12), sub] : null);
+  const chipList = cat
+    ? [link(url(`/categoria/${cat}`), { class: 'chip', 'aria-current': sub ? null : 'true' }, 'Todas'), ...c.subs.map(x => link(url(`/categoria/${cat}/${encodeURIComponent(x.name)}`), { class: 'chip', 'aria-current': sub === x.name ? 'true' : null }, x.name, h('small', null, x.count)))]
+    : (!query ? S.categories.map(x => link(url(`/categoria/${x.slug}`), { class: 'chip' }, x.name, h('small', null, x.count))) : []);
+  const subs = chipList.length ? h('div', { class: 'subs', role: 'navigation', 'aria-label': cat ? 'Subcategorias' : 'Categorias' }, ...chipList) : null;
+  const heroEl = h('header', { class: 'cat-hero', style: { '--c': c ? c.color : null } }, h('div', { class: 'cat-hero-art', 'aria-hidden': 'true' }), h('div', { class: 'wrap' }, crumbs, h('h1', null, title), subs));
+  const initialSort = new URLSearchParams(location.search).get('ordem') || 'rel';
+  const densKey = 'kk-dens'; let dens = 'g'; try { dens = localStorage.getItem(densKey) || 'g'; } catch { /* sem storage */ }
+  const setDens = (d) => { dens = d; listEl.dataset.dens = d; try { localStorage.setItem(densKey, d); } catch { /* sem storage */ } densBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === d))); };
+  const densBtns = [['g', 'Grade', 'grid'], ['l', 'Lista', 'rows']].map(([k, t, ic]) => [k, h('button', { type: 'button', class: 'dens-b', 'aria-label': t, title: t, onClick: () => setDens(k) }, icon(ic, 18))]);
+  const densBox = h('div', { class: 'dens', role: 'group', 'aria-label': 'Modo de exibição' }, ...densBtns.map(([, b]) => b)); setDens(dens);
+  const tb = h('div', { class: 'toolbar' }, h('button', { class: 'btn btn-ghost btn-sm sheet-filters', onClick: () => filtersEl.classList.add('open') }, icon('filter', 18), 'Filtros', fbadge), countEl, h('span', { style: { flex: 1 } }), densBox,
+    h('label', { class: 'sr', for: 'ord' }, 'Ordenar por'), h('select', { id: 'ord', onChange: (e) => setQ(u => u.set('ordem', e.target.value)) }, ...[['rel', 'Relevância', true], ['nome', 'Nome (A–Z)', true], ['menor', 'Menor preço', S.settings.showPrices], ['maior', 'Maior preço', S.settings.showPrices]].filter(x => x[2]).map(([v, t]) => h('option', { value: v, selected: initialSort === v }, t))));
+  wrap.append(...[tb, activeEl, h('div', { class: 'layout' }, filtersEl, listEl)].filter(Boolean));
   draw();
-  return wrap;
+  return h('div', { class: 'list-page' }, heroEl, wrap);
 }
 
 // ---------- produto ----------
