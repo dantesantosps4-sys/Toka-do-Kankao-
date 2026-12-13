@@ -23,7 +23,7 @@ function showLogin(msg) {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
     const r = await api('/login', { method: 'POST', body: { username: d.u, password: d.p } }); A.csrf = r.csrf; A.user = r.user;
     r.mustChange ? forceChange() : start();
-  }) }, h('img', { src: '/img/logo-192.png', alt: '' }), h('h1', null, 'Painel do vendedor'), msg ? h('p', { class: 'note', role: 'alert' }, icon('info', 16), msg) : null,
+  }) }, h('img', { src: '/img/logo-192.png?v=2', alt: '' }), h('h1', null, 'Painel do vendedor'), msg ? h('p', { class: 'note', role: 'alert' }, icon('info', 16), msg) : null,
     h('div', { class: 'field' }, h('label', { for: 'u' }, 'Usuário'), h('input', { class: 'f', id: 'u', name: 'u', autocomplete: 'username', required: true })),
     h('div', { class: 'field' }, h('label', { for: 'p' }, 'Senha'), h('input', { class: 'f', id: 'p', name: 'p', type: 'password', autocomplete: 'current-password', required: true })),
     h('button', { class: 'btn btn-primary btn-block' }, 'Entrar')));
@@ -45,7 +45,7 @@ const TABS = [['painel', 'Painel', 'home'], ['catalogos', 'Catálogos', 'share']
 async function start() {
   A.cats = await api('/categories');
   const view = h('div', { class: 'content', id: 'view' });
-  root.replaceChildren(h('div', { class: 'shell' }, h('nav', { class: 'side', 'aria-label': 'Painel' }, h('div', { class: 'logo' }, h('img', { src: '/img/logo-192.png', alt: '' }), h('b', null, 'Painel')),
+  root.replaceChildren(h('div', { class: 'shell' }, h('nav', { class: 'side', 'aria-label': 'Painel' }, h('div', { class: 'logo' }, h('img', { src: '/img/logo-192.png?v=2', alt: '' }), h('b', null, 'Painel')),
     ...TABS.map(([k, t, i]) => h('button', { class: 'tab', dataset: { k }, onClick: () => open(k) }, icon(i, 19), t)), h('span', { class: 'sp' }),
     h('a', { class: 'tab', href: '/', target: '_blank', style: { color: '#cfd0ff', padding: '10px 14px', fontWeight: 700 } }, 'Ver a loja ↗'),
     h('button', { class: 'tab', onClick: safe(async () => { await api('/logout', { method: 'POST' }); showLogin(); }) }, icon('close', 19), `Sair (${A.user})`)), view));

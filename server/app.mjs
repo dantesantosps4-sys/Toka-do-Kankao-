@@ -516,8 +516,8 @@ export function createApp(db) {
     const meta = `<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${esc(u + canonical)}">`}
-<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(u + (image || (await getStore()).pub.og || '/img/og.jpg'))}">
-<link rel="icon" href="${esc((await getStore()).pub.favicon || '/img/favicon.png')}"><meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(site)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(u + (image || (await getStore()).pub.og || '/img/og.jpg?v=2'))}">
+<link rel="icon" href="${esc((await getStore()).pub.favicon || '/img/favicon.png?v=2')}"><meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">${ld ? `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}`;
     const S0 = await getStore(), bootObj = { ...(shell === false ? {} : { shell: { settings: S0.pub, categories: S0.categories } }), ...(boot || {}) }, bootTag = Object.keys(bootObj).length ? `\n<script type="application/json" id="boot">${JSON.stringify(bootObj).replace(/</g, '\\u003c')}</script>` : '';
     res.setHeader('Cache-Control', noindex ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=600'); res.type('html').send(tpl().replace('<!--META-->', meta + bootTag));
