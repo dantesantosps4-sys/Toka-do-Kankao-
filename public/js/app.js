@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
 import { stateBox, qtyControl, optionPicker, pick } from './ui.js';
+import { react3d } from './mascot3d.js';
 import { initConsent, openPrefsDialog, allows } from './consent.js';
 
 // ---------- dados (API enxuta; a 1ª resposta vem embutida no HTML) ----------
@@ -169,6 +170,7 @@ function addedToast(line, label) {
       h('img', { class: 'mk mk-cheer at-k', src: '/img/mascote/poses/joinha-cintura.webp', alt: '', width: 327, height: 513, decoding: 'async', 'aria-hidden': 'true' }));
     box.append(t); requestAnimationFrame(() => t.classList.add('in'));
   }
+  react3d('addToCart');
   const bar = t.querySelector('.tbar'); if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
   const hide = () => { removeEventListener('scroll', onScroll); t.classList.remove('in'); setTimeout(() => t.remove(), 250); };
   // quem rola a página já seguiu em frente: o painel sai da frente dos botões dos produtos
@@ -249,6 +251,7 @@ function render() {
   else if (path === '/carrinho') { history.replaceState({}, '', home()); node = homeView(alive); openCart(); }
   else node = stateBox('notfound', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
   app.replaceChildren(node); mark(path); pageIn(app);
+  if (prev !== full) { if (/^\/produto\//.test(path)) react3d('product'); else if (/^\/categoria\//.test(path)) react3d('category'); else if (path === '/busca' && q.get('q')) react3d('search'); }
   if (prev !== full) app.focus({ preventScroll: true });
 }
 

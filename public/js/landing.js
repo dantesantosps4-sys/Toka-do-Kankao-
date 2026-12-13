@@ -3,6 +3,7 @@
 // Direção de arte: o universo da obra — piso cerâmico em perspectiva, telhado da logo, fita métrica, placas de porcelanato.
 import { h } from './dom.js';
 import { pose, heroFigure, playOnView } from './mascote.js';
+import { mount3d } from './mascot3d.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -70,7 +71,7 @@ export function mount(ctx) {
   });
   // Abertura SEMPRE reproduzida a cada montagem da landing (acesso direto, link, navegação interna, voltar, atualizar):
   // nada de "primeira visita" em sessionStorage/localStorage. A sequência é disparada por .ready (ver play()).
-  const mascot = h('div', { class: 'lp-k', 'aria-hidden': 'true' }, h('i', { class: 'sh' }), h('span', { class: 'kb' }, heroFigure()));
+  const mascot = h('div', { class: 'lp-k', 'aria-hidden': 'true' }, h('i', { class: 'sh' }), h('span', { class: 'kb' }, heroFigure()), h('div', { class: 'k3d', id: 'k3d-hero' }));
   const roof = h('div', { class: 'lp-roof', 'aria-hidden': 'true' });
   roof.innerHTML = '<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet" focusable="false"><path class="r1" d="M30 290 L300 40 L570 290" pathLength="100"/><path class="r3" d="M80 262 L300 76 L520 262" pathLength="100"/><path class="r2" d="M300 40 L440 40" pathLength="100"/></svg>';
   const tape = h('div', { class: 'lp-tape', 'aria-hidden': 'true' }, h('div', { class: 'in' }));
@@ -250,6 +251,11 @@ export function mount(ctx) {
   const onShow = (e) => { if (e.persisted && document.body.contains(root)) { scrollTo(0, 0); play(); } };
   addEventListener('pageshow', onShow); cleanups.push(() => removeEventListener('pageshow', onShow));
   play();
+  // Mascote 3D (GLB oficial): substitui a figura 2D só depois de carregado; se o aparelho não puder, o 2D continua.
+  { const slot = root.querySelector('#k3d-hero'), box = root.querySelector('.lp-k'); let hd = null, gone = false;
+    slot.addEventListener('mk3d:off', () => box.classList.remove('has3d'));
+    cleanups.push(() => { gone = true; hd?.unmount(); });
+    mount3d(slot, { react: 'welcome' }).then((r) => { if (gone || !r) { r?.unmount(); return; } hd = r; box.classList.add('has3d'); }); }
   root.unmount = () => cleanups.forEach(f => f());
   return root;
 }

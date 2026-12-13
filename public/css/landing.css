@@ -547,3 +547,8 @@ body.is-leaving .lp-hero-in{transition:transform .5s var(--ease),opacity .5s;tra
 /* mascote ao lado dos títulos de seção (só desktop; sem sobrepor cards) */
 .lp-hd{display:block}.lp-hd-k{display:none}
 @media(min-width:900px){.lp-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}.lp-hd-k{display:block;height:172px;width:auto;margin:-60px 6px 8px 0;flex:none}}
+
+/* mascote 3D no hero: ocupa o lugar da figura 2D só quando carregou (classe has3d) */
+.lp-k .k3d{position:absolute;left:-14%;right:-14%;bottom:-2%;height:118%;pointer-events:auto;opacity:0;transition:opacity .5s ease .1s}
+.lp-k.has3d .k3d{opacity:1}.lp-k.has3d .kb{visibility:hidden}.lp-k.has3d .sh{display:none}
+@media(prefers-reduced-motion:reduce){.lp-k .k3d{transition:none}}

@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { swatch } from './colors.js';
 import { haptic, lite } from './motion.js';
+import { mount3d } from './mascot3d.js';
 
 // poses do mascote (biblioteca em /img/mascote) por tipo de estado.
 // "txt": a própria arte já traz o título escrito; o h2 fica só para leitores de tela.
@@ -14,9 +15,16 @@ const KPOSE = {
   box: { src: 'poses/apontando', w: 416, h: 511, a: 'point' },
   err: { src: 'poses/bracos-cruzados', w: 319, h: 510, a: 'in' },
 };
+const K3D = { cart: 'cartEmpty', search: 'notFound', notfound: 'error', err: 'error' };
 export function stateBox(ic, title, text, action) {
-  const k = KPOSE[ic];
-  return h('div', { class: 'state' }, k ? h('img', { class: `k-state k-${ic} mk mk-${k.a}`, src: `/img/mascote/${k.src}.webp`, alt: '', width: k.w, height: k.h, loading: 'lazy', decoding: 'async' }) : h('div', { class: 'big' }, icon(ic, 44)), h('h2', { class: k?.txt ? 'sr-only' : null }, title), h('p', null, text), action);
+  const k = KPOSE[ic], r3 = K3D[ic];
+  const slot = r3 ? h('div', { class: 'k3d-state', 'aria-hidden': 'true' }) : null;
+  const box = h('div', { class: 'state' }, k ? h('img', { class: `k-state k-${ic} mk mk-${k.a}`, src: `/img/mascote/${k.src}.webp`, alt: '', width: k.w, height: k.h, loading: 'lazy', decoding: 'async' }) : h('div', { class: 'big' }, icon(ic, 44)), slot, h('h2', { class: k?.txt ? 'sr-only' : null }, title), h('p', null, text), action);
+  if (slot) { // 3D só quando pronto; senão a pose 2D continua
+    slot.addEventListener('mk3d:off', () => box.classList.remove('has3d'));
+    mount3d(slot, { react: r3, look: true }).then((m) => { if (!m) return; if (!slot.isConnected) return m.unmount(); box.classList.add('has3d'); const mo = new MutationObserver(() => { if (!slot.isConnected) { m.unmount(); mo.disconnect(); } }); mo.observe(document.body, { childList: true, subtree: true }); });
+  }
+  return box;
 }
 export const isColorAxis = (it) => it.ax.some(a => a.k === 'cor');
 // Seletor de opções (marca, diâmetro, cor…). Os botões são criados UMA vez e só mudam de estado,

@@ -1018,3 +1018,9 @@ body.kk-lock{overflow:hidden!important}
 .at-k{position:absolute;right:16px;bottom:calc(100% - 6px);height:46px;width:auto}
 /* aviso de sucesso com mascote */
 .toast .tm{height:40px;width:auto;margin:-8px 8px -8px -8px;vertical-align:middle;flex:none}
+
+/* ---- mascote 3D (GLB oficial; só aparece quando carregado — senão fica o 2D) ---- */
+.k3d-state{display:none;width:min(300px,72vw);height:min(340px,80vw);margin:0 auto -8px;position:relative}
+.state.has3d .k3d-state{display:block}.state.has3d .k-state{display:none}
+.mk3d-on .toast .at-k{display:none}
+.mk3d-cv{pointer-events:none}.mk3d-host .mk3d-cv{pointer-events:auto}
