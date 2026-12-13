@@ -115,7 +115,7 @@ function checkoutStep(lines) {
   }
   paintTotal();
   const copy = h('button', { type: 'button', class: 'btn btn-ghost btn-block btn-sm', onClick: async () => { try { await navigator.clipboard.writeText(mkMsg()); toast('Mensagem copiada.', 'ok'); } catch { toast('Não foi possível copiar.', 'err'); } } }, icon('copy', 16), 'Copiar mensagem');
-  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('div', { class: 'k-note' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), h('img', { src: '/img/k/clip.webp', alt: '', width: 84, height: 88 })), form, h('div', { class: 'resumo' }, h('h3', null, 'Resumo do pedido'), tot, copy)),
+  return [head('Finalizar pelo WhatsApp', true), h('div', { class: 'body' }, h('div', { class: 'k-note' }, h('p', { class: 'note' }, icon('info', 16), 'Seus dados ficam só neste aparelho e vão apenas na mensagem do WhatsApp.'), h('img', { src: '/img/mascote/poses/prancheta.webp', alt: '', width: 64, height: 99 })), form, h('div', { class: 'resumo' }, h('h3', null, 'Resumo do pedido'), tot, copy)),
     h('footer', { class: 'ckbar' }, fbar, h('button', { class: 'btn btn-wa', id: 'sendbtn', type: 'submit', form: 'ckform' }, icon('whats', 20), h('span', null, 'Enviar pedido'), h('i', { class: 'spin', 'aria-hidden': 'true' })))];
 }
 S.hooks.cart = () => { if (drawer) drawCart(); };

@@ -3,7 +3,7 @@
 // e lista: elementos cobertos, mascote sobre botão/texto, alvos de toque < 24px, texto cortado, overflow horizontal.
 const {chromium}=require('playwright');const B=process.env.AUD_BASE||'http://localhost:3113';
 const VPS=[[320,480],[360,640],[390,844],[412,915],[768,1024],[1024,768],[1440,900],[844,390],[667,375]];
-const MASC='.lp-k,.lp-uni-k,.lp-final-k,.k-state,.hero-k,.k-note img,.toast .tk,img[src*="/img/k/"],img[src*="kankao"]';
+const MASC='.lp-k,.lp-uni-k,.lp-final-k,.k-state,.hero-k,.k-note img,.toast .tk,img[src*="/img/mascote/"]';
 const FN=`(MASC,edge,scope)=>{
  const vw=innerWidth,vh=innerHeight,out=[];
  const vis=(e)=>{const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return null;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity<.05)return null;if(e.closest('[inert],[hidden],[aria-hidden=true]'))return null;return r};

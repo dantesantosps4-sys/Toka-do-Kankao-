@@ -78,7 +78,7 @@ export function legalView(path, { S, link, stateBox, home }) {
       p('Para entrega: o prazo e o valor do frete são combinados no atendimento, conforme a região, e confirmados antes do fechamento do pedido.'));
   } else if (path === '/titular') return titularView({ S, link, home, wa });
   else if (path === '/conformidade') body = checklistView();
-  else body = stateBox('box', 'Página não encontrada', 'O endereço pode estar errado.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
+  else body = stateBox('notfound', 'Página não encontrada', 'O endereço pode estar errado.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
   const nav = h('nav', { class: 'legal-nav', 'aria-label': 'Páginas legais' }, ['/privacidade', '/cookies', '/termos', '/trocas-e-devolucoes', '/empresa', '/titular'].map(p => link(p, p === path ? { 'aria-current': 'page' } : null, TITLES[p])));
   return h('div', { class: 'wrap legal-wrap' }, back, nav, body);
 }

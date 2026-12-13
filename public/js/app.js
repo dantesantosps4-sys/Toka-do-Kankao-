@@ -53,7 +53,7 @@ async function boot() {
   if (S.cart.length) (window.requestIdleCallback || setTimeout)(() => loadLive().then(refreshCart));
 }
 function renderFatal(t, p, showStore) {
-  $('#shell').replaceChildren(h('main', { id: 'app', class: 'wrap' }, stateBox('box', t, p, showStore ? h('a', { class: 'btn btn-primary', href: '/' }, 'Ver a loja completa') : h('button', { class: 'btn btn-primary', onClick: () => location.reload() }, 'Tentar de novo'))));
+  $('#shell').replaceChildren(h('main', { id: 'app', class: 'wrap' }, stateBox('err', t, p, showStore ? h('a', { class: 'btn btn-primary', href: '/' }, 'Ver a loja completa') : h('button', { class: 'btn btn-primary', onClick: () => location.reload() }, 'Tentar de novo'))));
 }
 let cartMod = null;
 async function openCart() { try { cartMod = cartMod || await import('./cart.js'); cartMod.openCart(); } catch { toast('Não foi possível abrir o pedido. Tente de novo.', 'err'); } }
@@ -222,8 +222,8 @@ function mark(path) {
   if (el) { el.setAttribute('aria-current', 'page'); const nv = el.closest('.wrap'); if (nv) nv.scrollTo({ left: el.offsetLeft - nv.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' }); }
 }
 const failBox = (e) => e?.status === 404
-  ? stateBox('box', 'Produto indisponível', 'Este produto saiu de linha ou o link está desatualizado.', link(home(), { class: 'btn btn-primary' }, 'Ver outros produtos'))
-  : stateBox('box', 'Não foi possível carregar', 'Verifique sua conexão e tente novamente.', h('button', { class: 'btn btn-primary', onClick: () => render() }, 'Tentar de novo'));
+  ? stateBox('search', 'Produto indisponível', 'Este produto saiu de linha ou o link está desatualizado.', link(home(), { class: 'btn btn-primary' }, 'Ver outros produtos'))
+  : stateBox('err', 'Não foi possível carregar', 'Verifique sua conexão e tente novamente.', h('button', { class: 'btn btn-primary', onClick: () => render() }, 'Tentar de novo'));
 
 // ---------- roteador ----------
 const LEGAL = /^\/(privacidade|cookies|termos|trocas-e-devolucoes|empresa|titular|conformidade)\/?$/;
@@ -246,7 +246,7 @@ function render() {
   else if (path === '/busca') node = listView({ query: q.get('q') || '', q }, alive);
   else if (LEGAL.test(path)) { node = h('div', { class: 'wrap legal-wrap' }, h('div', { class: 'state' }, 'Carregando…')); import('./legal.js').then(m => { if (!alive()) return; setMeta(m.TITLES[path] || ''); app.replaceChildren(m.legalView(path, { S, link, stateBox, home })); pageIn(app); }).catch(() => alive() && app.replaceChildren(failBox())); }
   else if (path === '/carrinho') { history.replaceState({}, '', home()); node = homeView(alive); openCart(); }
-  else node = stateBox('box', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
+  else node = stateBox('notfound', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
   app.replaceChildren(node); mark(path); pageIn(app);
   if (prev !== full) app.focus({ preventScroll: true });
 }
@@ -276,7 +276,7 @@ function homeContent(d) {
   const intro = S.ctx ? (S.ctx.note || 'Seleção preparada pelo nosso vendedor. Escolha os produtos e finalize pelo WhatsApp.') : s.heroSub;
   const hero = h('section', { class: 'hero' + (S.ctx && !S.ctx.cover && S.ctx.theme ? ' th-' + S.ctx.theme : '') },
     S.ctx?.cover ? h('img', { class: 'cover', src: S.ctx.cover, alt: '', width: 1600, height: 640, fetchpriority: 'low' }) : null,
-    h('img', { class: 'hero-k', src: '/img/k/welcome.webp', alt: '', width: 520, height: 740, decoding: 'async' }),
+    h('img', { class: 'hero-k', src: '/img/mascote/poses/boas-vindas-bracos.webp', alt: '', width: 396, height: 512, decoding: 'async' }),
     h('div', { class: 'wrap' }, h('h1', null, title), h('p', null, intro),
       h('div', { class: 'cta' }, h('a', { class: 'btn btn-yellow', href: '#categorias', onClick: (e) => { e.preventDefault(); $('#categorias').scrollIntoView({ behavior: 'smooth' }); } }, 'Explorar produtos', icon('chevd', 18))),
       h('ul', { class: 'facts' }, ...[`${total.toLocaleString('pt-BR')} produtos`, 'Pedido direto no WhatsApp', 'Sem cadastro'].map(t => h('li', null, icon('check', 14), t)))));
