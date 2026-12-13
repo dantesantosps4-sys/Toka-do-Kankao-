@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
 import { stateBox, qtyControl, optionPicker } from './ui.js';
+import { initConsent, openPrefsDialog } from './consent.js';
 
 // ---------- dados (API enxuta; a 1ª resposta vem embutida no HTML) ----------
 let BOOT = null;
@@ -41,7 +42,7 @@ async function boot() {
     return renderFatal('Não foi possível carregar a loja', 'Verifique sua conexão e tente novamente.');
   }
   S.cart = LS.get('kk_cart_v2', []); S.form = LS.get('kk_form_v1', { mode: 'retirada' });
-  buildShell(); refreshCart(); render(); initMotion();
+  buildShell(); refreshCart(); render(); initMotion(); initConsent({ go: (h) => go(h) });
   if (S.cart.length) (window.requestIdleCallback || setTimeout)(() => loadLive().then(refreshCart));
 }
 function renderFatal(t, p, showStore) {
@@ -80,6 +81,7 @@ function footer() {
     h('div', null, h('img', { src: logoSrc(), alt: s.store, width: 72, height: 72, loading: 'lazy' }), h('p', { style: { marginTop: '12px', maxWidth: '34ch', opacity: .85 } }, `${s.store} — ${s.tagline.toLowerCase()}. Monte seu pedido aqui e finalize direto no WhatsApp.`)),
     h('div', null, h('h3', null, 'Visite a loja'), h('ul', null, h('li', null, icon('pin', 18), s.address), h('li', null, icon('clock', 18), s.hours))),
     h('div', null, h('h3', null, 'Fale com a gente'), h('ul', null, h('li', null, icon('whats', 18), h('a', { href: C.waUrl(s.whatsapp, 'Olá! Vim pela loja virtual.'), target: '_blank', rel: 'noopener' }, 'Chamar no WhatsApp')), s.instagram ? h('li', null, icon('insta', 18), h('a', { href: `https://instagram.com/${s.instagram}`, target: '_blank', rel: 'noopener' }, '@' + s.instagram)) : null)),
+    h('nav', { class: 'legal-links', 'aria-label': 'Informações legais' }, [['/privacidade', 'Privacidade'], ['/cookies', 'Cookies'], ['/termos', 'Termos de uso'], ['/trocas-e-devolucoes', 'Trocas e devoluções'], ['/titular', 'Canal do titular'], ['/empresa', 'Dados da empresa']].map(([p, t]) => link(p, null, t)), h('button', { type: 'button', class: 'linkbtn', onClick: openPrefsDialog }, 'Preferências de cookies')),
     h('p', { class: 'legal' }, 'Os pedidos feitos aqui são enviados ao vendedor pelo WhatsApp. Preços e disponibilidade são confirmados no atendimento.')));
 }
 
@@ -168,6 +170,7 @@ const failBox = (e) => e?.status === 404
   : stateBox('box', 'Não foi possível carregar', 'Verifique sua conexão e tente novamente.', h('button', { class: 'btn btn-primary', onClick: () => render() }, 'Tentar de novo'));
 
 // ---------- roteador ----------
+const LEGAL = /^\/(privacidade|cookies|termos|trocas-e-devolucoes|empresa|titular|conformidade)\/?$/;
 let nav = 0;
 function render() {
   if (!S.settings) return;
@@ -185,6 +188,7 @@ function render() {
   else if ((m = path.match(/^\/categoria\/([^/]+)(?:\/([^/]+))?/))) node = listView({ cat: m[1], sub: m[2] && decodeURIComponent(m[2]), q }, alive);
   else if ((m = path.match(/^\/produto\/([^/]+)/))) node = productView(m[1], alive);
   else if (path === '/busca') node = listView({ query: q.get('q') || '', q }, alive);
+  else if (LEGAL.test(path)) { node = h('div', { class: 'wrap legal-wrap' }, h('div', { class: 'state' }, 'Carregando…')); import('./legal.js').then(m => { if (!alive()) return; setMeta(m.TITLES[path] || ''); app.replaceChildren(m.legalView(path, { S, link, stateBox, home })); pageIn(app); }).catch(() => alive() && app.replaceChildren(failBox())); }
   else if (path === '/carrinho') { history.replaceState({}, '', home()); node = homeView(alive); openCart(); }
   else node = stateBox('box', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
   app.replaceChildren(node); mark(path); pageIn(app);

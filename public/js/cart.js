@@ -5,6 +5,7 @@ import * as C from './core.mjs';
 import { S, LS, catOf, thumb, saveCart, liveLines, loadLive, lineFrom } from './state.js';
 import { stateBox, optionPicker, qtyControl } from './ui.js';
 import { countTo, leave, haptic } from './motion.js';
+import { allows } from './consent.js';
 
 let drawer = null, scrim = null, step = 'cart', opener = null, vvOff = null;
 // teclado virtual: a gaveta acompanha a área visível e rola o campo focado para o centro
@@ -66,7 +67,7 @@ function closeModal() { $('.modal')?.remove(); $('#mscrim')?.remove(); }
 
 function checkoutStep(lines) {
   const f = S.form, live = lines.filter(l => !l.gone), errs = {};
-  const set = (k, v) => { f[k] = v; LS.set('kk_form_v1', f); };
+  const set = (k, v) => { f[k] = v; if (allows('preferencias')) LS.set('kk_form_v1', f); };
   const fieldEl = (k, label, input, required) => h('div', { class: 'field', id: 'f-' + k }, h('label', { for: 'i-' + k }, label, required ? h('i', null, ' *') : null), input, h('span', { class: 'em', role: 'alert' }));
   const inp = (k, props = {}) => h('input', { id: 'i-' + k, value: f[k] || '', onInput: (e) => set(k, e.target.value), ...props });
   const addr0 = fieldEl('address', 'Endereço de entrega', inp('address', { placeholder: 'Rua, número, bairro e ponto de referência', autocomplete: 'street-address' }), true);
