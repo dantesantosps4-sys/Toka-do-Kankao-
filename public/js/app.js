@@ -24,7 +24,21 @@ function load(path, alive, paint, fail) {
 }
 
 // ---------- navegação ----------
-function link(href, props, ...kids) { return h('a', { href, ...props, onClick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(href); } }, ...kids); }
+// transição única do site: três faixas (amarelo, vermelho, azul) varrem a tela a partir do toque e abrem a página nova
+let wiping = false;
+function wipeTo(href, e) {
+  if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button)) return;
+  if (e) e.preventDefault();
+  if (wiping) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || /^#/.test(href)) return go(href);
+  wiping = true;
+  const x = (e && e.clientX) || innerWidth / 2, y = (e && e.clientY) || innerHeight / 2;
+  const ws = ['y', 'r', 'b'].map((k) => h('div', { class: 'lp-wipe ' + k, style: { '--x': x + 'px', '--y': y + 'px' } }));
+  document.body.append(...ws); document.body.classList.add('is-leaving');
+  requestAnimationFrame(() => requestAnimationFrame(() => ws.forEach((w) => w.classList.add('go'))));
+  setTimeout(() => { go(href); document.body.classList.remove('is-leaving'); wiping = false; requestAnimationFrame(() => { ws.forEach((w) => w.classList.add('out')); setTimeout(() => ws.forEach((w) => w.parentNode && w.parentNode.removeChild(w)), 520); }); }, 520);
+}
+function link(href, props, ...kids) { return h('a', { href, ...props, onClick: (e) => wipeTo(href, e) }, ...kids); }
 const home = () => S.ctx ? url() : '/loja';
 // continuidade: guarda a rolagem de cada tela e a devolve ao voltar (filtros já ficam na URL)
 history.scrollRestoration = 'manual';
@@ -263,7 +277,7 @@ function landingView(alive) {
   const root = h('div', { class: 'lp-boot' }, h('div', { class: 'lp-load' }, h('img', { src: logoSrc(), width: 96, height: 96, alt: 'Carregando' })));
   Promise.all([landMod || import('./landing.js'), new Promise((ok, no) => load('/api/home', alive, ok, no))]).then(([m, d]) => {
     landMod = m; if (!alive()) return;
-    landNode = m.mount({ d, S, link, go, url, icon, card, priceText, thumb, itemUrl, C });
+    landNode = m.mount({ d, S, link, go, wipeTo, url, icon, card, priceText, thumb, itemUrl, C });
     root.replaceWith(landNode);
   }).catch((e) => { if (alive()) root.replaceChildren(failBox(e)); });
   return root;

@@ -11,7 +11,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const fine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 export function mount(ctx) {
-  const { d, S, link, go, url, icon, card, priceText, thumb, itemUrl, C } = ctx;
+  const { d, S, link, go, wipeTo, url, icon, card, priceText, thumb, itemUrl, C } = ctx;
   const s = S.settings, cats = d.categories || [], total = d.total || 0;
   const shown = cats.filter((c) => !/^revis[aã]o pendente$/i.test(c.name.trim()));
   const rm = reduced();
@@ -19,17 +19,7 @@ export function mount(ctx) {
   const root = h('div', { class: 'lp' + (rm ? ' lp-static' : '') });
 
   // ---------- transição para o catálogo (rápida: ~0,45 s) ----------
-  const toCatalog = (e, to) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    e.preventDefault();
-    const href = to || url('/loja');
-    if (rm) return go(href);
-    const x = e.clientX || innerWidth / 2, y = e.clientY || innerHeight / 2;
-    const ws = ['y', 'r', 'b'].map((k) => h('div', { class: 'lp-wipe ' + k, style: { '--x': x + 'px', '--y': y + 'px' } }));
-    document.body.append(...ws); document.body.classList.add('is-leaving');
-    requestAnimationFrame(() => requestAnimationFrame(() => ws.forEach((w) => w.classList.add('go'))));
-    setTimeout(() => { go(href); document.body.classList.remove('is-leaving'); requestAnimationFrame(() => { ws.forEach((w) => w.classList.add('out')); setTimeout(() => ws.forEach((w) => w.parentNode && w.parentNode.removeChild(w)), 520); }); }, 520);
-  };
+  const toCatalog = (e, to) => wipeTo(to || url('/loja'), e);
   const wlink = (href, props, ...kids) => h('a', { href, ...props, onClick: (e) => toCatalog(e, href) }, ...kids);
   const ctaBtn = (label, cls = '') => {
     const a = h('a', { class: `lp-cta ${cls}`, href: url('/loja'), onClick: (e) => toCatalog(e) }, h('span', { class: 'fill' }), h('span', { class: 'tx' }, label), h('span', { class: 'ar' }, icon('chev', 22)));
@@ -77,7 +67,7 @@ export function mount(ctx) {
   const roof = h('div', { class: 'lp-roof', 'aria-hidden': 'true' });
   roof.innerHTML = '<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet" focusable="false"><path class="r1" d="M30 290 L300 40 L570 290" pathLength="100"/><path class="r3" d="M80 262 L300 76 L520 262" pathLength="100"/><path class="r2" d="M300 40 L440 40" pathLength="100"/></svg>';
   const tape = h('div', { class: 'lp-tape', 'aria-hidden': 'true' }, h('div', { class: 'in' }));
-  const qs = (q) => go(url(`/busca?q=${encodeURIComponent(q)}`));
+  const qs = (q) => wipeTo(url(`/busca?q=${encodeURIComponent(q)}`));
   const qin = h('input', { type: 'search', name: 'q', placeholder: 'O que você precisa?', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Buscar produtos' });
   const searchBox = h('div', { class: 'lp-find', 'data-r': '', style: { '--d': '.62s' } },
     h('form', { role: 'search', onSubmit: (e) => { e.preventDefault(); const q = qin.value.trim(); if (q) qs(q); else qin.focus(); } }, icon('search', 22), qin, h('button', { type: 'submit' }, 'Buscar')),
