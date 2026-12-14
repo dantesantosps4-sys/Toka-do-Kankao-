@@ -5,8 +5,6 @@ import { icon } from './icons.js';
 import * as C from './core.mjs';
 import { S, LS, url, catOf, itemUrl, thumb, logoSrc, saveCart, refreshCart, loadLive, lineFrom, lineFromCard } from './state.js';
 import { stateBox, qtyControl, optionPicker, pick } from './ui.js';
-import { react3d } from './mascot3d.js';
-import { with3d } from './k3d.js';
 import { initConsent, openPrefsDialog, allows } from './consent.js';
 
 // ---------- dados (API enxuta; a 1ª resposta vem embutida no HTML) ----------
@@ -98,6 +96,11 @@ function buildShell() {
     h('main', { id: 'app', tabindex: '-1' }),
     footer());
 }
+// ---------- app instalável (PWA) ----------
+let installEv = null; const installBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm install-app', hidden: true, onClick: async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch { /* ignorado */ } installEv = null; installBtn.hidden = true; } }, icon('plus', 16), 'Instalar o app');
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; installBtn.hidden = false; });
+addEventListener('appinstalled', () => { installEv = null; installBtn.hidden = true; });
+if ('serviceWorker' in navigator && !/^\/admin/.test(location.pathname)) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); });
 function footer() {
   const s = S.settings;
   return h('footer', { class: 'footer' }, h('div', { class: 'wrap' },
@@ -105,7 +108,7 @@ function footer() {
     h('div', null, h('h3', null, 'Visite a loja'), h('ul', null, h('li', null, icon('pin', 18), s.address), h('li', null, icon('clock', 18), s.hours))),
     h('div', null, h('h3', null, 'Fale com a gente'), h('ul', null, h('li', null, icon('whats', 18), h('a', { href: C.waUrl(s.whatsapp, 'Olá! Vim pela loja virtual.'), target: '_blank', rel: 'noopener' }, 'Chamar no WhatsApp')), s.instagram ? h('li', null, icon('insta', 18), h('a', { href: `https://instagram.com/${s.instagram}`, target: '_blank', rel: 'noopener' }, '@' + s.instagram)) : null)),
     h('nav', { class: 'legal-links', 'aria-label': 'Informações legais' }, [['/privacidade', 'Privacidade'], ['/cookies', 'Cookies'], ['/termos', 'Termos de uso'], ['/trocas-e-devolucoes', 'Trocas e devoluções'], ['/titular', 'Canal do titular'], ['/empresa', 'Dados da empresa']].map(([p, t]) => link(p, null, t)), h('button', { type: 'button', class: 'linkbtn', onClick: openPrefsDialog }, 'Preferências de cookies')),
-    h('p', { class: 'legal' }, 'Os pedidos feitos aqui são enviados ao vendedor pelo WhatsApp. Preços e disponibilidade são confirmados no atendimento.')));
+    h('p', { class: 'legal' }, 'Os pedidos feitos aqui são enviados ao vendedor pelo WhatsApp. Preços e disponibilidade são confirmados no atendimento.'), installBtn));
 }
 
 // ---------- busca com sugestões (servidor; resposta antiga é descartada) ----------
@@ -185,7 +188,6 @@ function addedToast(line, label) {
       h('img', { class: 'mk mk-cheer at-k', src: '/img/mascote/poses/joinha-cintura.webp', alt: '', width: 327, height: 513, decoding: 'async', 'aria-hidden': 'true' }));
     box.append(t); requestAnimationFrame(() => t.classList.add('in'));
   }
-  react3d('addToCart');
   const bar = t.querySelector('.tbar'); if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
   const hide = () => { removeEventListener('scroll', onScroll); t.classList.remove('in'); setTimeout(() => t.remove(), 250); };
   // quem rola a página já seguiu em frente: o painel sai da frente dos botões dos produtos
@@ -266,7 +268,6 @@ function render() {
   else if (path === '/carrinho') { history.replaceState({}, '', home()); node = homeView(alive); openCart(); }
   else node = stateBox('notfound', 'Página não encontrada', 'O endereço pode estar errado ou o produto saiu de linha.', link(home(), { class: 'btn btn-primary' }, 'Voltar ao início'));
   app.replaceChildren(node); mark(path); pageIn(app);
-  if (prev !== full) { if (/^\/produto\//.test(path)) react3d('product'); else if (/^\/categoria\//.test(path)) react3d('category'); else if (path === '/busca' && q.get('q')) react3d('search'); }
   if (prev !== full) app.focus({ preventScroll: true });
 }
 
@@ -295,7 +296,7 @@ function homeContent(d) {
   const intro = S.ctx ? (S.ctx.note || 'Seleção preparada pelo nosso vendedor. Escolha os produtos e finalize pelo WhatsApp.') : s.heroSub;
   const hero = h('section', { class: 'hero' + (S.ctx && !S.ctx.cover && S.ctx.theme ? ' th-' + S.ctx.theme : '') },
     S.ctx?.cover ? h('img', { class: 'cover', src: S.ctx.cover, alt: '', width: 1600, height: 640, fetchpriority: 'low' }) : null,
-    with3d(h('img', { class: 'hero-k mk mk-point', src: '/img/mascote/poses/joinha-cintura.webp', alt: '', width: 327, height: 513, decoding: 'async' }), 'clip:welcome'),
+    h('img', { class: 'hero-k mk mk-point', src: '/img/mascote/poses/joinha-cintura.webp', alt: '', width: 327, height: 513, decoding: 'async' }),
     h('div', { class: 'wrap' }, h('h1', null, title), h('p', null, intro),
       h('div', { class: 'cta' }, h('a', { class: 'btn btn-yellow', href: '#categorias', onClick: (e) => { e.preventDefault(); $('#categorias').scrollIntoView({ behavior: 'smooth' }); } }, 'Explorar produtos', icon('chevd', 18))),
       h('ul', { class: 'facts' }, ...[`${total.toLocaleString('pt-BR')} produtos`, 'Pedido direto no WhatsApp', 'Sem cadastro'].map(t => h('li', null, icon('check', 14), t)))));
@@ -492,3 +493,11 @@ function flash(el) { if (!el) return; el.classList.remove('flash'); void el.offs
 function pulse(btn) { btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 700); }
 
 boot();
+
+// ---------- voltar ao topo (aparece depois de rolar bastante; só em listas longas) ----------
+{
+  const top = h('button', { type: 'button', class: 'to-top', 'aria-label': 'Voltar ao topo', hidden: true, onClick: () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, icon('up', 22));
+  document.body.append(top);
+  let on = false, tick = false;
+  addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { tick = false; const s = scrollY > innerHeight * 1.6 && !!document.querySelector('.list-page'); if (s !== on) { on = s; top.hidden = !s; top.classList.toggle('on', s); } }); }, { passive: true });
+}

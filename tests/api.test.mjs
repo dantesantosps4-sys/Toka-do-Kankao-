@@ -436,3 +436,20 @@ test('subcategorias: gerenciadas só no painel (criar, renomear, ordenar, ativar
   assert.equal((await call('/api/admin/subcategories/delete', { method: 'POST', body: { category: cat, name: 'Seleção Nova' } })).status, 200);
   assert.ok(!(await call('/api/admin/subcategories')).body.some(r => r.name === 'Seleção Nova'));
 });
+
+test('PWA: manifesto válido, service worker sem cache longo, página offline e ícones existentes', async () => {
+  const m = await fetch(base + '/manifest.webmanifest'); assert.equal(m.status, 200);
+  assert.match(m.headers.get('content-type'), /manifest\+json|json/);
+  const j = await m.json();
+  for (const k of ['name', 'short_name', 'start_url', 'scope', 'display', 'theme_color', 'background_color', 'lang']) assert.ok(j[k], 'manifesto sem ' + k);
+  assert.equal(j.display, 'standalone'); assert.equal(j.lang, 'pt-BR');
+  const sizes = j.icons.map((i) => `${i.sizes}:${i.purpose}`);
+  for (const need of ['192x192:any', '512x512:any', '512x512:maskable']) assert.ok(sizes.includes(need), 'ícone ausente ' + need);
+  for (const i of [...j.icons, ...(j.screenshots || [])]) assert.equal((await fetch(base + i.src)).status, 200, i.src);
+  for (const s of j.shortcuts) assert.ok(s.url.startsWith('/'));
+  const sw = await fetch(base + '/sw.js'); assert.equal(sw.status, 200);
+  assert.match(sw.headers.get('cache-control'), /no-cache/); assert.equal(sw.headers.get('service-worker-allowed'), '/');
+  assert.equal((await fetch(base + '/offline.html')).status, 200);
+  const home = await (await fetch(base + '/loja')).text();
+  assert.match(home, /rel="manifest" href="\/manifest\.webmanifest"/); assert.match(home, /apple-touch-icon/);
+});

@@ -7,7 +7,6 @@ import { S, LS, catOf, thumb, saveCart, liveLines, loadLive, lineFrom } from './
 import { stateBox, optionPicker, qtyControl } from './ui.js';
 import { countTo, leave, haptic } from './motion.js';
 import { allows } from './consent.js';
-import { react3d } from './mascot3d.js';
 
 let drawer = null, scrim = null, step = 'cart', opener = null, vvOff = null;
 // teclado virtual: a gaveta acompanha a área visível e rola o campo focado para o centro
@@ -100,7 +99,7 @@ function checkoutStep(lines) {
     const msg = C.buildMessage({ lines: live, form: f, store: S.settings, catalog: S.ctx?.title });
     sending = true; const sb = $('#sendbtn'); sb?.classList.add('busy'); sb && (sb.disabled = true);
     setTimeout(() => { sending = false; sb?.classList.remove('busy'); sb && (sb.disabled = false); }, 2500);
-    window.open(C.waUrl(S.settings.whatsapp, msg), '_blank', 'noopener'); react3d('order', { force: true });
+    window.open(C.waUrl(S.settings.whatsapp, msg), '_blank', 'noopener');
     toast('Abrindo o WhatsApp… é só enviar a mensagem.', 'ok', { mk: 'poses/joinha-cintura' });
     if (msg.length > 3000) toast('Pedido longo: se o WhatsApp não preencher tudo, use “Copiar mensagem”.');
   }

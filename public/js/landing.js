@@ -3,8 +3,6 @@
 // Direção de arte: o universo da obra — piso cerâmico em perspectiva, telhado da logo, fita métrica, placas de porcelanato.
 import { h } from './dom.js';
 import { pose, heroFigure, playOnView } from './mascote.js';
-import { mount3d } from './mascot3d.js';
-import { with3d } from './k3d.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -63,7 +61,7 @@ export function mount(ctx) {
   });
   // Abertura SEMPRE reproduzida a cada montagem da landing (acesso direto, link, navegação interna, voltar, atualizar):
   // nada de "primeira visita" em sessionStorage/localStorage. A sequência é disparada por .ready (ver play()).
-  const mascot = h('div', { class: 'lp-k', 'aria-hidden': 'true' }, h('i', { class: 'sh' }), h('span', { class: 'kb' }, heroFigure()), h('div', { class: 'k3d', id: 'k3d-hero' }));
+  const mascot = h('div', { class: 'lp-k', 'aria-hidden': 'true' }, h('i', { class: 'sh' }), h('span', { class: 'kb' }, heroFigure()));
   const roof = h('div', { class: 'lp-roof', 'aria-hidden': 'true' });
   roof.innerHTML = '<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet" focusable="false"><path class="r1" d="M30 290 L300 40 L570 290" pathLength="100"/><path class="r3" d="M80 262 L300 76 L520 262" pathLength="100"/><path class="r2" d="M300 40 L440 40" pathLength="100"/></svg>';
   const tape = h('div', { class: 'lp-tape', 'aria-hidden': 'true' }, h('div', { class: 'in' }));
@@ -98,7 +96,7 @@ export function mount(ctx) {
   const counter = (n, label) => h('div', { class: 'lp-num', 'data-r': '' }, h('b', { 'data-count': n }, n.toLocaleString('pt-BR')), h('span', null, label));
   const uni = h('section', { class: 'lp-uni', id: 'lp-uni' },
     mq('m1', names), mq('m2', [...names].reverse()),
-    with3d(h('img', { class: 'lp-uni-k', src: '/img/mascote/furadeira.webp', alt: '', width: 640, height: 819, loading: 'lazy', decoding: 'async' }), 'clip:presentProduct'),
+    h('img', { class: 'lp-uni-k', src: '/img/mascote/furadeira.webp', alt: '', width: 640, height: 819, loading: 'lazy', decoding: 'async' }),
     h('div', { class: 'lp-wrap lp-uni-in' },
       h('div', { class: 'lp-uni-t' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'O universo da construção'),
         h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Da fundação ao acabamento, tudo em um só lugar.'),
@@ -110,7 +108,7 @@ export function mount(ctx) {
     h('span', { class: 'ic' }, c.image ? h('img', { src: c.image, alt: '', width: 96, height: 96, loading: 'lazy', decoding: 'async' }) : icon(c.icon || 'box', 28)),
     h('span', { class: 'tx' }, h('b', null, c.name), h('small', null, `${(c.count ?? 0).toLocaleString('pt-BR')} produtos`)), h('span', { class: 'go' }, icon('chev', 18))));
   const pin = h('section', { class: 'lp-cats', id: 'lp-categorias', 'aria-label': 'Categorias' }, h('div', { class: 'lp-wrap' },
-    h('div', { class: 'lp-hd' }, h('div', null, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Compre por categoria'), h('h2', { 'data-r': '' }, 'Escolha por onde começar')), with3d(pose('boas-vindas-bracos', { a: 'point', cls: 'lp-hd-k', view: true }), 'clip:welcome')), h('div', { class: 'lp-catgrid' }, ...panels)));
+    h('div', { class: 'lp-hd' }, h('div', null, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Compre por categoria'), h('h2', { 'data-r': '' }, 'Escolha por onde começar')), pose('boas-vindas-bracos', { a: 'point', cls: 'lp-hd-k', view: true })), h('div', { class: 'lp-catgrid' }, ...panels)));
 
   // ---------- 4. DESTAQUES (produtos reais e ativos) ----------
   const railSec = (r) => h('section', { class: 'lp-wrap lp-rail', 'data-r': '' },
@@ -146,7 +144,7 @@ export function mount(ctx) {
   // ---------- 4c. COMO COMPRAR (sequência real do site) ----------
   const steps = [['search', 'Encontre', 'Busque pelo nome popular ou navegue pelas categorias.'], ['cart', 'Monte o pedido', 'Escolha marca, medida e quantidade e adicione ao carrinho.'], ['whats', 'Finalize no WhatsApp', 'Retire na loja ou combine a entrega; a conversa já chega pronta.']];
   const how = h('section', { class: 'lp-how', id: 'lp-como', 'aria-label': 'Como comprar' }, h('div', { class: 'lp-wrap' },
-    h('div', { class: 'lp-hd' }, h('div', null, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Como comprar'), h('h2', { 'data-r': '' }, 'Do catálogo ao balcão em 3 passos')), with3d(pose('celular', { a: 'point', cls: 'lp-hd-k', view: true }), 'clip:point')),
+    h('div', { class: 'lp-hd' }, h('div', null, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Como comprar'), h('h2', { 'data-r': '' }, 'Do catálogo ao balcão em 3 passos')), pose('celular', { a: 'point', cls: 'lp-hd-k', view: true })),
     h('ol', { class: 'lp-steps' }, ...steps.map(([ic, t, d], i) => h('li', { 'data-r': '', style: { '--d': `${i * .12}s` } }, h('span', { class: 'sn' }, String(i + 1)), h('span', { class: 'ic' }, icon(ic, 26)), h('b', null, t), h('span', { class: 'tx' }, d))))));
 
   // ---------- 5. INSTITUCIONAL (textos vêm das configurações do painel) ----------
@@ -177,7 +175,7 @@ export function mount(ctx) {
     h('p', { class: 'lp-own-leg', 'data-r': '', style: { '--d': '.45s' } }, h('span', null, 'TIBERIO CARVALHO MELO LTDA.'), h('span', null, 'CNPJ 06.139.129/0001-61 (matriz)'))));
 
   // ---------- 6. CHAMADA FINAL ----------
-  const fin = h('section', { class: 'lp-final' }, h('div', { class: 'lp-final-roof', 'aria-hidden': 'true' }), with3d(h('img', { class: 'lp-final-k', src: '/img/mascote/festa.webp', alt: '', width: 640, height: 796, loading: 'lazy', decoding: 'async' }), 'clip:celebratePurchase'),
+  const fin = h('section', { class: 'lp-final' }, h('div', { class: 'lp-final-roof', 'aria-hidden': 'true' }), h('img', { class: 'lp-final-k', src: '/img/mascote/festa.webp', alt: '', width: 640, height: 796, loading: 'lazy', decoding: 'async' }),
     h('div', { class: 'lp-wrap' }, h('p', { class: 'lp-eyebrow', 'data-r': '' }, 'Pronto para a sua obra?'),
       h('h2', { 'data-r': '', style: { '--d': '.08s' } }, 'Monte seu pedido agora.'),
       h('div', { 'data-r': '', style: { '--d': '.2s' } }, ctaBtn('EXPLORAR CATÁLOGO', 'xl'))));
@@ -243,11 +241,6 @@ export function mount(ctx) {
   const onShow = (e) => { if (e.persisted && document.body.contains(root)) { scrollTo(0, 0); play(); } };
   addEventListener('pageshow', onShow); cleanups.push(() => removeEventListener('pageshow', onShow));
   play();
-  // Mascote 3D (GLB oficial): substitui a figura 2D só depois de carregado; se o aparelho não puder, o 2D continua.
-  { const slot = root.querySelector('#k3d-hero'), box = root.querySelector('.lp-k'); let hd = null, gone = false;
-    slot.addEventListener('mk3d:attach', () => box.classList.add('has3d')); slot.addEventListener('mk3d:detach', () => box.classList.remove('has3d'));
-    cleanups.push(() => { gone = true; hd?.unmount(); });
-    mount3d(slot, { react: 'welcome' }).then((r) => { if (gone || !r) { r?.unmount(); return; } hd = r; }); }
   root.unmount = () => cleanups.forEach(f => f());
   return root;
 }

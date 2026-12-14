@@ -1,5 +1,0 @@
-body{margin:0;font:14px system-ui,sans-serif;background:#e4e8f1;color:#111c33}header{position:sticky;top:0;z-index:5;background:#fffd;backdrop-filter:blur(8px);padding:10px 16px;border-bottom:1px solid #c9d0e0}
-h1{font-size:18px;margin:0 0 8px}h1 small{font-weight:500;color:#a33;margin-left:8px}.tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.un{margin:6px 0 0;font-size:12px;color:#4a5575}
-button{font:inherit;padding:7px 12px;border:1px solid #98a3c0;border-radius:8px;background:#fff;cursor:pointer}button:hover{background:#eef2ff}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:14px;padding:16px}.cd{background:#fff;border-radius:14px;padding:8px 8px 12px;text-align:center;box-shadow:0 2px 10px #1a2a5518}
-.cd canvas{display:block;margin:0 auto;border-radius:10px;background:radial-gradient(#fff,#dfe5f4)}.cd h3{margin:8px 0 2px;font-size:15px}.cd code{font-size:11px;color:#5b6684}.bt{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap}.bt button{padding:5px 9px;font-size:13px}.rp{font-size:12px}.st{display:block;margin-top:4px;font-size:11px;color:#2a7}

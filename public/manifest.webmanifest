@@ -1,0 +1,127 @@
+{
+  "id": "/",
+  "name": "Toca do Kankão — Materiais de Construção",
+  "short_name": "Toca do Kankão",
+  "description": "Catálogo de materiais de construção da Toca do Kankão, em Monsenhor Tabosa – CE. Monte seu pedido e finalize pelo WhatsApp.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/?utm_source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
+  "background_color": "#0B0B48",
+  "theme_color": "#1818B4",
+  "categories": [
+    "shopping",
+    "business"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/img/pwa/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/pwa/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/pwa/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/img/pwa/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ver catálogo",
+      "short_name": "Catálogo",
+      "description": "Abrir a loja com todas as categorias",
+      "url": "/loja?utm_source=pwa-atalho",
+      "icons": [
+        {
+          "src": "/img/pwa/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Buscar produto",
+      "short_name": "Buscar",
+      "description": "Procurar um produto pelo nome",
+      "url": "/busca?utm_source=pwa-atalho",
+      "icons": [
+        {
+          "src": "/img/pwa/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Meu pedido",
+      "short_name": "Pedido",
+      "description": "Ver os itens do seu pedido",
+      "url": "/carrinho?utm_source=pwa-atalho",
+      "icons": [
+        {
+          "src": "/img/pwa/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/img/pwa/ss-inicio.jpg",
+      "sizes": "540x960",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Página inicial com busca e acesso ao catálogo"
+    },
+    {
+      "src": "/img/pwa/ss-catalogo.jpg",
+      "sizes": "540x960",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Catálogo por categoria com filtros"
+    },
+    {
+      "src": "/img/pwa/ss-produto.jpg",
+      "sizes": "540x960",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Produto com opções e botão de adicionar ao pedido"
+    },
+    {
+      "src": "/img/pwa/ss-desktop.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Página inicial no computador"
+    },
+    {
+      "src": "/img/pwa/ss-desktop-catalogo.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Catálogo no computador"
+    }
+  ]
+}

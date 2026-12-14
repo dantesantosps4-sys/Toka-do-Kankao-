@@ -631,13 +631,8 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
     const u = baseUrl(req), s = await getStore(), urls = ['/', '/loja', '/privacidade', '/cookies', '/termos', '/trocas-e-devolucoes', '/empresa', '/titular', ...s.categories.map(c => `/categoria/${c.slug}`), ...s.items.map(i => `/produto/${i.id}/${s.slugify(i.n)}`)];
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(x => `<url><loc>${esc(u + x)}</loc></url>`).join('')}</urlset>`);
   }));
-  // Laboratório de animações do mascote: existe apenas fora de produção (NODE_ENV !== 'production').
-  if (!isProd) {
-    app.get('/dev/mascote', (req, res) => res.type('html').send(fs.readFileSync(path.join(ROOT, 'server', 'views', 'dev-mascote.html'), 'utf8')));
-    app.get('/dev/mascote.css', (req, res) => res.type('css').send(fs.readFileSync(path.join(ROOT, 'server', 'views', 'dev-mascote.css'), 'utf8')));
-    app.get('/dev/mascote.js', wrap(async (req, res) => { const { build } = await import('esbuild'); const r = await build({ entryPoints: [path.join(PUB, 'js/mascot3d/lab.js')], bundle: true, write: false, format: 'esm', target: 'es2020', minify: false }); res.type('js').send(r.outputFiles[0].text); }));
-  }
   app.use('/dist', express.static(path.join(PUB, 'dist'), { maxAge: '1y', immutable: true, index: false }));
+  app.get('/sw.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Service-Worker-Allowed', '/'); res.type('application/javascript').sendFile(path.join(PUB, 'sw.js')); });
   app.use(express.static(PUB, { maxAge: isProd ? '5m' : 0, index: false, extensions: [] }));
   app.use((req, res) => notFound(res));
   app.use((err, req, res, next) => { console.error(err); if (res.headersSent) return; res.status(500).type('html').send('<meta charset="utf-8"><title>Erro</title><p>Erro temporário. Tente novamente em instantes.</p>'); });

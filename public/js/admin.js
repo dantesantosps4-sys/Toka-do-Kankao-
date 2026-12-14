@@ -1,4 +1,3 @@
-import { react3d } from './mascot3d.js';
 import { h, $, clear, toast } from './dom.js';
 import { confirmDialog, promptDialog } from './confirm.js';
 import './select.js';
@@ -24,7 +23,7 @@ function showLogin(msg) {
   root.replaceChildren(h('form', { class: 'login', onSubmit: safe(async (e) => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
     const r = await api('/login', { method: 'POST', body: { username: d.u, password: d.p } }); A.csrf = r.csrf; A.user = r.user;
-    r.mustChange ? forceChange() : (start(), react3d('adminHello'));
+    r.mustChange ? forceChange() : start();
   }) }, h('img', { src: '/img/logo-192.png?v=2', alt: '' }), h('h1', null, 'Painel do vendedor'), msg ? h('p', { class: 'note', role: 'alert' }, icon('info', 16), msg) : null,
     h('div', { class: 'field' }, h('label', { for: 'u' }, 'Usuário'), h('input', { class: 'f', id: 'u', name: 'u', autocomplete: 'username', required: true })),
     h('div', { class: 'field' }, h('label', { for: 'p' }, 'Senha'), h('input', { class: 'f', id: 'p', name: 'p', type: 'password', autocomplete: 'current-password', required: true })),
