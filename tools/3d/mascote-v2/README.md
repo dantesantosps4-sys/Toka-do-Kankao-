@@ -17,3 +17,11 @@ Limitações conhecidas: pequenas fendas na camiseta perto do ombro quando a asa
 - Correção (`rig3/rig3.py`): campo de pesos contínuo ao longo da asa (peito → ombro → cotovelo → secundárias → punho → grupos de primárias), osso `sec{L,R}` novo e suavização de pesos entre peças vizinhas na região do ombro. Geometria, UVs e texturas não foram alteradas.
 - Auditoria (`rig3/wingaudit.py`, cm, pares de penas encostadas): asa livre, máximo 10,0 → 2,2; base/ombro, máximo 9,6 → 3,5 (28 pares acima de 3 cm na pose extrema "batida_alta"). Valores em `export/auditoria-asas-*.json`; imagens em `export/comparacao-asas-antes-depois.jpg`.
 - Limitação: não há pálpebras nem olhos separados na malha; piscar/mexer os olhos não é possível sem alterar a geometria.
+
+## Pose de descanso oficial + cabeça (rig4 / anim3)
+
+- Nova pose padrão (`anim3.py`, `NL,NY,NE,NW=-72,14,18,-14`): asas recolhidas junto ao tronco, cotovelo flexionado e pontas para baixo, com volume entre as penas. Todo clipe parte dela (`base()`) e volta a ela; há um clipe `rest` (pose estática) usado como referência nos testes.
+- Idle novo: respiração, microgestos de cabeça, cauda e peso do corpo; asas variam no máximo ~2°.
+- Cabeça (`rig4.py`): o capacete rachava e o pescoço se fragmentava ao girar a cabeça (pesos difusos entre chest/neck/head por componente). Agora o campo é contínuo em z (peito → pescoço → cabeça) e a cabeça/capacete ficam rígidos no osso `head`. Teste de rotação em `export/cabeca-teste-rotacao.jpg`.
+- Retorno ao repouso: `export/retorno-ao-repouso.json` (Blender) e teste no navegador (desvio de 0,6–0,7 cm após cada clipe; só a ação `idle` ativa ao final).
+- Não implementado: piscar. A malha não tem pálpebras nem olhos separados; simular com escala de peças da cabeça deformaria o rosto.

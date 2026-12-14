@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 // nome do clipe -> rótulo, descrição, se repete por natureza (ciclo) e duração de transição
 export const CLIPS = {
-  idle:       { label: 'Idle',        desc: 'Respira, olha em volta e balança cauda e topete.', loop: true },
+  idle:       { label: 'Idle',        desc: 'Pose de descanso: asas recolhidas, respira, olha de leve e balança a cauda.', loop: true },
   wave:       { label: 'Acenar',      desc: 'Asa direita sobe e acena; penas abrem e fecham.' },
   nodYes:     { label: 'Sim',         desc: 'Três acenos de cabeça para baixo e para cima.' },
   shakeNo:    { label: 'Não',         desc: 'Cabeça balança de lado a lado; a cauda responde.' },
@@ -63,6 +63,7 @@ export class Mascot {
     a.reset(); a.enabled = true; a.setEffectiveTimeScale(this.speed); a.setEffectiveWeight(1);
     a.setLoop(rep ? THREE.LoopRepeat : THREE.LoopOnce, rep ? Infinity : 1); a.clampWhenFinished = !rep;
     const prev = this.current && this.actions[this.current];
+    for (const k in this.actions) { const x = this.actions[k]; if (x !== a && x !== prev && x.isRunning()) x.fadeOut(Math.max(fade, 0.1)); } // nunca sobra ação antiga ativa (evita asas abertas residuais)
     if (prev && prev !== a) { a.play(); prev.crossFadeTo(a, fade, false); } else a.play();
     this.current = name; this.onState({ name, loop: rep, duration: a.getClip().duration });
     return true;
