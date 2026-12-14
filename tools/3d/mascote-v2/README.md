@@ -1,0 +1,12 @@
+# Mascote v2 (Tripo) — rig e animações
+
+Pipeline (Blender via `bpy` do venv de `tools/3d/setup.sh`; rodar dentro da pasta com o GLB de entrada `novo.glb`, que NÃO está no repositório: 65 MB, 1 M vértices, sem rig):
+
+1. `dec.py` — decima 1,94 M → ~126 mil triângulos (UVs preservadas) e salva `dec.blend`.
+2. `rig.py` — remove o disco de chão, cria 22 ossos de ave (root, hips, spine, chest, neck, head, asas com ombro/cotovelo/pulso, pernas com coxa/pé/dedos, cauda 2 ossos) e pesos por distância (componentes pequenos rígidos) → `rigged.blend`.
+3. `anim.py preview PASTA [clipes]` / `anim.py export SAIDA.glb` — 11 clipes (idle, wave, flap, nodYes, shakeNo, lookAround, hop, walk, think, celebrate, bow), 30 fps. `fk.py` é a cinemática (eixos do armature, rotação em torno da cabeça do osso).
+4. `gltf-transform optimize SAIDA.glb FINAL.glb --compress meshopt --texture-compress webp --texture-size 1024`.
+
+Resultado: `export/mascote-v2-anim.glb` (1,4 MB, 11 animações). Testado no three.js (Chromium headless, SwiftShader): carrega sem erro e toca os 11 clipes (`export/browser*.jpg`).
+
+Limitações conhecidas: pequenas fendas na camiseta perto do ombro quando a asa abaixa (malha original com peças soltas); pesos automáticos por distância, não pintados à mão; FPS em celular não medido; o site continua sem 3D.
