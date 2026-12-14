@@ -1028,3 +1028,5 @@ body.kk-lock{overflow:hidden!important}
 :where(.k3w){position:relative}.k3w .k3i{display:block;height:100%;width:auto;max-width:none}.k3w.lp-final-k .k3i{width:100%;height:auto}
 .k3w .k3h{position:absolute;inset:-22% -26% -4% -26%;opacity:0;pointer-events:none;transition:opacity .35s ease}
 .k3w.has3d .k3h{opacity:1;pointer-events:auto}.k3w.has3d .k3i{visibility:hidden}
+/* mobile: nomes de categoria sem hifenização no meio da palavra; galeria sem foto mais compacta */
+@media(max-width:600px){.catcard>span:last-child b{hyphens:manual;overflow-wrap:normal;word-break:normal;font-size:13px;letter-spacing:-.01em}.catcard{padding-right:8px}.gal .ph.empty{aspect-ratio:16/10}.gal .ph.empty svg{width:56px;height:56px}}
