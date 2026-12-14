@@ -1,0 +1,106 @@
+{
+ "repouso": {
+  "base_max_cm": 1.27,
+  "base_>3cm": 0,
+  "asa_max_cm": 0.56,
+  "asa_p99_cm": 0.23,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "aberta_T": {
+  "base_max_cm": 0.0,
+  "base_>3cm": 0,
+  "asa_max_cm": 0.0,
+  "asa_p99_cm": 0.0,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "aberta_cima": {
+  "base_max_cm": 2.93,
+  "base_>3cm": 0,
+  "asa_max_cm": 1.1,
+  "asa_p99_cm": 0.6,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "fechada_baixo": {
+  "base_max_cm": 2.65,
+  "base_>3cm": 0,
+  "asa_max_cm": 1.14,
+  "asa_p99_cm": 0.57,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "frente_70": {
+  "base_max_cm": 2.32,
+  "base_>3cm": 0,
+  "asa_max_cm": 0.79,
+  "asa_p99_cm": 0.5,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "tras_-50": {
+  "base_max_cm": 1.93,
+  "base_>3cm": 0,
+  "asa_max_cm": 0.62,
+  "asa_p99_cm": 0.31,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "cotovelo_dobrado": {
+  "base_max_cm": 1.99,
+  "base_>3cm": 0,
+  "asa_max_cm": 2.16,
+  "asa_p99_cm": 0.93,
+  "asa_>1.5cm": 223,
+  "asa_>3cm": 0
+ },
+ "punho_dobrado": {
+  "base_max_cm": 0.0,
+  "base_>3cm": 0,
+  "asa_max_cm": 1.04,
+  "asa_p99_cm": 0.37,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "leque_aberto": {
+  "base_max_cm": 1.61,
+  "base_>3cm": 0,
+  "asa_max_cm": 0.9,
+  "asa_p99_cm": 0.36,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "leque_fechado": {
+  "base_max_cm": 1.61,
+  "base_>3cm": 0,
+  "asa_max_cm": 1.01,
+  "asa_p99_cm": 0.39,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "batida_alta": {
+  "base_max_cm": 3.49,
+  "base_>3cm": 28,
+  "asa_max_cm": 1.26,
+  "asa_p99_cm": 0.72,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "batida_baixa": {
+  "base_max_cm": 0.9,
+  "base_>3cm": 0,
+  "asa_max_cm": 1.15,
+  "asa_p99_cm": 0.38,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "so_esquerda_cima": {
+  "base_max_cm": 3.09,
+  "base_>3cm": 4,
+  "asa_max_cm": 1.16,
+  "asa_p99_cm": 0.56,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Central de validação 3D | Toca do Kankão</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1818B4">
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;background:#0b0b48;color:#fff;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:14px 14px 28px;display:grid;gap:14px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}header{grid-column:1/-1}}
+h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#b9c0ff;font-size:14px}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 25%,#2a2ad0,#1818b4 55%,#0e0e72);aspect-ratio:4/5;max-height:78vh;width:100%}
+.stage{display:grid;grid-template-rows:minmax(0,1fr) auto}canvas{display:block;width:100%;height:100%;min-height:0;touch-action:manipulation}
+.hud{margin:0 10px 10px;background:#0b0b48cc;border-radius:12px;padding:8px 12px}.hud b{display:block;font-size:15px}.hud span{font-size:13px;color:#c9ceff}
+#loading,#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#1818b4}#msg{background:#7a1020;position:static;margin:0;border-radius:12px;padding:12px}
+@media(max-width:859px){.stage{position:sticky;top:6px;z-index:2;aspect-ratio:auto;height:46vh;min-height:300px}}
+.panel{display:grid;gap:12px}
+#clips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:420px){#clips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+button,select{font:inherit;color:#fff;border:0;border-radius:12px;min-height:46px;padding:8px 10px;background:#2b2bc8;cursor:pointer}
+button:hover{background:#3a3adc}button.on{background:#ffd400;color:#101040;font-weight:700}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>*{flex:1 1 130px}.row label{display:flex;gap:8px;align-items:center;min-height:46px;background:#17177f;border-radius:12px;padding:0 12px}
+input[type=checkbox]{width:20px;height:20px}.sec{background:#12127a;border-radius:16px;padding:12px;display:grid;gap:10px}.sec h2{margin:0;font-size:14px;color:#ffd400}
+.warn{color:#c9ceff;font-size:13px}
+</style></head><body>
+<main>
+<header><h1>Central de validação 3D — cancão</h1><p>Cada ação toca isolada, com câmera, escala e luz fixas. Ao terminar, o cancão volta ao Idle.</p></header>
+<div class="stage"><canvas id="cv" aria-label="Cancão em 3D"></canvas><div id="loading">Carregando o cancão…</div>
+<div class="hud" aria-live="polite"><b id="status">—</b><span id="desc"></span></div></div>
+<div class="panel">
+<p id="msg" hidden role="alert"></p>
+<section class="sec"><h2>Ações</h2><div id="clips"></div></section>
+<section class="sec"><h2>Controles</h2>
+<div class="row"><label><input type="checkbox" id="rep"> Repetir</label><button type="button" id="stop">Interromper</button><button type="button" id="idle">Voltar ao Idle</button></div>
+<div class="row"><button type="button" id="seq">Sequência completa</button><select id="spd" aria-label="Velocidade"><option value="0.5">Lento (0,5×)</option><option value="1" selected>Normal (1×)</option><option value="1.5">Rápido (1,5×)</option></select></div>
+<p class="warn">Piscadas e movimento dos olhos não existem: a malha não tem pálpebras nem olhos separados. Veja a documentação em docs/3D-SKILLS.md.</p></section>
+</div></main>
+<!--ASSETS-->
+</body></html>

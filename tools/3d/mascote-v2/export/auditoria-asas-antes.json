@@ -1,0 +1,106 @@
+{
+ "repouso": {
+  "base_max_cm": 5.99,
+  "base_>3cm": 4260,
+  "asa_max_cm": 1.39,
+  "asa_p99_cm": 1.05,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "aberta_T": {
+  "base_max_cm": 0.0,
+  "base_>3cm": 0,
+  "asa_max_cm": 0.0,
+  "asa_p99_cm": 0.0,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "aberta_cima": {
+  "base_max_cm": 9.56,
+  "base_>3cm": 13571,
+  "asa_max_cm": 3.19,
+  "asa_p99_cm": 2.34,
+  "asa_>1.5cm": 6442,
+  "asa_>3cm": 144
+ },
+ "fechada_baixo": {
+  "base_max_cm": 12.05,
+  "base_>3cm": 14040,
+  "asa_max_cm": 2.35,
+  "asa_p99_cm": 1.91,
+  "asa_>1.5cm": 3881,
+  "asa_>3cm": 0
+ },
+ "frente_70": {
+  "base_max_cm": 10.5,
+  "base_>3cm": 9455,
+  "asa_max_cm": 0.41,
+  "asa_p99_cm": 0.0,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "tras_-50": {
+  "base_max_cm": 8.03,
+  "base_>3cm": 4733,
+  "asa_max_cm": 0.31,
+  "asa_p99_cm": 0.0,
+  "asa_>1.5cm": 0,
+  "asa_>3cm": 0
+ },
+ "cotovelo_dobrado": {
+  "base_max_cm": 10.51,
+  "base_>3cm": 15261,
+  "asa_max_cm": 10.02,
+  "asa_p99_cm": 7.85,
+  "asa_>1.5cm": 55854,
+  "asa_>3cm": 27008
+ },
+ "punho_dobrado": {
+  "base_max_cm": 2.18,
+  "base_>3cm": 0,
+  "asa_max_cm": 9.97,
+  "asa_p99_cm": 8.83,
+  "asa_>1.5cm": 60269,
+  "asa_>3cm": 35122
+ },
+ "leque_aberto": {
+  "base_max_cm": 5.12,
+  "base_>3cm": 2719,
+  "asa_max_cm": 3.32,
+  "asa_p99_cm": 2.23,
+  "asa_>1.5cm": 13816,
+  "asa_>3cm": 38
+ },
+ "leque_fechado": {
+  "base_max_cm": 5.11,
+  "base_>3cm": 2721,
+  "asa_max_cm": 2.5,
+  "asa_p99_cm": 1.89,
+  "asa_>1.5cm": 4393,
+  "asa_>3cm": 0
+ },
+ "batida_alta": {
+  "base_max_cm": 10.41,
+  "base_>3cm": 17011,
+  "asa_max_cm": 6.03,
+  "asa_p99_cm": 4.89,
+  "asa_>1.5cm": 41681,
+  "asa_>3cm": 7861
+ },
+ "batida_baixa": {
+  "base_max_cm": 5.0,
+  "base_>3cm": 1127,
+  "asa_max_cm": 5.88,
+  "asa_p99_cm": 5.15,
+  "asa_>1.5cm": 32014,
+  "asa_>3cm": 6221
+ },
+ "so_esquerda_cima": {
+  "base_max_cm": 8.8,
+  "base_>3cm": 11582,
+  "asa_max_cm": 2.04,
+  "asa_p99_cm": 1.17,
+  "asa_>1.5cm": 212,
+  "asa_>3cm": 0
+ }
+}

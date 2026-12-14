@@ -10,3 +10,10 @@ Pipeline (Blender via `bpy` do venv de `tools/3d/setup.sh`; rodar dentro da past
 Resultado: `export/mascote-v2-anim.glb` (1,4 MB, 11 animações). Testado no three.js (Chromium headless, SwiftShader): carrega sem erro e toca os 11 clipes (`export/browser*.jpg`).
 
 Limitações conhecidas: pequenas fendas na camiseta perto do ombro quando a asa abaixa (malha original com peças soltas); pesos automáticos por distância, não pintados à mão; FPS em celular não medido; o site continua sem 3D.
+
+## Correção estrutural das asas (rig3)
+
+- Causa: cada pena é um componente separado da malha e os pesos eram rígidos por componente; penas coladas seguiam ossos diferentes e se descolavam.
+- Correção (`rig3/rig3.py`): campo de pesos contínuo ao longo da asa (peito → ombro → cotovelo → secundárias → punho → grupos de primárias), osso `sec{L,R}` novo e suavização de pesos entre peças vizinhas na região do ombro. Geometria, UVs e texturas não foram alteradas.
+- Auditoria (`rig3/wingaudit.py`, cm, pares de penas encostadas): asa livre, máximo 10,0 → 2,2; base/ombro, máximo 9,6 → 3,5 (28 pares acima de 3 cm na pose extrema "batida_alta"). Valores em `export/auditoria-asas-*.json`; imagens em `export/comparacao-asas-antes-depois.jpg`.
+- Limitação: não há pálpebras nem olhos separados na malha; piscar/mexer os olhos não é possível sem alterar a geometria.

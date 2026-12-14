@@ -7,12 +7,16 @@
     "api/index.mjs": {
       "maxDuration": 60,
       "memory": 1024,
-      "includeFiles": "{server/views/**,public/admin.html,public/dist/manifest.json}"
+      "includeFiles": "{server/views/**,public/admin.html,public/mascote-lab.html,public/dist/manifest.json}"
     }
   },
   "rewrites": [
     {
       "source": "/",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/mascote-lab",
       "destination": "/api/index"
     },
     {

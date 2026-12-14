@@ -1,0 +1,148 @@
+import bpy,numpy as np,bmesh,math
+from mathutils import Vector
+bpy.ops.wm.open_mainfile(filepath='dec.blend')
+o=bpy.data.objects['Mascote']
+# remove base (disco do chão): faces planas rente ao chão + ilhas soltas
+bm=bmesh.new();bm.from_mesh(o.data);bm.faces.ensure_lookup_table()
+bmesh.ops.delete(bm,geom=[f for f in bm.faces if max(v.co.z for v in f.verts)<0.04 and abs(f.normal.z)>0.6],context='FACES')
+bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+bm.verts.ensure_lookup_table();vis=set();kill=[]
+for v in bm.verts:
+    if v.index in vis: continue
+    st=[v];vis.add(v.index);c=[]
+    while st:
+        a=st.pop();c.append(a)
+        for e in a.link_edges:
+            b2=e.other_vert(a)
+            if b2.index not in vis: vis.add(b2.index);st.append(b2)
+    if max(x.co.z for x in c)<0.05 and len(c)<400: kill+=c
+bmesh.ops.delete(bm,geom=kill,context='VERTS');print('ilhas removidas',len(kill))
+bm.to_mesh(o.data);bm.free()
+co=np.array([v.co[:] for v in o.data.vertices]);print('verts',len(co),'min z',co[:,2].min())
+# estimativa das pernas
+sel=co[(co[:,2]>0.06)&(co[:,2]<0.16)&(np.abs(co[:,0])<0.16)]
+lx=np.median(np.abs(sel[:,0]));print('leg x',lx,'y med',np.median(sel[:,1]))
+toe=co[(co[:,2]<0.06)];print('toe y min',toe[:,1].min(),'heel y max',toe[:,1].max())
+bpy.ops.object.mode_set(mode='OBJECT') if bpy.context.object else None
+arm=bpy.data.objects.new('MascoteRig',bpy.data.armatures.new('MascoteRig'));bpy.context.scene.collection.objects.link(arm)
+bpy.context.view_layer.objects.active=arm;arm.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
+B={}
+def bone(n,h,t,par=None,roll=0):
+    e=arm.data.edit_bones.new(n);e.head=h;e.tail=t;e.roll=roll
+    if par:e.parent=B[par]
+    B[n]=e
+lxx=lx
+bone('root',(0,0,0),(0,0,.08))
+bone('hips',(0,.01,.30),(0,.01,.36),'root')
+bone('spine',(0,.01,.36),(0,0,.44),'hips')
+bone('chest',(0,0,.44),(0,-.01,.54),'spine')
+bone('neck',(0,-.02,.54),(0,-.04,.60),'chest')
+bone('head',(0,-.04,.60),(0,-.04,.82),'neck')
+for s,n in((-1,'L'),(1,'R')):
+    bone('shoulder'+n,(s*.09,0,.485),(s*.27,0,.47),'chest')
+    bone('elbow'+n,(s*.27,0,.47),(s*.38,0,.462),'shoulder'+n)
+    bone('wrist'+n,(s*.38,0,.462),(s*.49,0,.455),'elbow'+n)
+    bone('thigh'+n,(s*lxx,.0,.25),(s*lxx,-.01,.14),'hips')
+    bone('foot'+n,(s*lxx,-.01,.14),(s*lxx,-.05,.04),'thigh'+n)
+    bone('toe'+n,(s*lxx,-.05,.04),(s*lxx,-.22,.02),'foot'+n)
+bone('tail1',(0,.08,.30),(0,.14,.18),'hips')
+bone('tail2',(0,.14,.18),(0,.24,.05),'tail1')
+bone('tfL',(-.03,.12,.20),(-.08,.22,.06),'tail1');bone('tfR',(.03,.12,.20),(.08,.22,.06),'tail1')
+bone('crestA',(-.07,-.10,.80),(-.09,-.15,.86),'head');bone('crestB',(-.09,-.15,.86),(-.10,-.20,.90),'crestA')
+for s_,n in((-1,'L'),(1,'R')):
+    bone('fA'+n,(s_*.36,.03,.455),(s_*.49,.10,.45),'wrist'+n);bone('fB'+n,(s_*.36,-.03,.46),(s_*.49,-.10,.455),'wrist'+n)
+    bone('sec'+n,(s_*.27,.045,.465),(s_*.36,.10,.46),'elbow'+n)
+bpy.ops.object.mode_set(mode='OBJECT')
+# pesos
+segs={n:(np.array(b.head),np.array(b.tail)) for n,b in B.items()} if False else None
+bn=arm.data.bones;seg={b.name:(np.array(b.head_local),np.array(b.tail_local)) for b in bn}
+names=[n for n in seg if n!='root']
+def dist(P,a,b):
+    ab=b-a;t=np.clip(((P-a)@ab)/(ab@ab),0,1);return np.linalg.norm(P-(a+np.outer(t,ab)),axis=1)
+D=np.stack([dist(co,*seg[n]) for n in names],1)
+def allowed(n,P):  # P: (N,3)
+    ok=np.ones(len(P),bool)
+    if n[-1] in 'LR' and (n[:-1] in('shoulder','elbow','wrist','fA','fB')):
+        sg=-1 if n[-1]=='L' else 1; ok=(P[:,0]*sg>=0.02)&(P[:,2]>=0.33)
+    elif n[-1] in 'LR' and n[:-1] in('thigh','foot','toe'):
+        sg=-1 if n[-1]=='L' else 1; ok=(P[:,0]*sg>=-0.01)&(P[:,2]<=0.30)
+    elif n.startswith('crest'): ok=(P[:,2]>=0.79)&(P[:,1]<=-0.03)
+    elif n in('tfL','tfR'):
+        sg=-1 if n[-1]=='L' else 1; ok=(P[:,1]>=0.05)&(P[:,2]<=0.30)&(P[:,0]*sg>=-0.01)
+    return ok
+for j,n in enumerate(names): D[:,j]=np.where(allowed(n,co),D[:,j],D[:,j]*6+.2)
+W=1/(D+0.03)**2.5
+idx=np.argsort(-W,1)[:,3:];np.put_along_axis(W,idx,0,1)
+# componentes rígidas
+comp_id=np.zeros(len(co),int)
+bm=bmesh.new();bm.from_mesh(o.data);bm.verts.ensure_lookup_table();vis=set();k=0
+for v in bm.verts:
+    if v.index in vis: continue
+    st=[v];vis.add(v.index);c=[]
+    while st:
+        a=st.pop();c.append(a.index)
+        for e in a.link_edges:
+            b=e.other_vert(a)
+            if b.index not in vis: vis.add(b.index);st.append(b)
+    comp_id[c]=k;k+=1
+bm.free()
+Wn=W/W.sum(1,keepdims=True)
+Wc=Wn.copy()
+for c in range(k):
+    m=comp_id==c
+    if m.sum()<4000:
+        cen=co[m].mean(0)[None];d=np.stack([dist(cen,*seg[n]) for n in names],1)[0]
+        d=d.copy()
+        for j,n in enumerate(names):
+            if not allowed(n,cen)[0]: d[j]=d[j]*6+.2
+        w=1/(d+.03)**2.5;w[np.argsort(-w)[3:]]=0;Wc[m]=w/w.sum()
+# ===== campo de pesos CONTÍNUO para as asas (por vértice, ao longo do eixo da asa) =====
+def sstep(x,a,b): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
+wing_names=[n for n in names if n[:-1] in('shoulder','elbow','wrist','fA','fB','sec') and n[-1] in 'LR']
+col={n:j for j,n in enumerate(names)}
+Wc2=Wc.copy()
+for sg,S_ in((-1,'L'),(1,'R')):
+    side=(co[:,0]*sg>0)
+    u=(np.abs(co[:,0])-0.06)/(0.49-0.06);y=co[:,1];z=co[:,2]
+    # peças inteiras abaixo do cinto (ferramentas, tape) ficam fora do campo
+    cz=np.zeros(len(co))
+    for c in range(k): mk=comp_id==c;cz[mk]=co[mk,2].mean()
+    mz=sstep(z,.34,.375)*(1-sstep(z,.58,.615))*sstep(cz,.368,.376)
+    mw=mz*side*sstep(u,-0.02,0.10)
+    a1=sstep(u,.04,.46);a2=sstep(u,.50,.70);a3=sstep(u,.74,.92)
+    tfa=sstep(y,.0,.07);tfb=sstep(-y,.02,.08)
+    f={}
+    f['chest']=1-a1
+    f['shoulder'+S_]=a1*(1-a2)
+    el=a2*(1-a3);sec=el*tfa*sstep(u,.50,.60)
+    f['sec'+S_]=sec;f['elbow'+S_]=el-sec
+    wr=a3;fa=wr*tfa*sstep(u,.80,.95);fb=wr*tfb*sstep(u,.80,.95)
+    f['fA'+S_]=fa;f['fB'+S_]=fb;f['wrist'+S_]=wr-fa-fb
+    F=np.zeros_like(Wc)
+    for n_,w_ in f.items(): F[:,col[n_]]=w_
+    # parte antiga SEM os ossos da asa (resto: tórax/costas)
+    Old=Wc.copy()
+    for n_ in wing_names: Old[:,col[n_]]=0
+    sm=Old.sum(1,keepdims=True);Old=np.where(sm>1e-6,Old/np.maximum(sm,1e-6),0)
+    m=(mw>0.001)[:,None]
+    new_=(1-mw)[:,None]*Old+mw[:,None]*F
+    Wc2=np.where(m,new_,Wc2)
+Wc=Wc2
+# suavização de pesos entre peças vizinhas (zona ombro/base): evita que peças coladas sigam ossos diferentes
+from scipy.spatial import cKDTree
+zone=(np.abs(co[:,0])<0.19)&(co[:,2]>0.29)&(co[:,2]<0.50)
+zi=np.nonzero(zone)[0];tr=cKDTree(co[zi])
+pairs=tr.query_pairs(0.02,output_type='ndarray')
+A=np.concatenate([pairs[:,0],pairs[:,1]]);B=np.concatenate([pairs[:,1],pairs[:,0]])
+for it in range(14):
+    acc=np.zeros((len(zi),Wc.shape[1]));cnt=np.zeros(len(zi))
+    np.add.at(acc,A,Wc[zi[B]]);np.add.at(cnt,A,1)
+    avg=np.where(cnt[:,None]>0,acc/np.maximum(cnt[:,None],1),Wc[zi])
+    Wc[zi]=0.5*Wc[zi]+0.5*avg
+# no máximo 4 influências por vértice (limite do glTF), normalizadas
+idx4=np.argsort(-Wc,1)[:,4:];np.put_along_axis(Wc,idx4,0,1);Wc=Wc/np.maximum(Wc.sum(1,keepdims=True),1e-9)
+for j,n in enumerate(names):
+    vg=o.vertex_groups.new(name=n)
+    for i in np.nonzero(Wc[:,j]>0.01)[0]: vg.add([int(i)],float(Wc[i,j]),'REPLACE')
+o.parent=arm;md=o.modifiers.new('Armature','ARMATURE');md.object=arm
+bpy.ops.wm.save_as_mainfile(filepath='rigged3.blend');print('OK',k,'componentes')
