@@ -64,3 +64,14 @@ Por linguagem natural (as skills são acionadas pelo pedido) ou pelo nome: `/ble
 1. Instalar o Blender (≥ 5.1) com o add-on do MCP oficial (ou o do ahujasid) e configurar o servidor MCP no Claude, se quiser as skills baseadas em MCP.
 2. Conta/chave do three.ws apenas se for usar as skills `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `find-3d-assets`.
 3. Reabrir a sessão do Claude Code em um novo container: rodar `bash tools/3d/setup.sh` (o container é efêmero).
+
+## Animações do cancão (Blender) — `tools/3d/mascot_anims.py`
+
+Gera 11 clipes de ave (idle, wave, flap, nodYes, shakeNo, lookAround, hop, walk, think, celebrate, bow) sobre o rig de 16 ossos do GLB oficial; o personagem continua um pássaro (sem humanoide).
+
+- Exportar: `python tools/3d/mascot_anims.py ENTRADA.glb SAIDA.glb` (usa o Python do venv de `setup.sh`).
+- Prévias: `... ENTRADA.glb SAIDA.glb PASTA [clipe1,clipe2]` renderiza 8 quadros por clipe (Cycles CPU).
+- Saída versionada: `tools/3d/export/mascote-anim.glb` (2,3 MB, 11 animações, 30 fps) e `tools/3d/export/previews/s*.jpg`.
+- Verificado: render de 8 quadros por clipe revisado visualmente; `gltf-transform inspect` lista as 11 animações.
+- NÃO verificado: reprodução no navegador (three.js/R3F), desempenho em celular, contato exato dos pés com o chão no `hop`/`walk`. O site segue sem 3D (removido a pedido).
+- Limitações: GLB não otimizado (sem meshopt/webp; o exportador do bpy do venv não tem a lib meshopt) — usar `gltf-transform optimize` antes de qualquer uso na web.
