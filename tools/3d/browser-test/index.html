@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#1818b4"><canvas id=c width=300 height=380></canvas>
+<script type=importmap>{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setSize(300,380,false);
+const sc=new T.Scene();sc.background=new T.Color(0x1818b4);sc.add(new T.HemisphereLight(0xffffff,0x444466,2.2));const dl=new T.DirectionalLight(0xffffff,2);dl.position.set(-2,3,-3);sc.add(dl);
+const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);
+const errs=[];window.errs=errs;
+l.load(new URLSearchParams(location.search).get('f')||'mascote-opt.glb',g=>{
+ sc.add(g.scene);g.scene.traverse(o=>{o.frustumCulled=false});const b=new T.Box3().setFromObject(g.scene);const s=b.getSize(new T.Vector3()),ce=b.getCenter(new T.Vector3());
+ const cam=new T.PerspectiveCamera(30,300/380,.01,1e5);window.info={size:s.toArray(),clips:g.animations.map(a=>[a.name,a.duration])};
+ const m=new T.AnimationMixer(g.scene);window.play=(n,t)=>{m.stopAllAction();const cl=g.animations.find(x=>x.name===n);if(cl){const a=m.clipAction(cl);a.play();m.setTime(t);}g.scene.updateMatrixWorld(true);
+  const bb=new T.Box3().setFromObject(g.scene);const sz=bb.getSize(new T.Vector3()),c2=bb.getCenter(new T.Vector3());
+  window.dbg={c2:c2.toArray(),sz:sz.toArray()};cam.position.set(c2.x,c2.y,c2.z+Math.max(sz.x,sz.y,sz.z)*2.6);cam.lookAt(c2);cam.updateMatrixWorld();r.render(sc,cam);return c.toDataURL('image/png')};
+ window.ready=true},undefined,e=>{errs.push(String(e));window.ready=true});
+addEventListener('error',e=>errs.push(e.message));
+</script>

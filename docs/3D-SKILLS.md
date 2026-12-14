@@ -71,7 +71,9 @@ Gera 11 clipes de ave (idle, wave, flap, nodYes, shakeNo, lookAround, hop, walk,
 
 - Exportar: `python tools/3d/mascot_anims.py ENTRADA.glb SAIDA.glb` (usa o Python do venv de `setup.sh`).
 - Prévias: `... ENTRADA.glb SAIDA.glb PASTA [clipe1,clipe2]` renderiza 8 quadros por clipe (Cycles CPU).
-- Saída versionada: `tools/3d/export/mascote-anim.glb` (2,3 MB, 11 animações, 30 fps) e `tools/3d/export/previews/s*.jpg`.
-- Verificado: render de 8 quadros por clipe revisado visualmente; `gltf-transform inspect` lista as 11 animações.
-- NÃO verificado: reprodução no navegador (three.js/R3F), desempenho em celular, contato exato dos pés com o chão no `hop`/`walk`. O site segue sem 3D (removido a pedido).
-- Limitações: GLB não otimizado (sem meshopt/webp; o exportador do bpy do venv não tem a lib meshopt) — usar `gltf-transform optimize` antes de qualquer uso na web.
+- **Atenção:** o GLB direto do Blender sai com o skin quebrado no three.js (a malha quantizada do gltfpack é importada com escala 5,96e-5 e a exportação desloca a malha ~5738 unidades do rig; no Blender parece certo, no navegador a malha some). Por isso as animações são **transplantadas** para o GLB oficial: `node tools/3d/graft-anims.mjs ORIGINAL.glb SAIDA_BLENDER.glb FINAL.glb` (só rotações + translação do `root`; usa o `@gltf-transform` de `tools/3d`). Depois: `gltf-transform optimize FINAL.glb OUT.glb --compress false --texture-compress webp --texture-size 1024`.
+- **Não usar `--compress meshopt`/quantize** neste modelo: a re-quantização colapsa a malha skinada (testado: ele fica uma lâmina de ~3e-8 de largura).
+- Saída versionada: `tools/3d/export/mascote-anim.glb` (1,2 MB, 11 animações) e prévias `tools/3d/export/previews/` (`s*.jpg` = Blender; `browser*.jpg` = three.js no Chromium).
+- Teste no navegador: `tools/3d/browser-test/` (página three.js + `run.cjs` Playwright; precisa de `three` em `./three` e do GLB como `mascote-opt.glb`).
+- Verificado: three.js r186 em Chromium headless (SwiftShader) carrega o GLB sem erros e reproduz os 11 clipes (6 quadros cada, revisados visualmente).
+- NÃO verificado: desempenho/FPS em celular real, GPU real, contato exato dos pés com o chão. O site segue sem 3D (removido a pedido).
