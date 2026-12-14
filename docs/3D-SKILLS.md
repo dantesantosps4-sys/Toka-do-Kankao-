@@ -77,3 +77,12 @@ Gera 11 clipes de ave (idle, wave, flap, nodYes, shakeNo, lookAround, hop, walk,
 - Teste no navegador: `tools/3d/browser-test/` (página three.js + `run.cjs` Playwright; precisa de `three` em `./three` e do GLB como `mascote-opt.glb`).
 - Verificado: three.js r186 em Chromium headless (SwiftShader) carrega o GLB sem erros e reproduz os 11 clipes (6 quadros cada, revisados visualmente).
 - NÃO verificado: desempenho/FPS em celular real, GPU real, contato exato dos pés com o chão. O site segue sem 3D (removido a pedido).
+
+
+## Pacotes de skills Blender (EL4CTEO / ra100 / arjun988)
+
+- Clonados (depth 1) fora do repositório, em `/home/user/3d-skills/extra/` (EL4CTEO v2.0.0, MIT, 32 skills; ra100: 8; arjun988: pacote de 95 skills, só lido por cima).
+- Instalados em `/root/.claude/skills` (`install.sh --agent claude --copy`): blender-core, blender-character-rigging, blender-facial-shapekeys, blender-animation, blender-asset-qa, blender-export-pipelines, blender-clothing, blender-workflow-recipes, blender-interchange-qa.
+- Configuração: não há binário `blender` no ambiente (só o módulo `bpy` 5.3.1 em venv). Foi criado um shim `bin/blender` em Python/bpy (`-b`, `--python-expr`, `-P`, `--`) para o runner `run_in_blender.py` funcionar (`BLENDER_EXE=...`).
+- Realmente executados (teste funcional): `env_report`, `qa_check` (reprova `rigged5.blend`: 51 faces UV de área zero, 13 pares z-fighting, 7556 vértices duplicados, malha aberta de origem Tripo) e `rig_check --armature MascoteRig` (aprova; aviso de 251 vértices com soma de pesos ≠ 1). Somente lidos, não executados: shapekeys, stress_poses, review_shots, check_export, interchange-qa.
+- Não usado: criação de shape keys (a malha não suporta Blink/Squint sem pálpebras).

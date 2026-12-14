@@ -1,0 +1,142 @@
+{
+ "idle": {
+  "asa (penas entre si)": {
+   "max_cm": 0.1,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 1.1,
+   "pares_>3cm": 0
+  }
+ },
+ "rest": {
+  "asa (penas entre si)": {
+   "max_cm": 0.0,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 0.0,
+   "pares_>3cm": 0
+  }
+ },
+ "wave": {
+  "asa (penas entre si)": {
+   "max_cm": 0.4,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 7.3,
+   "pares_>3cm": 465
+  }
+ },
+ "nodYes": {
+  "asa (penas entre si)": {
+   "max_cm": 0.0,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 2.9,
+   "pares_>3cm": 0
+  }
+ },
+ "shakeNo": {
+  "asa (penas entre si)": {
+   "max_cm": 0.2,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 3.5,
+   "pares_>3cm": 1043
+  }
+ },
+ "lookAround": {
+  "asa (penas entre si)": {
+   "max_cm": 0.0,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 4.2,
+   "pares_>3cm": 590
+  }
+ },
+ "hop": {
+  "asa (penas entre si)": {
+   "max_cm": 0.1,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 6.0,
+   "pares_>3cm": 845
+  }
+ },
+ "walk": {
+  "asa (penas entre si)": {
+   "max_cm": 0.0,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 1.9,
+   "pares_>3cm": 0
+  }
+ },
+ "think": {
+  "asa (penas entre si)": {
+   "max_cm": 2.9,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 3.9,
+   "pares_>3cm": 1035
+  }
+ },
+ "celebrate": {
+  "asa (penas entre si)": {
+   "max_cm": 0.4,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 6.6,
+   "pares_>3cm": 1078
+  }
+ },
+ "bow": {
+  "asa (penas entre si)": {
+   "max_cm": 0.9,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 3.5,
+   "pares_>3cm": 946
+  }
+ },
+ "flap": {
+  "asa (penas entre si)": {
+   "max_cm": 1.7,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 5.6,
+   "pares_>3cm": 58
+  }
+ },
+ "flapL": {
+  "asa (penas entre si)": {
+   "max_cm": 1.7,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 2.7,
+   "pares_>3cm": 0
+  }
+ },
+ "flapR": {
+  "asa (penas entre si)": {
+   "max_cm": 1.7,
+   "pares_>3cm": 0
+  },
+  "pesco\u00e7o/cabe\u00e7a": {
+   "max_cm": 5.6,
+   "pares_>3cm": 57
+  }
+ }
+}

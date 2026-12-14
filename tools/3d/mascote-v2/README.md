@@ -33,3 +33,18 @@ Limitações conhecidas: pequenas fendas na camiseta perto do ombro quando a asa
 - Pescoço: campo de pesos contínuo peito → pescoço → cabeça (`rig4`/`rig5`).
 - `anim4.py` envolve cada clipe com uma camada de qualidade: (1) 22 % da rotação da cabeça passa ao pescoço e 8 % ao peito (a cabeça deixa de "flutuar"); (2) overlap/follow-through: cauda, topete, leques, cotovelos e punhos seguem o corpo com atraso e a influência some no fim para fechar na pose de descanso.
 - Auditorias: `neckaudit.py` (pares de peças vizinhas no pescoço/cabeça) e o modo `mesh` de `anim4.py` (por clipe, 16 quadros): penas da asa ≤ 2,9 cm e pescoço/cabeça ≤ 7,3 cm no pior quadro (wave/hop/celebrate), ver `export/auditoria-malha-por-clipe.json`.
+
+## Diagnóstico e correção do bico/cabeça (rig6 / anim5)
+
+Diagnóstico (renders em `export/diagnostico-*.jpg`, números abaixo):
+- **Não havia osso de bico/mandíbula.** A boca aberta é geometria fixa do modelo; ela nunca fechava nem abria de forma articulada.
+- **Componentes da região (ids da malha, `prof2.py`)**: bico superior = 153/175/177/178/179 (+ 129/180/192/196, peças do palato/lábio superior); mandíbula inferior = 154 e 181; língua + fundo da garganta = 78. Os olhos não são componentes separados.
+- **Pesos**: a faixa do queixo/mandíbula (z 0,60–0,66) tinha peso de cabeça de só 0,10–0,63 (o resto ia para o pescoço) e ~600 vértices da testa/capacete recebiam 30–45 % de `crestA/crestB`. Com a crista girada 25–40° o capacete rasgava (`export/cristas-antes-depois.jpg`). Não consegui reproduzir deslocamento lateral do bico nas minhas renders (cabeça girada ±35°, inclinada, abaixada), então não afirmo que ele tenha sido corrigido; o que foi medido e corrigido está acima.
+
+Correção (`rig6.py`, parte de `rigged5.blend`, gera `rigged6.blend`):
+- Novo osso `beakLow` (filho de `head`, pivô na dobradiça (0, −0,105, 0,672), ponta (0, −0,20, 0,652)); pesos rígidos nas peças 154/181/78 com transição suave na dobradiça (peças do bico superior ficam 100 % na cabeça).
+- Rosto rígido na cabeça (y < −0,085 e z > 0,575 → peso de cabeça 1, com transição no queixo); o vazamento das cristas fora das penas do topete foi removido (1132 vértices).
+- Eixo: rotação em X da mandíbula; 0° = boca como modelada (sorriso aberto, identidade preservada), −45° fecha (testado no Blender e no three.js: `export/mandibula-blender.jpg`, `export/mandibula-threejs.jpg`), +20° abre mais. Os clipes usam −40° a +12°.
+- `anim5.py` = `anim4.py` + camada `jaw()` por clipe (idle −4…−6,5°, think −34°, bow −24°, celebrate até +12° etc.), zero no início/fim dos clipes que não são em loop.
+- Limitações: sem shape keys (Beak_Open/Smile/Blink/Squint não foram criados: a malha não tem pálpebras e a boca é uma cavidade modelada); com a mandíbula muito aberta (+20°) aparece um vão escuro natural atrás dela na garganta, por isso o limite de abertura nos clipes é +12°. A auditoria de malha (`auditoria-malha-por-clipe-v6.json`) conta a mandíbula articulando como "separação" (think 2,9→3,9 cm, lookAround 3,3→4,2 cm; hop 670→845 pares); demais clipes iguais ao anterior.
+- Retorno ao repouso (`retorno-ao-repouso-v6.json`): idêntico ao anterior (idle/walk/think ficam em ciclo/pose mantida por desenho).
