@@ -25,3 +25,11 @@ Limitações conhecidas: pequenas fendas na camiseta perto do ombro quando a asa
 - Cabeça (`rig4.py`): o capacete rachava e o pescoço se fragmentava ao girar a cabeça (pesos difusos entre chest/neck/head por componente). Agora o campo é contínuo em z (peito → pescoço → cabeça) e a cabeça/capacete ficam rígidos no osso `head`. Teste de rotação em `export/cabeca-teste-rotacao.jpg`.
 - Retorno ao repouso: `export/retorno-ao-repouso.json` (Blender) e teste no navegador (desvio de 0,6–0,7 cm após cada clipe; só a ação `idle` ativa ao final).
 - Não implementado: piscar. A malha não tem pálpebras nem olhos separados; simular com escala de peças da cabeça deformaria o rosto.
+
+## Integração cabeça–corpo e camada de qualidade (rig5 / anim4)
+
+- Nuca: a malha original tem um buraco na nuca/gola traseira (a gola é feita de folhas soltas) que mostrava o interior preto. `rig5.py` fecha o buraco com uma luva elíptica cuja textura é amostrada da própria atlas (azul da camisa; pelo branco do pescoço via mapeamento planar). Comparação em `export/nuca-corrigida.jpg`. Não altera rosto, capacete, uniforme nem acessórios.
+- Capacete: os componentes amarelos (detectados pela textura) ficam 100 % no osso `head`, o que eliminou as trincas visíveis ao girar a cabeça.
+- Pescoço: campo de pesos contínuo peito → pescoço → cabeça (`rig4`/`rig5`).
+- `anim4.py` envolve cada clipe com uma camada de qualidade: (1) 22 % da rotação da cabeça passa ao pescoço e 8 % ao peito (a cabeça deixa de "flutuar"); (2) overlap/follow-through: cauda, topete, leques, cotovelos e punhos seguem o corpo com atraso e a influência some no fim para fechar na pose de descanso.
+- Auditorias: `neckaudit.py` (pares de peças vizinhas no pescoço/cabeça) e o modo `mesh` de `anim4.py` (por clipe, 16 quadros): penas da asa ≤ 2,9 cm e pescoço/cabeça ≤ 7,3 cm no pior quadro (wave/hop/celebrate), ver `export/auditoria-malha-por-clipe.json`.

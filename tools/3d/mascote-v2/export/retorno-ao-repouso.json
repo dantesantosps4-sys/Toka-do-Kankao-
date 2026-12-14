@@ -1,7 +1,7 @@
 {
  "idle": {
-  "inicio_cm": 4.9,
-  "fim_cm": 4.9
+  "inicio_cm": 5.0,
+  "fim_cm": 5.0
  },
  "rest": {
   "inicio_cm": 0.0,
@@ -28,8 +28,8 @@
   "fim_cm": 0.6
  },
  "walk": {
-  "inicio_cm": 8.7,
-  "fim_cm": 8.7
+  "inicio_cm": 8.5,
+  "fim_cm": 8.5
  },
  "think": {
   "inicio_cm": 4.8,
