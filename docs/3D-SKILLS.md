@@ -1,0 +1,66 @@
+# Ambiente 3D de desenvolvimento (skills + Blender + glTF)
+
+Tudo isto é **ferramenta de desenvolvimento**: fica fora do site (o site em produção continua sem 3D). Nada dos repositórios de terceiros foi copiado para este repositório; `bash tools/3d/setup.sh` reproduz a instalação (idempotente, não sobrescreve skills existentes).
+
+## Os cinco repositórios
+
+| # | Repositório | Commit baixado | Licença | Uso comercial |
+|---|---|---|---|---|
+| 1 | czlonkowski/blender-web-3d-skill | 858762f (2026-09-23) | MIT | Permitido |
+| 2 | RobLe3/cc-blender-skill | a2634b5 (2026-10-12) | MIT | Permitido |
+| 3 | fletcherholt/3dmodel-skill | 857c241 (2026-06-16) | **Nenhuma (sem arquivo LICENSE)** | Não declarado: só uso local; não redistribuir nem copiar para o repositório |
+| 4 | nirholas/three-ws-3d-skills | fec2ed4 (2026-12-10) | Apache-2.0 | Permitido (a skill depende do serviço hospedado three.ws, com termos próprios) |
+| 5 | majidmanzarpour/blender-game-skills | f5a1a73 (2026-12-03) | MIT | Permitido |
+
+Clones rasos (`--depth 1`) em `~/3d-skills/<repo>` (fora do projeto). Skills instaladas em `~/.claude/skills/` (escopo do usuário).
+
+## Estado de cada etapa
+
+| Item | Download | Instalação | Configuração | Teste funcional |
+|---|---|---|---|---|
+| 1 blender-web-3d | feito | feita (`cp -r`, como no README) | — | skill reconhecida pelo Claude; **template do viewer (Vite) não executado** |
+| 2 cc-blender-skill (30 skills) | feito | feita (30 pastas, `cp -r`) | — | skills reconhecidas pelo Claude; **fluxos via Blender MCP não testados** (sem Blender com interface) |
+| 3 3dmodel | feito | feita | — | skill reconhecida; fluxos Fusion 360/AI-gen não testados (exigem Fusion/contas) |
+| 4 three-ws-3d-skills (6) | feito | feita (`npx skills add`, comando oficial) | — | `rig-a-model` carregada pelo Claude; **serviço three.ws não chamado** (exige conta/chave) |
+| 5 blender-game-skills | feito | feita (`npx skills add --skill blender-image-to-3d`) | — | skill reconhecida; fluxo completo não executado |
+
+Dependências (fora do projeto): 
+
+| Ferramenta | Versão | Onde | Teste funcional |
+|---|---|---|---|
+| Blender como módulo Python (`bpy`) | 5.3.1 | `~/3d-skills/.venv` (Python 3.13) | **OK**: importa GLB, edita pose, renderiza (Cycles CPU), exporta GLB com animação |
+| opencv-python-headless, numpy, scipy, Pillow, trimesh, pygltflib | 5.1.0 / 2.5.5 / 1.18.1 / 13.0.0 / 5.2.5 / 1.16.5 | mesmo venv | importam sem erro |
+| @gltf-transform/cli, core, extensions, functions | 4.5.1 | `~/3d-skills/3d-tools` (`tools/3d/package.json`) | **OK**: `inspect` e `optimize` (meshopt + webp) |
+| three | 0.186.1 (uma só cópia, `overrides`) | idem | importa |
+| @react-three/fiber / drei, react | 9.8.2 / 10.7.9 / 19.3.1 | idem | **importam; nenhuma cena R3F foi renderizada** |
+| vite, meshoptimizer | 8.4.3 / 1.3.0 | idem | instalados, não executados |
+
+O site da loja **não** depende de nenhuma delas (a dependência `three` foi removida do projeto).
+
+## Ajustes e limitações encontrados
+
+- **Cycles funciona; EEVEE/Workbench não** neste container (falta `libEGL`/GPU). Prévias usam Cycles CPU.
+- **Blender MCP (oficial ou ahujasid) não está ativo**: exige o aplicativo Blender com o add-on e um processo MCP; só o `bpy` headless foi configurado. As skills `text-to-blender`/`cc-blender-skill` falam com Blender por MCP, então só funcionam depois dessa etapa manual; o modo headless da skill `blender-web-3d` e os scripts em `tools/3d/` funcionam já.
+- `drei` puxava uma segunda cópia de `three` (0.170); resolvido com `overrides` para uma só (0.186.1).
+- **`rig-a-model`/`create-3d-avatar` (three.ws) montam esqueleto humanoide e enviam o modelo a um serviço externo. Não servem para o cancão** (pássaro) e não devem ser usados com o GLB do mascote.
+- `3dmodel-skill` não tem licença: mantenha só instalada localmente.
+
+## Mascote (GLB antigo, recuperado do histórico do git)
+
+Inspeção com `bpy` + `gltf-transform` (arquivo `public/models/mascote.glb` do commit 7b005d1, já removido do site):
+
+- 1 armature `MascoteRig` com **16 ossos**, sem ações: `root > hips > spine > chest > (neck > head) | shoulderL > elbowL | shoulderR > elbowR`; `hips > thighL > footL`, `thighR > footR`, `tail1 > tail2`. É um rig de ave (asas = ombro/cotovelo; cauda em 2 ossos), não humanoide.
+- 1 malha de 29.822 vértices com 16 grupos de vértices, 1 material PBR (cor, normal, metal/rugosidade), 900 KB de GPU; gerado por gltfpack (KHR_mesh_quantization).
+- **Prévia renderizada** (frente/lado/costas) e um **clipe de teste "flap" exportado** (`tools/3d/mascot_preview.py`): o pipeline importar → posar → renderizar → exportar GLB com animação → otimizar (2,17 MB → 517 KB) funciona. O clipe é só uma **prova do pipeline**, não uma animação final: o eixo das asas não foi refinado.
+
+Uso: `~/3d-skills/.venv/bin/python tools/3d/mascot_preview.py entrada.glb saida [flap|headturn]`.
+
+## Como acionar cada skill
+
+Por linguagem natural (as skills são acionadas pelo pedido) ou pelo nome: `/blender-web-3d`, `/3dmodel`, `/text-to-blender` (orquestra as outras 29 do cc-blender-skill, entre elas `blender-animation`, `blender-export`, `blender-materials`, `blender-rendering`, `animation-quality-gate`), `/blender-image-to-3d`, `/anatomy`, `/generate-3d-model`, `/create-3d-avatar`, `/rig-a-model`, `/find-3d-assets`, `/embed-three-ws-avatar`.
+
+## Falta fazer manualmente
+
+1. Instalar o Blender (≥ 5.1) com o add-on do MCP oficial (ou o do ahujasid) e configurar o servidor MCP no Claude, se quiser as skills baseadas em MCP.
+2. Conta/chave do three.ws apenas se for usar as skills `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `find-3d-assets`.
+3. Reabrir a sessão do Claude Code em um novo container: rodar `bash tools/3d/setup.sh` (o container é efêmero).
