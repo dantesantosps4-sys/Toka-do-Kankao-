@@ -2,7 +2,7 @@ import bpy,math,mathutils,sys,os,json
 TAU=2*math.pi
 a=sys.argv[sys.argv.index('--')+1:]
 MODE=a[0];OUT=a[1];ONLY=a[2].split(',') if len(a)>2 else None
-bpy.ops.wm.open_mainfile(filepath='rigged8.blend')
+bpy.ops.wm.open_mainfile(filepath=os.environ.get('RIGBLEND','rigged9.blend'))
 exec(open('fk.py').read())
 def sn(t,D,k=1,ph=0): return math.sin(TAU*(k*t/D-ph))
 def env(t,D,a,b):
@@ -336,6 +336,21 @@ if MODE=='kcaudit':
             r=audit('MascoteRig',engine='gltf',loop=(n in LOOPING),feet=['toeL','toeR'],in_place=True)
         res[n]=buf.getvalue().strip().splitlines()+([str(r)] if r else [])
     json.dump(res,open(OUT,'w'),indent=1,ensure_ascii=False);print(json.dumps(res,indent=1,ensure_ascii=False));sys.exit(0)
+if MODE=='stretch':
+    import numpy as np
+    o=bpy.data.objects['Mascote'];me=o.data;E=np.array([e.vertices[:] for e in me.edges])
+    def ev():
+        e_=o.evaluated_get(bpy.context.evaluated_depsgraph_get());m_=e_.to_mesh();c=np.array([q.co[:] for q in m_.vertices]);e_.to_mesh_clear();return c
+    pose(P(base()));c0=ev();zone=(c0[:,2]<0.32)&(c0[:,1]<0.10)&(np.abs(c0[:,0])<0.16)
+    sel=zone[E[:,0]]&zone[E[:,1]];Es=E[sel];L0=np.linalg.norm(c0[Es[:,0]]-c0[Es[:,1]],axis=1);ok=L0>1e-5
+    res={}
+    for n in names:
+        D,f=CLIPS[n];mx=0;cnt=0;wst=0
+        for i in range(24):
+            pose(P(f(D*i/24,D)));c=ev();L=np.linalg.norm(c[Es[:,0]]-c[Es[:,1]],axis=1)
+            r=np.where(ok,L/np.maximum(L0,1e-5),1);mx=max(mx,float(r.max()));cnt=max(cnt,int((r>1.5).sum()))
+        res[n]={'arestas':int(len(Es)),'estiramento_max':round(mx,2),'arestas_>1.5x':cnt}
+    json.dump(res,open(OUT,'w'),indent=1);print(json.dumps(res,indent=1));sys.exit(0)
 if MODE=='ret':
     V=mathutils.Vector
     pts={'bico':('head',V((0,-.22,.70))),'topete':('crestB',V((-.10,-.20,.90))),'asaE':('wristL',V((-.49,0,.455))),'asaD':('wristR',V((.49,0,.455))),'peE':('toeL',V((-.068,-.22,.02))),'peD':('toeR',V((.068,-.22,.02))),'cauda':('tail2',V((0,.24,.05))),'quadril':('hips',V((0,0,.3))),'peito':('chest',V((0,-.1,.5)))}
