@@ -28,10 +28,16 @@ input[type=checkbox]{width:20px;height:20px}.sec{background:#12127a;border-radiu
 <div class="panel">
 <p id="msg" hidden role="alert"></p>
 <section class="sec"><h2>Ações</h2><div id="clips"></div></section>
+<section class="sec"><h2>Caminhada</h2>
+<div class="row"><select id="gait" aria-label="Marcha"><option value="walkSlow">Calma</option><option value="walk" selected>Normal</option><option value="walkHappy">Animada</option><option value="walkFast">Rápida</option><option value="run">Correr</option></select><button type="button" id="go">Começar a andar</button><button type="button" id="halt">Parar de andar</button></div>
+<div class="row"><label><input type="checkbox" id="ground"> Chão com listras (prova de pés sem deslizar)</label></div>
+<div class="row" id="tests" role="group" aria-label="Testes de transição"><button type="button" data-t="idle-walk-idle">Idle → Andar → Idle</button><button type="button" data-t="walk-run-walk">Andar → Correr → Andar</button><button type="button" data-t="lento-rapido">Calma → Correr</button><button type="button" data-t="idle-celebrate-idle">Idle → Comemorar → Idle</button><button type="button" data-t="idle-think-walk">Pensar → Andar → Idle</button></div></section>
+<section class="sec"><h2>Expressões</h2><div class="row" id="expr" role="group" aria-label="Expressões"><button type="button" data-e="neutro">Neutro</button><button type="button" data-e="sorriso">Sorriso</button><button type="button" data-e="surpresa">Surpresa</button><button type="button" data-e="pensando">Pensando</button><button type="button" data-e="bico-abre">Bico abre</button><button type="button" data-e="bico-fecha">Bico fecha</button></div>
+<div class="row"><label><input type="checkbox" id="track"> Olhos seguem o mouse/dedo</label></div></section>
 <section class="sec"><h2>Controles</h2>
 <div class="row"><label><input type="checkbox" id="rep"> Repetir</label><button type="button" id="stop">Interromper</button><button type="button" id="idle">Voltar ao Idle</button></div>
 <div class="row"><button type="button" id="seq">Sequência completa</button><select id="spd" aria-label="Velocidade"><option value="0.5">Lento (0,5×)</option><option value="1" selected>Normal (1×)</option><option value="1.5">Rápido (1,5×)</option></select></div>
-<div class="row" id="views" role="group" aria-label="Ângulo da câmera"><button type="button" data-v="full" class="on">Corpo</button><button type="button" data-v="tq">3/4</button><button type="button" data-v="side">Perfil</button><button type="button" data-v="face">Rosto</button><button type="button" data-v="faceTq">Rosto 3/4</button></div>
+<div class="row" id="views" role="group" aria-label="Ângulo da câmera"><button type="button" data-v="body">Corpo próximo</button><button type="button" data-v="full">Corpo inteiro</button><button type="button" data-v="tq">3/4</button><button type="button" data-v="side">Perfil</button><button type="button" data-v="face">Rosto</button><button type="button" data-v="faceTq">Rosto 3/4</button></div>
 <div class="row"><button type="button" id="blink">Piscar agora</button><label><input type="checkbox" id="auto" checked> Piscar e olhar sozinho</label></div>
 <p class="warn">Piscadas, olhar e humor são controlados à parte do corpo (não sobrescrevem os clipes). Pálpebras e olhos são ossos próprios; veja tools/3d/mascote-v2/README.md.</p></section>
 </div></main>
