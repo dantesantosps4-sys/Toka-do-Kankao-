@@ -342,14 +342,14 @@ if MODE=='stretch':
     def ev():
         e_=o.evaluated_get(bpy.context.evaluated_depsgraph_get());m_=e_.to_mesh();c=np.array([q.co[:] for q in m_.vertices]);e_.to_mesh_clear();return c
     pose(P(base()));c0=ev();zone=(c0[:,2]<0.32)&(c0[:,1]<0.10)&(np.abs(c0[:,0])<0.16)
-    sel=zone[E[:,0]]&zone[E[:,1]];Es=E[sel];L0=np.linalg.norm(c0[Es[:,0]]-c0[Es[:,1]],axis=1);ok=L0>1e-5
+    sel=zone[E[:,0]]&zone[E[:,1]];Es=E[sel];L0=np.linalg.norm(c0[Es[:,0]]-c0[Es[:,1]],axis=1);ok=L0>0.002
     res={}
     for n in names:
         D,f=CLIPS[n];mx=0;cnt=0;wst=0
         for i in range(24):
             pose(P(f(D*i/24,D)));c=ev();L=np.linalg.norm(c[Es[:,0]]-c[Es[:,1]],axis=1)
             r=np.where(ok,L/np.maximum(L0,1e-5),1);mx=max(mx,float(r.max()));cnt=max(cnt,int((r>1.5).sum()))
-        res[n]={'arestas':int(len(Es)),'estiramento_max':round(mx,2),'arestas_>1.5x':cnt}
+        res[n]={'arestas':int(len(Es)),'estiramento_max':round(mx,2),'arestas_>1.5x':cnt,'validas':int(ok.sum())}
     json.dump(res,open(OUT,'w'),indent=1);print(json.dumps(res,indent=1));sys.exit(0)
 if MODE=='ret':
     V=mathutils.Vector

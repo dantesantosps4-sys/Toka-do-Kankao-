@@ -3,6 +3,14 @@ bpy.ops.wm.open_mainfile(filepath='rigged8.blend')
 o=bpy.data.objects['Mascote'];me=o.data;N=len(me.vertices)
 vg={g.index:g.name for g in o.vertex_groups};co=np.array([v.co[:] for v in me.vertices])
 LEG={'thighL','thighR','footL','footR','toeL','toeR'}
+img=[i for i in bpy.data.images if i.size[0]>0 and 'normal' not in i.name.lower() and 'metal' not in i.name.lower() and 'rough' not in i.name.lower()]
+img=max(img,key=lambda i:i.size[0]);print('textura',img.name,img.size[:])
+pix=np.array(img.pixels[:],dtype=np.float32).reshape(img.size[1],img.size[0],4)[:,:,:3]
+uv=np.zeros((N,2));cn=np.zeros(N);uvl=me.uv_layers['UVMap'].data
+for l in me.loops: uv[l.vertex_index]+=uvl[l.index].uv;cn[l.vertex_index]+=1
+uv/=np.maximum(cn,1)[:,None];px=np.clip((uv[:,0]%1*img.size[0]).astype(int),0,img.size[0]-1);py=np.clip((uv[:,1]%1*img.size[1]).astype(int),0,img.size[1]-1)
+vcol=pix[py,px]
+white=(vcol.min(axis=1)>0.55)&((vcol.max(axis=1)-vcol.min(axis=1))<0.16)
 W=[{vg[g.group]:g.weight for g in v.groups} for v in me.vertices]
 dom=[max(w,key=w.get) if w else None for w in W]
 sstep=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
@@ -14,7 +22,7 @@ sel=[]
 for i in range(N):
     x,y,z=co[i]
     if y>0.10 or z>0.32 or abs(x)>0.15: continue
-    if dom[i] in LEG or (dom[i]=='hips' and z<0.30): sel.append(i)
+    if dom[i] in LEG or (dom[i]=='hips' and z<0.30 and (white[i] or z<0.22)): sel.append(i)
 print('selecionados',len(sel))
 G={n:o.vertex_groups[n] for n in ['hips','thighL','thighR','footL','footR','toeL','toeR']}
 chg=0
