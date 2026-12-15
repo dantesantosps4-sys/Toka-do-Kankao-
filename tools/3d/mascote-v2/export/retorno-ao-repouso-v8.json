@@ -1,0 +1,58 @@
+{
+ "idle": {
+  "inicio_cm": 5.0,
+  "fim_cm": 5.0
+ },
+ "rest": {
+  "inicio_cm": 0.0,
+  "fim_cm": 0.0
+ },
+ "wave": {
+  "inicio_cm": 0.6,
+  "fim_cm": 0.6
+ },
+ "nodYes": {
+  "inicio_cm": 0.6,
+  "fim_cm": 0.6
+ },
+ "shakeNo": {
+  "inicio_cm": 0.6,
+  "fim_cm": 0.6
+ },
+ "lookAround": {
+  "inicio_cm": 0.6,
+  "fim_cm": 0.6
+ },
+ "hop": {
+  "inicio_cm": 0.6,
+  "fim_cm": 0.6
+ },
+ "walk": {
+  "inicio_cm": 8.5,
+  "fim_cm": 8.5
+ },
+ "think": {
+  "inicio_cm": 4.8,
+  "fim_cm": 4.8
+ },
+ "celebrate": {
+  "inicio_cm": 0.4,
+  "fim_cm": 0.4
+ },
+ "bow": {
+  "inicio_cm": 0.4,
+  "fim_cm": 0.4
+ },
+ "flap": {
+  "inicio_cm": 0.4,
+  "fim_cm": 0.4
+ },
+ "flapL": {
+  "inicio_cm": 0.4,
+  "fim_cm": 0.4
+ },
+ "flapR": {
+  "inicio_cm": 0.4,
+  "fim_cm": 0.4
+ }
+}

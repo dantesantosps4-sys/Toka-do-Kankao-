@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 // nome do clipe -> rótulo, descrição, se repete por natureza (ciclo) e duração de transição
 export const CLIPS = {
@@ -21,23 +22,36 @@ export const CLIPS = {
 };
 export const ORDER = ['idle', 'wave', 'nodYes', 'shakeNo', 'lookAround', 'think', 'walk', 'hop', 'flap', 'flapL', 'flapR', 'celebrate', 'bow'];
 
+// enquadramentos de apresentação (câmera sempre fixa dentro de cada vista)
+export const VIEWS = { full: { ry: 0 }, tq: { ry: -0.6 }, side: { ry: -1.45 }, face: { ry: 0, face: 0.46, y: 0.745 }, faceTq: { ry: -0.55, face: 0.46, y: 0.745 } };
 export class Mascot {
   constructor(canvas, { url = '/models/mascote.glb', onState = () => {} } = {}) {
     this.canvas = canvas; this.url = url; this.onState = onState;
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     this.r.outputColorSpace = THREE.SRGBColorSpace; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a3a66, 1.5));
-    const key = new THREE.DirectionalLight(0xfff2e0, 2.6); key.position.set(-1.6, 2.4, 2.8); this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9db4ff, 1.4); rim.position.set(2, 1.6, -2); this.scene.add(rim);
+    // estúdio: ambiente suave (reflexo dos materiais) + luz principal quente, preenchimento frio e recorte
+    const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+    this.scene.environmentIntensity = 0.55;
+    this.scene.add(new THREE.HemisphereLight(0xe6ecff, 0x40407a, 0.55));
+    const key = new THREE.DirectionalLight(0xfff0dc, 2.1); key.position.set(-1.7, 2.5, 2.9); this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0xbcd0ff, 0.7); fill.position.set(2.4, 0.9, 2.2); this.scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xa9bcff, 1.5); rim.position.set(2, 1.8, -2.4); this.scene.add(rim);
+    // sombra de contato (disco suave sob os pés): barata, sem shadow map
+    const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sx = sc.getContext('2d'); const gr = sx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(0,0,20,.55)'); gr.addColorStop(.6, 'rgba(0,0,20,.18)'); gr.addColorStop(1, 'rgba(0,0,20,0)'); sx.fillStyle = gr; sx.fillRect(0, 0, 128, 128);
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+    this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.002; this.scene.add(this.shadow);
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-    this.clock = new THREE.Clock(); this.current = null; this.loop = false; this.running = false; this.queue = []; this.speed = 1;
+    this.clock = new THREE.Clock(); this.maxFps = (navigator.hardwareConcurrency || 8) <= 4 ? 30 : 0; this.reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; this.current = null; this.view = 'full'; this.loop = false; this.running = false; this.queue = []; this.speed = 1;
   }
   async load() {
     const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
     const g = await l.loadAsync(this.url);
     this.model = g.scene; this.model.traverse((o) => { o.frustumCulled = false; });
     this.scene.add(this.model);
+    this.model.traverse((o) => { if (o.isMesh && o.material) { o.material.envMapIntensity = 0.7; o.material.roughness = Math.max(o.material.roughness ?? 1, 0.55); o.material.metalness = Math.min(o.material.metalness ?? 0, 0.12); } });
+    this.face = new Face(this);
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {}; for (const c of g.animations) this.actions[c.name] = this.mixer.clipAction(c);
     this.mixer.addEventListener('finished', (e) => { if (e.action === this.actions[this.current]) this._ended(); });
@@ -50,7 +64,10 @@ export class Mascot {
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 600 ? 1.5 : 2)); this.r.setSize(w, h, false);
     const a = w / h; this.cam.aspect = a; const fov = THREE.MathUtils.degToRad(this.cam.fov);
     const needH = 1.42, needW = 1.34, dist = Math.max(needH / (2 * Math.tan(fov / 2)), needW / (2 * Math.tan(fov / 2) * a));
-    this.cam.position.set(0, 0.62, dist); this.cam.lookAt(0, 0.5, 0); this.cam.updateProjectionMatrix();
+    const V = VIEWS[this.view] || VIEWS.full; if (this.model) this.model.rotation.y = V.ry;
+    if (V.face) { const d = V.face / (2 * Math.tan(fov / 2)); this.cam.position.set(0, V.y, Math.max(d, 0.35)); this.cam.lookAt(0, V.y - 0.02, 0); }
+    else { this.cam.position.set(0, 0.62, dist); this.cam.lookAt(0, 0.5, 0); }
+    this.cam.updateProjectionMatrix();
   }
   _ended() { // clipe de uma vez terminou: volta ao idle (ou fila)
     const next = this.queue.shift(); if (next) return this.play(next.name, next.opts);
@@ -68,13 +85,77 @@ export class Mascot {
     this.current = name; this.onState({ name, loop: rep, duration: a.getClip().duration });
     return true;
   }
+  setView(v) { if (VIEWS[v]) { this.view = v; this.resize(); } }
   interrupt() { this.queue = []; this.play('idle', { loop: true, fade: 0.3 }); }
   sequence(names) { const [first, ...rest] = names; this.play(first, { loop: false, queue: rest.map((n) => ({ name: n, opts: { loop: false, fade: 0.25 } })) }); }
   setSpeed(s) { this.speed = s; const a = this.actions[this.current]; a?.setEffectiveTimeScale(s); }
   setLoop(b) { this.loop = b; if (this.current && this.current !== 'idle') this.play(this.current, { loop: b, fade: 0 }); }
-  start() { if (this.running) return; this.running = true; this.clock.getDelta(); const tick = () => { if (!this.running) return; this.raf = requestAnimationFrame(tick); const dt = Math.min(this.clock.getDelta(), 0.1); this.mixer.update(dt); this.r.render(this.scene, this.cam); }; tick(); }
+  // avança animação corporal e depois o rosto (que só escreve nos ossos de olhos/pálpebras: sem conflito com os clipes)
+  step(dt) {
+    this.mixer.update(dt); const a = this.actions[this.current]; const d = a ? a.getClip().duration : 1;
+    this.face.update(dt, this.current, a ? (a.time % d) / d : 0);
+    const rb = this.rootBone || (this.rootBone = this.model.getObjectByName('root')); if (rb && this.shadow) { const h = Math.max(0, rb.position.y); const k = 1 / (1 + h * 4); this.shadow.scale.setScalar(k); this.shadow.material.opacity = k; }
+  }
+  start() {
+    if (this.running) return; this.running = true; this.clock.getDelta(); let acc = 0;
+    const tick = () => { if (!this.running) return; this.raf = requestAnimationFrame(tick); const dt = Math.min(this.clock.getDelta(), 0.1); acc += dt;
+      if (this.maxFps && acc < 1 / this.maxFps - 0.002) return; this.step(acc); acc = 0; this.r.render(this.scene, this.cam); };
+    tick();
+  }
   stop() { this.running = false; cancelAnimationFrame(this.raf); }
   // posição de um osso (para testes automáticos)
   bonePos(name) { const b = this.model.getObjectByName(name); return b ? b.getWorldPosition(new THREE.Vector3()).toArray() : null; }
   time() { const a = this.actions[this.current]; return a ? a.time : 0; }
+}
+
+// Controlador do rosto: piscadas, olhar e humor por clipe. Escreve só em eyeL/R e lidL/R; o corpo é dos clipes.
+const MOOD = {
+  idle: { lid: .07 }, rest: { lid: .07 }, wave: { lid: .13 }, nodYes: { lid: .1 }, shakeNo: { lid: .24, gaze: [0, 3] }, lookAround: { lid: .05, follow: 1 },
+  hop: { lid: .1 }, walk: { lid: .06 }, think: { lid: .22, gaze: [10, -10] }, celebrate: { lid: .3 }, bow: { lid: .1, shut: [.2, .34, .72, .86] },
+  flap: { lid: .1 }, flapL: { lid: .1 }, flapR: { lid: .1 },
+};
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+class Face {
+  constructor(m) {
+    const g = (n) => m.model.getObjectByName(n); this.m = m;
+    this.B = { eyeL: g('eyeL'), eyeR: g('eyeR'), lidL: g('lidL'), lidR: g('lidR') };
+    this.ok = Object.values(this.B).every(Boolean); if (!this.ok) return;
+    this.rest = {}; for (const k in this.B) this.rest[k] = this.B[k].quaternion.clone();
+    this.q1 = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.X = new THREE.Vector3(1, 0, 0); this.Y = new THREE.Vector3(0, 1, 0);
+    this.base = .07; this.blinkT = -1; this.blinkDur = .2; this.nextBlink = rnd(1.2, 3); this.pendingDouble = false;
+    this.gy = 0; this.gp = 0; this.ty = 0; this.tp = 0; this.nextGaze = rnd(1, 2.5); this.fy = 0; this.lastYaw = null; this.vA = new THREE.Vector3(); this.vB = new THREE.Vector3(); this.follow = 0;
+    this.manual = null;
+  }
+  blink(quick) { if (this.blinkT >= 0) return; this.blinkT = 0; this.blinkDur = quick ? .13 : rnd(.17, .24); }
+  // fechamento 0..1 de uma piscada: fecha rápido (35%), pausa curta, abre mais devagar
+  _blinkAmt() { const u = this.blinkT / this.blinkDur; return u < .38 ? sstep(0, .38, u) : u < .5 ? 1 : 1 - sstep(.5, 1, u); }
+  update(dt, clip, u) {
+    if (!this.ok) return; const m = this.m, mood = MOOD[clip] || MOOD.idle, k = 1 - Math.exp(-7 * dt);
+    // pálpebra base (humor) com transição suave; reverência fecha os olhos
+    let target = mood.lid; if (mood.shut) { const [a, b, c, d] = mood.shut; target = Math.max(target, .92 * sstep(a, b, u) * (1 - sstep(c, d, u))); }
+    this.base += (target - this.base) * k;
+    // piscadas: intervalos irregulares, ocasionalmente dupla ou rápida; mais provável logo após grandes movimentos do olhar
+    this.nextBlink -= dt;
+    if (this.enabled !== false && this.blinkT < 0 && this.nextBlink <= 0) { const dbl = !this.pendingDouble && Math.random() < .18; this.blink(Math.random() < .2); if (dbl) { this.pendingDouble = true; this.nextBlink = rnd(.12, .22); } else { this.pendingDouble = false; this.nextBlink = 1.8 + -Math.log(1 - Math.random()) * 1.7; if (this.nextBlink > 7) this.nextBlink = rnd(3, 7); } }
+    let bl = 0; if (this.blinkT >= 0) { this.blinkT += dt; if (this.blinkT >= this.blinkDur) this.blinkT = -1; else bl = this._blinkAmt(); }
+    // olhar: sacadas rápidas para pontos aleatórios; micro-movimentos; clipes podem fixar o olhar
+    let ty = this.ty, tp = this.tp;
+    if (mood.gaze) { ty = mood.gaze[0]; tp = mood.gaze[1]; this.nextGaze = 1; }
+    else if (!m.reduced && this.enabled !== false) { this.nextGaze -= dt; if (this.nextGaze <= 0) { const back = Math.random() < .3; ty = back ? 0 : rnd(-9, 9); tp = back ? 0 : rnd(-5, 3); this.nextGaze = rnd(1.1, 3.8); if (Math.abs(ty - this.ty) > 7 && Math.random() < .45) this.blink(false); } }
+    this.ty = ty; this.tp = tp;
+    // olhos antecipam o giro da cabeça: velocidade angular medida pela linha entre os olhos
+    this.B.eyeL.getWorldPosition(this.vA); this.B.eyeR.getWorldPosition(this.vB); const yaw = Math.atan2(this.vB.z - this.vA.z, this.vB.x - this.vA.x);
+    let lead = 0; if (this.lastYaw !== null && dt > 0) { let dy = yaw - this.lastYaw; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI; lead = THREE.MathUtils.clamp(dy / dt * .16, -.26, .26) * (mood.follow ? 1 : .6); }
+    this.lastYaw = yaw; this.follow += (lead - this.follow) * (1 - Math.exp(-14 * dt));
+    const sk = 1 - Math.exp(-(mood.gaze ? 8 : 30) * dt); this.gy += (ty * Math.PI / 180 - this.gy) * sk; this.gp += (tp * Math.PI / 180 - this.gp) * sk;
+    const eyeYaw = this.gy + this.follow, eyePitch = this.gp;       // yaw + = olhar para a esquerda da imagem; pitch + = para baixo
+    // pálpebra: máximo entre humor e piscada; olhar para baixo abaixa um pouco a pálpebra
+    const close = Math.min(1, Math.max(this.base + Math.max(0, eyePitch) * 1.2, bl)), ang = this.manual?.lid ?? close * 112 * Math.PI / 180;
+    for (const sd of ['L', 'R']) {
+      this.q1.setFromAxisAngle(this.X, -ang); this.B['lid' + sd].quaternion.copy(this.rest['lid' + sd]).multiply(this.q1);
+      this.q1.setFromAxisAngle(this.Y, THREE.MathUtils.clamp(eyeYaw, -.3, .3)); this.q2.setFromAxisAngle(this.X, THREE.MathUtils.clamp(eyePitch, -.2, .2)); this.q1.multiply(this.q2);
+      this.B['eye' + sd].quaternion.copy(this.rest['eye' + sd]).multiply(this.q1);
+    }
+  }
 }

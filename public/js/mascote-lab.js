@@ -22,5 +22,8 @@ $('#rep').onchange = (e) => m?.setLoop(e.target.checked);
 $('#stop').onclick = () => m?.interrupt();
 $('#idle').onclick = () => m?.play('idle', { loop: true, fade: 0.4 });
 $('#seq').onclick = () => m?.sequence(ORDER.filter((n) => n !== 'idle'));
+$('#views').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; m?.setView(b.dataset.v); $('#views').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
+$('#blink').onclick = () => m?.face.blink(false);
+$('#auto').onchange = (e) => { if (m?.face) m.face.enabled = e.target.checked; };
 $('#spd').onchange = (e) => m?.setSpeed(+e.target.value);
 boot();

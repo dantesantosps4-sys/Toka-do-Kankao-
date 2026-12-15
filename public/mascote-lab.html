@@ -31,7 +31,9 @@ input[type=checkbox]{width:20px;height:20px}.sec{background:#12127a;border-radiu
 <section class="sec"><h2>Controles</h2>
 <div class="row"><label><input type="checkbox" id="rep"> Repetir</label><button type="button" id="stop">Interromper</button><button type="button" id="idle">Voltar ao Idle</button></div>
 <div class="row"><button type="button" id="seq">Sequência completa</button><select id="spd" aria-label="Velocidade"><option value="0.5">Lento (0,5×)</option><option value="1" selected>Normal (1×)</option><option value="1.5">Rápido (1,5×)</option></select></div>
-<p class="warn">Piscadas e movimento dos olhos não existem: a malha não tem pálpebras nem olhos separados. Veja a documentação em docs/3D-SKILLS.md.</p></section>
+<div class="row" id="views" role="group" aria-label="Ângulo da câmera"><button type="button" data-v="full" class="on">Corpo</button><button type="button" data-v="tq">3/4</button><button type="button" data-v="side">Perfil</button><button type="button" data-v="face">Rosto</button><button type="button" data-v="faceTq">Rosto 3/4</button></div>
+<div class="row"><button type="button" id="blink">Piscar agora</button><label><input type="checkbox" id="auto" checked> Piscar e olhar sozinho</label></div>
+<p class="warn">Piscadas, olhar e humor são controlados à parte do corpo (não sobrescrevem os clipes). Pálpebras e olhos são ossos próprios; veja tools/3d/mascote-v2/README.md.</p></section>
 </div></main>
 <!--ASSETS-->
 </body></html>
