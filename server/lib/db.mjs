@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS login_attempts (ip text NOT NULL, ts bigint NOT NULL)
 CREATE TABLE IF NOT EXISTS privacy_requests (id serial PRIMARY KEY, ts timestamptz DEFAULT now(), tipo text NOT NULL, nome text NOT NULL, contato text NOT NULL, mensagem text, status text NOT NULL DEFAULT 'recebida');
 CREATE TABLE IF NOT EXISTS security_log (id serial PRIMARY KEY, ts timestamptz DEFAULT now(), evento text NOT NULL, ip text, detalhe text);
 CREATE INDEX IF NOT EXISTS ix_login_ip ON login_attempts(ip, ts);
+CREATE TABLE IF NOT EXISTS game_scores (id serial PRIMARY KEY, week text NOT NULL, name text NOT NULL, score int NOT NULL, ip text, created_at timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS ix_game_week ON game_scores(week, score DESC);
 `;
 
 export async function openDb(opts = {}) {

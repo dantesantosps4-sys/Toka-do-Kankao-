@@ -252,7 +252,7 @@
     $('recEnd').textContent = novo && S.score > 0 ? '🏆 Novo recorde!' : 'Recorde: ' + best;
     $('topEnd').textContent = top.length ? 'Melhores: ' + top.join(' · ') : '';
     $('endImg').src = S.score >= 800 ? '/img/mascote/comemorando.webp' : '/img/mascote/poses/bracos-cruzados.webp';
-    const txt = `Fiz ${S.score} pontos (${t[1]}) no Kankão na Obra, o jogo da Toca do Kankão! Consegue me vencer? ${location.origin}/jogo`;
+    const txt = `Fiz ${S.score} pontos (${t[1]}) no Kankão na Obra, o jogo da Toca do Kankão! Consegue me vencer? ${location.origin}/jogo-obra`;
     $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
     $('ovEnd').hidden = false; $('tools').hidden = true; setTimeout(() => $('again').focus(), 50);
   }
