@@ -2,7 +2,7 @@ import bpy,math,mathutils,sys,os,json
 TAU=2*math.pi
 a=sys.argv[sys.argv.index('--')+1:]
 MODE=a[0];OUT=a[1];ONLY=a[2].split(',') if len(a)>2 else None
-bpy.ops.wm.open_mainfile(filepath=os.environ.get('RIGBLEND','rigged9.blend'))
+bpy.ops.wm.open_mainfile(filepath=os.environ.get('RIGBLEND','rigged10.blend'))
 exec(open('fk.py').read())
 def sn(t,D,k=1,ph=0): return math.sin(TAU*(k*t/D-ph))
 def env(t,D,a,b):

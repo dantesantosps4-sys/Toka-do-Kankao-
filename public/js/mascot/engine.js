@@ -84,7 +84,7 @@ export class Mascot {
     const a = w / h; this.cam.aspect = a; const fov = THREE.MathUtils.degToRad(this.cam.fov);
     const V = VIEWS[this.view] || VIEWS.full;
     const needH = V.h || 1.42, needW = V.w || 1.34, dist = Math.max(needH / (2 * Math.tan(fov / 2)), needW / (2 * Math.tan(fov / 2) * a));
-    if (this.ground) this.ground.rotation.y = V.ry; if (this.model) this.model.rotation.y = V.ry;
+    if (this.ground) this.ground.rotation.y = V.ry + (this.turnYaw || 0); if (this.model) this.model.rotation.y = V.ry + (this.turnYaw || 0);
     if (V.face) { const d = V.face / (2 * Math.tan(fov / 2)); this.cam.position.set(0, V.y, Math.max(d, 0.35)); this.cam.lookAt(0, V.y - 0.02, 0); }
     else { this.cam.position.set(0, V.h ? 0.5 : 0.62, dist); this.cam.lookAt(0, V.y || 0.5, 0); }
     this.cam.updateProjectionMatrix();
@@ -128,6 +128,20 @@ export class Mascot {
     }
     if (this.ground) this.ground.visible = !!on;
   }
+  // mudança de direção: gira o corpo com suavidade (velocidade angular limitada), inclina para dentro da curva e a cabeça vai na frente
+  turn(deg) { this.turnGoal = (this.turnGoal || 0) + deg * Math.PI / 180; }
+  _turn(dt) {
+    const V = VIEWS[this.view] || VIEWS.full; this.turnYaw ??= 0; this.turnGoal ??= 0; this.turnRate ??= 0;
+    const rem = this.turnGoal - this.turnYaw, want = THREE.MathUtils.clamp(rem * 3.2, -2.2, 2.2);
+    this.turnRate += (want - this.turnRate) * (1 - Math.exp(-9 * dt)); this.turnYaw += this.turnRate * dt;
+    if (Math.abs(rem) < 0.002 && Math.abs(this.turnRate) < 0.01) { this.turnYaw = this.turnGoal; this.turnRate = 0; }
+    this.model.rotation.y = V.ry + this.turnYaw; if (this.ground) this.ground.rotation.y = V.ry + this.turnYaw;
+    const moving = !!CLIPS[this.current]?.gait; const bank = moving ? THREE.MathUtils.clamp(this.turnRate * 0.07, -0.14, 0.14) : 0;
+    this.bank = (this.bank || 0) + (bank - (this.bank || 0)) * (1 - Math.exp(-8 * dt)); this.model.rotation.z = this.bank;
+    // a cabeça e o pescoço olham para onde vai o giro (antes do corpo)
+    const lead = THREE.MathUtils.clamp(-rem, -0.7, 0.7);
+    for (const [n, k] of [['head', 0.38], ['neck', 0.16]]) { const b = this._hb?.[n] || ((this._hb ??= {})[n] = this.model.getObjectByName(n)); if (b) { this.qj.setFromAxisAngle(this.YA ??= new THREE.Vector3(0, 1, 0), lead * k); b.quaternion.multiply(this.qj); } }
+  }
   expression(name) { this.face.expr = name && name !== 'neutro' ? name : null; }
   setView(v) { if (VIEWS[v]) { this.view = v; this.resize(); } }
   interrupt() { this.queue = []; this.play('idle', { loop: true, fade: 0.3 }); }
@@ -141,6 +155,7 @@ export class Mascot {
     else if (this._endPending) { this._endPending = false; this._ended(); this.mixer.update(0); }
     const a = this.actions[this.current]; const d = a ? a.getClip().duration : 1;
     if (this.ground?.visible) { const v = groundSpeed(this.current, a ? a.time % d : 0) * this.speed; this.gscroll = (this.gscroll + v * dt) % 0.12; this.gstripes.forEach((m, i) => { m.position.z = (i - 7) * 0.12 - this.gscroll; m.material.opacity = 0.55; }); }
+    this._turn(dt);
     if (this.jaw) { this.jawOff += (this.jawTarget - this.jawOff) * (1 - Math.exp(-12 * dt)); if (Math.abs(this.jawOff) > 0.05) { this.qj.setFromAxisAngle(this.XA, this.jawOff * Math.PI / 180); this.jaw.quaternion.multiply(this.qj); } }
     this.face.update(dt, this.current, a ? (a.time % d) / d : 0);
     const rb = this.rootBone || (this.rootBone = this.model.getObjectByName('root')); if (rb && this.shadow) { const h = Math.max(0, rb.position.y); const k = 1 / (1 + h * 4); this.shadow.scale.setScalar(k); this.shadow.material.opacity = k; }
