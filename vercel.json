@@ -68,6 +68,10 @@
       "destination": "/api/index"
     },
     {
+      "source": "/api/game/:path*",
+      "destination": "/api/index"
+    },
+    {
       "source": "/api/health",
       "destination": "/api/index"
     },
