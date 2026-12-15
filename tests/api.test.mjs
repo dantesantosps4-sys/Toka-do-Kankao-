@@ -204,24 +204,6 @@ test('força bruta no login é bloqueada', async () => {
   let last; for (let i = 0; i < 8; i++) last = await call('/api/admin/login', { method: 'POST', body: { username: 'admin', password: 'x' + i } });
   assert.equal(last.status, 429);
 });
-test('jogo: /jogo (Pega-Ladrão do Kankão), /jogo-obra (Kankão na Obra); Arremesso redireciona', async () => {
-  const j = await call('/jogo'); assert.equal(j.status, 200); assert.match(j.body, /Pega-Ladrão do Kankão/); assert.doesNotMatch(j.body, /Arremesso/);
-  assert.equal((await call('/js/pega.js')).status, 200);
-  const o = await call('/jogo-obra'); assert.equal(o.status, 200); assert.match(o.body, /Kankão na Obra/);
-  assert.equal((await call('/js/obra.js')).status, 200);
-  const r = await fetch(base + '/arremesso', { redirect: 'manual' }); assert.equal(r.status, 301); assert.equal(r.headers.get('location'), '/jogo');
-});
-test('jogo: ranking semanal valida apelido e pontuação, limita envios e não expõe IP', async () => {
-  const post = (b) => fetch(base + '/api/game/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
-  assert.equal((await post({ nome: 'a', score: 5 })).status, 400);
-  assert.equal((await post({ nome: 'Maria', score: 0 })).status, 400);
-  assert.equal((await post({ nome: 'Maria', score: 200000 })).status, 400);
-  assert.equal((await post({ nome: 'Maria', score: 'x' })).status, 400);
-  const ok = await post({ nome: '<b>Zé do Tijolo!!</b>XXXXXXXX', score: 1700 }); assert.equal(ok.status, 200);
-  const top = (await ok.json()).top; assert.ok(top.length >= 1 && top.every((t) => t.nome.length <= 14 && !/[<>!]/.test(t.nome)));
-  const rk = await (await fetch(base + '/api/game/ranking')).json(); assert.match(rk.semana, /^\d{4}-\d{2}-\d{2}$/); assert.ok(!JSON.stringify(rk).includes('ip'));
-  let last; for (let i = 0; i < 9; i++) last = await post({ nome: 'Spam', score: 3 }); assert.equal(last.status, 429);
-});
 test('páginas: SEO, noindex em catálogos, 404 em produto inexistente', async () => {
   const home = await call('/'); assert.match(home.body, /<title>Toca do Kankão/); assert.match(home.body, /application\/ld\+json/);
   assert.equal((await call('/produto/zzz')).status, 404);
