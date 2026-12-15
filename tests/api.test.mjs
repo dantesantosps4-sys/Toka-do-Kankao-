@@ -204,10 +204,10 @@ test('força bruta no login é bloqueada', async () => {
   let last; for (let i = 0; i < 8; i++) last = await call('/api/admin/login', { method: 'POST', body: { username: 'admin', password: 'x' + i } });
   assert.equal(last.status, 429);
 });
-test('jogos: /jogo (Arremesso, principal) e /jogo-obra (Kankão na Obra)', async () => {
-  const j = await call('/jogo'); assert.equal(j.status, 200); assert.match(j.body, /Arremesso do Kankão/); assert.match(j.body, /<canvas id="cv"/);
-  const o = await call('/jogo-obra'); assert.equal(o.status, 200); assert.match(o.body, /Kankão na Obra/);
-  assert.equal((await call('/js/jogo.js')).status, 200); assert.equal((await call('/js/obra.js')).status, 200);
+test('jogo: /jogo (Kankão na Obra); endereços antigos redirecionam', async () => {
+  const j = await call('/jogo'); assert.equal(j.status, 200); assert.match(j.body, /Kankão na Obra/); assert.doesNotMatch(j.body, /Arremesso/);
+  assert.equal((await call('/js/obra.js')).status, 200);
+  for (const old of ['/jogo-obra', '/arremesso']) { const r = await fetch(base + old, { redirect: 'manual' }); assert.equal(r.status, 301); assert.equal(r.headers.get('location'), '/jogo'); }
 });
 test('páginas: SEO, noindex em catálogos, 404 em produto inexistente', async () => {
   const home = await call('/'); assert.match(home.body, /<title>Toca do Kankão/); assert.match(home.body, /application\/ld\+json/);
