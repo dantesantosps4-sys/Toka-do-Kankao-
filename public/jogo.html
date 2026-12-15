@@ -1,67 +1,71 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Arremesso do Kankão | Jogo da Toca do Kankão</title>
-<meta name="description" content="Trave o ângulo e a força, lance o Kankão com o canhão de cimento e vá o mais longe possível! Colete tijolinhos e melhore o lançador. Jogo da Toca do Kankão.">
+<meta name="description" content="Trave o ângulo e a força, lance o Kankão com o canhão de cimento e vá o mais alto e longe possível! Colete tijolinhos e melhore o lançador. Jogo da Toca do Kankão.">
 <meta name="theme-color" content="#0B0B45"><link rel="icon" href="/img/favicon.png">
 <style>
 @font-face{font-family:'Montserrat';src:url(/fonts/montserrat.woff2) format('woff2');font-weight:100 900;font-display:swap}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0B0B45;color:#fff;font:600 16px/1.4 Montserrat,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#0B0B45;color:#fff;font:600 16px/1.4 Montserrat,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 #box{position:fixed;inset:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#2D2DFF}
-.ov{position:absolute;inset:0;overflow:auto;display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;padding:20px;background:rgba(11,11,69,.84);backdrop-filter:blur(2px)}
-.ov h1{margin:0;font-size:clamp(26px,6vw,38px);line-height:1.05;font-weight:900;text-wrap:balance;color:#FAFA1B}
-.ov h1 small{display:block;color:#fff;font-size:.42em;font-weight:700;margin-top:6px}
-.ov p{margin:0;color:#dfe1ff;font-size:14.5px;max-width:34ch;text-wrap:pretty}
-.ov img{width:auto;max-width:70%;height:min(26vh,200px);object-fit:contain;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
-.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;border-radius:999px;min-height:48px;padding:0 24px;transition:transform .12s,background .2s;color:#fff;background:#2D2DFF;text-decoration:none;display:inline-grid;place-items:center}
-.btn:active{transform:scale(.97)}
-.btn.go{background:#FAFA1B;color:#0E0F2B;box-shadow:0 6px 0 #B8B800,0 10px 20px rgba(0,0,0,.35);font-size:17px}
-.btn.go:hover{background:#fff95a}.btn.wa{background:#1FAF5A}
+.glass{background:linear-gradient(180deg,rgba(26,26,150,.78),rgba(11,11,69,.82));border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px rgba(0,0,10,.35),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;border-radius:999px;min-height:46px;padding:0 22px;transition:transform .12s,filter .2s;color:#fff;background:linear-gradient(#4a4aff,#2D2DFF);box-shadow:0 4px 0 #1717AD,0 8px 16px rgba(0,0,20,.35);text-decoration:none;display:inline-grid;place-items:center}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1717AD}
+.btn.go{background:linear-gradient(#FFF66B,#FAFA1B);color:#0E0F2B;box-shadow:0 5px 0 #B8B800,0 10px 22px rgba(0,0,20,.4);font-size:17px}
+.btn.wa{background:linear-gradient(#2cc873,#1FAF5A);box-shadow:0 4px 0 #14803f,0 8px 16px rgba(0,0,20,.35)}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:13px;color:#dfe1ff}
-.legend b{color:#FAFA1B}
-.rec{font-weight:800;color:#FAFA1B}
-.big{font-size:clamp(34px,9vw,52px);font-weight:900;color:#FAFA1B;line-height:1}
-#tools{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:3}
-#tools button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(11,11,69,.6);color:#fff;font-size:18px;cursor:pointer}
+#tools{position:absolute;top:8px;right:8px;z-index:4}
+#tools button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(11,11,69,.6);color:#fff;font-size:18px;cursor:pointer;backdrop-filter:blur(6px)}
 #tools button:focus-visible{outline:3px solid #FAFA1B}
-.shop{display:grid;gap:8px;width:min(100%,460px);text-align:left}
-.up{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;background:#17177f;border-radius:14px;padding:8px 10px}
-.up .ic{font-size:24px;text-align:center}.up b{display:block;font-size:14.5px}.up small{display:block;color:#b9c0ff;font-size:12px;font-weight:600}
-.pips{display:flex;gap:3px;margin-top:4px}.pips i{width:100%;max-width:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.2)}.pips i.on{background:#FAFA1B}
-.up .btn{min-height:40px;padding:0 14px;font-size:13.5px}.up .btn[disabled]{background:#3a3a8a;color:#9aa0dd;cursor:not-allowed;box-shadow:none}
+#title{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center;pointer-events:none;z-index:2;transition:opacity .4s;width:max-content;max-width:70vw}
+@media (max-width:560px){#title{top:calc(max(10px,env(safe-area-inset-top)) + 64px)}}
+@media (max-height:460px){#title h1{font-size:24px}#title p{display:none}}
+#title h1{margin:0;font-size:clamp(20px,4.6vw,34px);font-weight:900;line-height:1;color:#FAFA1B;text-shadow:0 3px 0 #1717AD,0 6px 16px rgba(0,0,40,.5);letter-spacing:-.01em}
+#title p{margin:4px 0 0;font-size:12.5px;color:#fff;text-shadow:0 1px 6px rgba(0,0,40,.7)}
+#res{position:absolute;left:50%;top:max(12px,6%);transform:translateX(-50%);width:min(94vw,430px);z-index:3;border-radius:22px;padding:14px 16px 16px;text-align:center;display:grid;gap:8px;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) scale(.9)}}
+#res h2{margin:0;font-size:20px;font-weight:900;color:#FAFA1B}
+.big{font-size:clamp(38px,10vw,56px);font-weight:900;color:#fff;line-height:1;text-shadow:0 4px 0 #1717AD}
+.legend{display:flex;gap:6px 12px;justify-content:center;flex-wrap:wrap;font-size:12.5px;color:#dfe1ff}.legend b{color:#FAFA1B}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.links{display:flex;gap:14px;justify-content:center;font-size:12px}.links a{color:#cfd3ff}
+#bar{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:8px 8px max(8px,env(safe-area-inset-bottom));transition:transform .45s cubic-bezier(.3,.8,.3,1),opacity .3s;border-radius:20px 20px 0 0}
+#bar.hide{transform:translateY(105%);opacity:0;pointer-events:none}
+#barHead{display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px;font-size:12px;color:#cfd3ff;font-weight:700}
+#money{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,30,.45);border-radius:999px;padding:3px 12px 3px 8px;color:#fff;font-weight:900;font-size:15px}
+#money i{width:16px;height:12px;border-radius:3px;background:linear-gradient(135deg,#FFF3A0,#FFC400 55%,#C98A00)}
+#ups{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+@media(min-width:620px){#ups{grid-template-columns:repeat(6,1fr)}}
+.up{display:grid;justify-items:center;gap:3px;background:linear-gradient(180deg,rgba(60,60,230,.55),rgba(20,20,120,.6));border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:7px 5px;text-align:center}
+.up .ic{font-size:22px;line-height:1}.up b{font-size:11.5px;line-height:1.1;font-weight:800}
+.pips{display:flex;gap:2px;width:100%;max-width:78px}.pips i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.2)}.pips i.on{background:linear-gradient(#FFF66B,#FAFA1B)}
+.up .btn{min-height:32px;padding:0 10px;font-size:12.5px;width:100%;box-shadow:0 3px 0 #B8B800;background:linear-gradient(#FFF66B,#FAFA1B);color:#0E0F2B}
+.up .btn[disabled]{background:#3a3a8a;color:#9aa0dd;box-shadow:0 3px 0 #25255f;cursor:not-allowed}
+.up.can{animation:glow 1.6s ease-in-out infinite;border-color:#FAFA1B}
+@keyframes glow{50%{box-shadow:0 0 14px rgba(250,250,27,.6)}}
+@media(prefers-reduced-motion:reduce){.up.can{animation:none}#res{animation:none}}
 </style></head><body>
 <div id="box">
 <canvas id="cv" aria-label="Arremesso do Kankão. Toque na tela para travar o ângulo, travar a força e lançar. Durante o voo, toque para usar o foguete."></canvas>
-<div id="tools" hidden><button id="snd" type="button" aria-label="Som ligado" title="Som">🔊</button></div>
+<div id="tools"><button id="snd" type="button" aria-label="Som ligado" title="Som">🔊</button></div>
+<div id="title"><h1>Arremesso do Kankão</h1><p>Toca do Kankão · Monsenhor Tabosa – CE</p></div>
 
-<section id="ovStart" class="ov" aria-labelledby="t1">
-<img src="/img/mascote/comemorando.webp" alt="Kankão comemorando com os braços para o alto" width="640" height="697">
-<h1 id="t1">Arremesso do Kankão<small>Toca do Kankão · Monsenhor Tabosa – CE</small></h1>
-<p>Trave o <b style="color:#FAFA1B">ângulo</b>, trave a <b style="color:#FAFA1B">força</b> e lance o Kankão com o canhão de cimento. Toque no ar para usar o foguete!</p>
-<div class="legend"><span>🧱 colete tijolinhos</span><span>🎈 estoure balões</span><span>🛞 use a mola</span><span>⚡ pegue o turbo</span></div>
-<div class="rec" id="recStart"></div>
-<div class="row"><button class="btn go" id="play" type="button">Lançar!</button><button class="btn" id="shopOpen" type="button">Melhorias</button></div>
-<div class="legend"><a href="/jogo-obra" style="color:#dfe1ff">Jogar Kankão na Obra</a><a href="/" style="color:#dfe1ff">Ver a loja</a></div>
-</section>
-
-<section id="ovShop" class="ov" hidden aria-labelledby="t3">
-<h1 id="t3">Melhorias<small id="shopMoney"></small></h1>
-<div class="shop" id="shopList"></div>
-<div class="row"><button class="btn go" id="shopClose" type="button">Lançar de novo</button></div>
-</section>
-
-<section id="ovRes" class="ov" hidden aria-labelledby="t2">
-<h1 id="t2">Parou!<small id="resTitle"></small></h1>
+<section id="res" class="glass" hidden aria-labelledby="t2">
+<h2 id="t2">Parou!</h2>
 <div class="big" id="resDist"></div>
+<div class="legend" id="resRec"></div>
 <div class="legend" id="resStats"></div>
-<div class="rec" id="resRec"></div>
 <div class="legend" id="resEarn"></div>
-<div class="row"><button class="btn go" id="again" type="button">Lançar de novo</button><button class="btn" id="resShop" type="button">Melhorias</button><a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Desafiar no WhatsApp</a></div>
+<div class="row"><button class="btn go" id="again" type="button">Lançar de novo</button><a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Desafiar no WhatsApp</a></div>
+<div class="links"><a href="/jogo-obra">Jogar Kankão na Obra</a><a href="/">Ver a loja</a></div>
 </section>
+
+<nav id="bar" class="glass" aria-label="Melhorias do lançador">
+<div id="barHead"><span>Melhorias — toque para comprar</span><span id="money"><i></i><b id="moneyN">0</b></span></div>
+<div id="ups"></div>
+</nav>
 </div>
 <script src="/js/jogo.js"></script>
 </body></html>
