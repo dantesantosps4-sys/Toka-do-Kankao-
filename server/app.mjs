@@ -67,13 +67,13 @@ export function createApp(db) {
     await seclog('titular', req.ip, `pedido ${r.id} (${tipo})`);
     res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true, protocolo: r.id });
   }));
-  // Jogo Empilha Tijolos: ranking semanal (semana começa na segunda, horário de Brasília). Pontuação vem do navegador e não é verificável.
+  // Jogo Pega-Ladrão: ranking semanal (semana começa na segunda, horário de Brasília). Pontuação vem do navegador e não é verificável.
   const weekKey = (d = new Date()) => { const t = new Date(d.getTime() - 3 * 3600e3); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
   const rankingOf = async (week) => (await db.all('SELECT name, MAX(score) AS score FROM game_scores WHERE week=$1 GROUP BY name ORDER BY score DESC, MIN(created_at) ASC LIMIT 10', [week])).map(r => ({ nome: r.name, andares: Number(r.score) }));
   app.get('/api/game/ranking', wrap(async (req, res) => { const week = weekKey(); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20, stale-while-revalidate=60'); res.json({ semana: week, top: await rankingOf(week) }); }));
   app.post('/api/game/score', wrap(async (req, res) => {
     const b = req.body || {}, nome = (typeof b.nome === 'string' ? b.nome : '').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14), score = Number(b.score);
-    if (nome.length < 2 || !Number.isInteger(score) || score < 1 || score > 300) return res.status(400).json({ error: 'Digite um apelido de 2 a 14 letras e jogue uma partida válida.' });
+    if (nome.length < 2 || !Number.isInteger(score) || score < 1 || score > 99999) return res.status(400).json({ error: 'Digite um apelido de 2 a 14 letras e jogue uma partida válida.' });
     const recent = (await db.get("SELECT COUNT(*) n FROM game_scores WHERE ip=$1 AND created_at > now() - interval '1 hour'", [String(req.ip || '').slice(0, 64)])).n;
     if (Number(recent) >= 8) return res.status(429).json({ error: 'Muitos envios seguidos. Tente de novo mais tarde.' });
     const week = weekKey();
@@ -644,7 +644,7 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
   app.get('/mascote-lab', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"); res.type('html').send(labHtml()); });
   // Jogo: /jogo = "Kankão na Obra" (canvas puro, sem rede). O antigo Arremesso foi retirado; endereços antigos redirecionam.
   const gameHtml = (f) => (req, res) => { res.setHeader('Cache-Control', 'public, max-age=300'); res.type('html').send(fs.readFileSync(path.join(PUB, f), 'utf8')); };
-  app.get('/jogo', gameHtml('empilha.html'));
+  app.get('/jogo', gameHtml('pega.html'));
   app.get('/jogo-obra', gameHtml('obra.html'));
   app.get('/arremesso', (req, res) => res.redirect(301, '/jogo'));
   app.get('/admin', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(adminHtml); });

@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Empilha Tijolos | Jogo da Toca do Kankão</title>
-<meta name="description" content="Toque na hora certa e empilhe os andares do prédio da Toca do Kankão. Desafie seus amigos no WhatsApp e entre no ranking da semana!">
-<meta property="og:title" content="Empilha Tijolos | Toca do Kankão"><meta property="og:description" content="Quantos andares você empilha? Desafie seus amigos no WhatsApp.">
+<title>Pega-Ladrão do Kankão | Jogo da Toca do Kankão</title>
+<meta name="description" content="Um ladrão levou as ferramentas da Toca do Kankão! Corra, pule os obstáculos e pegue o ladrão. Desafie seus amigos e entre no ranking da semana!">
+<meta property="og:title" content="Pega-Ladrão do Kankão | Toca do Kankão"><meta property="og:description" content="Corra atrás do ladrão de ferramentas. Quantos pontos você faz?">
 <meta property="og:image" content="/img/mascote/comemorando.webp">
 <meta name="theme-color" content="#0B0B45"><link rel="icon" href="/img/favicon.png">
 <style>
@@ -57,18 +57,18 @@ ol.rank li.me{background:#2D2DFF}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div id="wrap"><div id="box">
-<canvas id="cv" aria-label="Jogo Empilha Tijolos. Toque na tela, clique ou use a barra de espaço para soltar o andar na hora certa."></canvas>
+<canvas id="cv" aria-label="Jogo Pega-Ladrão do Kankão. Toque na tela, clique ou aperte a barra de espaço para pular."></canvas>
 <div id="tools" hidden><button id="snd" type="button" aria-label="Som ligado" title="Som">🔊</button></div>
 <div id="toast" role="status" aria-live="polite"><img alt="" id="toastImg" width="46" height="46"><span id="toastTx"></span></div>
 
 <section id="ovStart" class="ov" aria-labelledby="t1">
-<img class="mas" src="/img/mascote/poses/prancheta.webp" alt="Kankão com uma prancheta de obra" width="395" height="506">
-<h1 id="t1">Empilha Tijolos<small>Toca do Kankão · Monsenhor Tabosa – CE</small></h1>
+<img class="mas" src="/img/mascote/poses/apontando.webp" alt="Kankão apontando para frente" width="416" height="511">
+<h1 id="t1">Pega-Ladrão do Kankão<small>Toca do Kankão · Monsenhor Tabosa – CE</small></h1>
 <div class="chal" id="chal" hidden></div>
-<p>Toque na hora certa para soltar cada andar. O que sobrar para fora é cortado: <b>quanto mais preciso, mais alto vai o prédio!</b></p>
+<p>Um ladrão levou as ferramentas da loja! <b>Pule os obstáculos</b>, pegue as ferramentas pelo caminho e alcance o ladrão. Toque de novo no ar para pular duas vezes.</p>
 <div class="rec" id="recStart"></div>
 <div class="row"><button class="btn go" id="play" type="button">Jogar</button><button class="btn sm" id="albumBtn" type="button">Figurinhas</button></div>
-<p class="note">Toque na tela, clique ou aperte a barra de espaço.</p>
+<p class="note">Toque na tela, clique ou aperte a barra de espaço para pular.</p>
 </section>
 
 <section id="ovEnd" class="ov" hidden aria-labelledby="t2">
@@ -76,7 +76,7 @@ ol.rank li.me{background:#2D2DFF}
 <h1 id="t2"><span id="endN"></span><small id="endMsg"></small></h1>
 <div class="rec" id="recEnd"></div>
 <div class="name" id="nameBox"><input id="nome" type="text" maxlength="14" autocomplete="nickname" placeholder="Seu apelido" aria-label="Seu apelido para o ranking"><button class="btn sm go" id="send" type="button">Entrar no ranking</button></div>
-<p class="note" id="priv">O apelido e os andares aparecem no ranking da semana. Não use nome completo nem dados pessoais.</p>
+<p class="note" id="priv">O apelido e os pontos aparecem no ranking da semana. Não use nome completo nem dados pessoais.</p>
 <div id="rankBox"><h2>Ranking da semana</h2><ol class="rank" id="rank"></ol></div>
 <div class="row"><a class="btn wa sm" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Desafiar no WhatsApp</a><button class="btn sm" id="shopBtn" type="button">Mostrar na loja</button></div>
 <div class="row"><button class="btn go" id="again" type="button">Jogar de novo</button><button class="btn sm" id="albumBtn2" type="button">Figurinhas</button></div>
@@ -93,7 +93,7 @@ ol.rank li.me{background:#2D2DFF}
 <img class="logo" src="/img/logo.png" alt="Toca do Kankão">
 <img class="mas" id="shopImg" src="/img/mascote/joinha.webp" alt="" width="640" height="697">
 <div id="shopNome" style="font-weight:800;font-size:18px"></div>
-<div class="big" id="shopN"></div><div style="font-weight:800">andares empilhados</div>
+<div class="big" id="shopN"></div><div style="font-weight:800">pontos no Pega-Ladrão</div>
 <p id="shopData"></p>
 <p><b>Mostre esta tela na Toca do Kankão</b><br>Materiais de construção · Monsenhor Tabosa – CE</p>
 <p class="note" style="color:#555!important">Pontuação informada pelo próprio jogador.</p>
@@ -101,5 +101,5 @@ ol.rank li.me{background:#2D2DFF}
 <button class="btn go" id="shopClose" type="button">Voltar</button>
 </section>
 </div></div>
-<script src="/js/empilha.js"></script>
+<script src="/js/pega.js"></script>
 </body></html>

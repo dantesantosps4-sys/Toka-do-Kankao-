@@ -7,7 +7,7 @@
     "api/index.mjs": {
       "maxDuration": 60,
       "memory": 1024,
-      "includeFiles": "{server/views/**,public/admin.html,public/mascote-lab.html,public/obra.html,public/empilha.html,public/dist/manifest.json}"
+      "includeFiles": "{server/views/**,public/admin.html,public/mascote-lab.html,public/obra.html,public/pega.html,public/dist/manifest.json}"
     }
   },
   "rewrites": [
