@@ -1,0 +1,86 @@
+{
+ "walk": {
+  "erro_max_IK_cm": 0.07,
+  "ankleL_y_cm": [
+   -10.0,
+   0.0
+  ],
+  "ankleL_z_cm": [
+   4.0,
+   7.2
+  ],
+  "vel_chao_m_s": 0.161
+ },
+ "walkSlow": {
+  "erro_max_IK_cm": 0.05,
+  "ankleL_y_cm": [
+   -8.5,
+   -1.5
+  ],
+  "ankleL_z_cm": [
+   4.0,
+   6.4
+  ],
+  "vel_chao_m_s": 0.073
+ },
+ "walkHappy": {
+  "erro_max_IK_cm": 0.09,
+  "ankleL_y_cm": [
+   -9.7,
+   -0.2
+  ],
+  "ankleL_z_cm": [
+   4.0,
+   8.0
+  ],
+  "vel_chao_m_s": 0.178
+ },
+ "walkFast": {
+  "erro_max_IK_cm": 0.11,
+  "ankleL_y_cm": [
+   -11.7,
+   1.7
+  ],
+  "ankleL_z_cm": [
+   4.0,
+   8.6
+  ],
+  "vel_chao_m_s": 0.368
+ },
+ "run": {
+  "erro_max_IK_cm": 0.19,
+  "ankleL_y_cm": [
+   -13.3,
+   3.4
+  ],
+  "ankleL_z_cm": [
+   4.0,
+   11.0
+  ],
+  "vel_chao_m_s": 0.787
+ },
+ "walkStart": {
+  "erro_max_IK_cm": 0.07,
+  "ankleL_y_cm": [
+   -9.9,
+   -0.6
+  ],
+  "ankleL_z_cm": [
+   4.0,
+   7.2
+  ],
+  "vel_chao_m_s": 0.161
+ },
+ "walkStop": {
+  "erro_max_IK_cm": 0.07,
+  "ankleL_y_cm": [
+   -10.0,
+   0.0
+  ],
+  "ankleL_z_cm": [
+   4.0,
+   7.2
+  ],
+  "vel_chao_m_s": 0.161
+ }
+}

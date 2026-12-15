@@ -1,0 +1,40 @@
+{
+ "walk": [
+  "Audit 'walk' on MascoteRig: frames 0-30 @ 30 fps, 245 curves",
+  "OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)",
+  "FEET checked: toeL, toeR (in-place)",
+  "[\"Audit 'walk' on MascoteRig: frames 0-30 @ 30 fps, 245 curves\", 'OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)', 'FEET checked: toeL, toeR (in-place)']"
+ ],
+ "walkSlow": [
+  "Audit 'walkSlow' on MascoteRig: frames 0-44 @ 30 fps, 245 curves",
+  "OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)",
+  "FEET checked: toeL, toeR (in-place)",
+  "[\"Audit 'walkSlow' on MascoteRig: frames 0-44 @ 30 fps, 245 curves\", 'OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)', 'FEET checked: toeL, toeR (in-place)']"
+ ],
+ "walkHappy": [
+  "Audit 'walkHappy' on MascoteRig: frames 0-28 @ 30 fps, 245 curves",
+  "OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)",
+  "FEET checked: toeL, toeR (in-place)",
+  "[\"Audit 'walkHappy' on MascoteRig: frames 0-28 @ 30 fps, 245 curves\", 'OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)', 'FEET checked: toeL, toeR (in-place)']"
+ ],
+ "walkFast": [
+  "Audit 'walkFast' on MascoteRig: frames 0-20 @ 30 fps, 245 curves",
+  "OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)",
+  "FEET checked: toeL, toeR (in-place)",
+  "[\"Audit 'walkFast' on MascoteRig: frames 0-20 @ 30 fps, 245 curves\", 'OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)', 'FEET checked: toeL, toeR (in-place)']"
+ ],
+ "run": [
+  "Audit 'run' on MascoteRig: frames 0-16 @ 30 fps, 245 curves",
+  "OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)",
+  "FEET checked: toeL, toeR (in-place)",
+  "[\"Audit 'run' on MascoteRig: frames 0-16 @ 30 fps, 245 curves\", 'OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)', 'FEET checked: toeL, toeR (in-place)']"
+ ],
+ "walkStop": [
+  "Audit 'walkStop' on MascoteRig: frames 0-60 @ 30 fps, 245 curves",
+  "OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)",
+  "FOOT SLIDE (toeL): contact speed uneven (0.000-0.058/frame); in-place feet should slide at constant speed",
+  "FOOT SLIDE (toeR): contact speed uneven (0.000-0.039/frame); in-place feet should slide at constant speed",
+  "FEET checked: toeL, toeR (in-place)",
+  "[\"Audit 'walkStop' on MascoteRig: frames 0-60 @ 30 fps, 245 curves\", 'OVERLAP/TWINNING not checked: keys every 1-2 frames (baked or scripted)', 'FOOT SLIDE (toeL): contact speed uneven (0.000-0.058/frame); in-place feet should slide at constant speed', 'FOOT SLIDE (toeR): contact speed uneven (0.000-0.039/frame); in-place feet should slide at constant speed', 'FEET checked: toeL, toeR (in-place)']"
+ ]
+}

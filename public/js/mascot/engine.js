@@ -71,8 +71,8 @@ export class Mascot {
     this.face = new Face(this);
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {}; for (const c of g.animations) this.actions[c.name] = this.mixer.clipAction(c);
-    this.mixer.addEventListener('finished', (e) => { if (e.action === this.actions[this.current]) this._ended(); });
-    this.mixer.addEventListener('loop', (e) => { if (this.stopPending && e.action === this.actions[this.current] && CLIPS[this.current]?.gait) { this.stopPending = false; this.queue = []; this.play('walkStop', { loop: false, fade: 0.12 }); } });
+    this.mixer.addEventListener('finished', (e) => { if (e.action === this.actions[this.current]) this._endPending = true; }); // adiado: trocar de ação no meio do update do mixer causa 1 quadro com pose errada
+    this.mixer.addEventListener('loop', (e) => { if (this.stopPending && e.action === this.actions[this.current] && CLIPS[this.current]?.gait) this._stopNow = true; });
     this.jaw = this.model.getObjectByName('beakLow'); this.jawOff = 0; this.jawTarget = 0; this.qj = new THREE.Quaternion(); this.XA = new THREE.Vector3(1, 0, 0);
     this.resize(); this.play('idle', { loop: true, fade: 0 });
     return this;
@@ -136,7 +136,10 @@ export class Mascot {
   setLoop(b) { this.loop = b; if (this.current && this.current !== 'idle') this.play(this.current, { loop: b, fade: 0 }); }
   // avança animação corporal e depois o rosto (que só escreve nos ossos de olhos/pálpebras: sem conflito com os clipes)
   step(dt) {
-    this.mixer.update(dt); const a = this.actions[this.current]; const d = a ? a.getClip().duration : 1;
+    this.mixer.update(dt);
+    if (this._stopNow) { this._stopNow = false; this.stopPending = false; this.queue = []; this.play('walkStop', { loop: false, fade: 0.12 }); this.mixer.update(0); }
+    else if (this._endPending) { this._endPending = false; this._ended(); this.mixer.update(0); }
+    const a = this.actions[this.current]; const d = a ? a.getClip().duration : 1;
     if (this.ground?.visible) { const v = groundSpeed(this.current, a ? a.time % d : 0) * this.speed; this.gscroll = (this.gscroll + v * dt) % 0.12; this.gstripes.forEach((m, i) => { m.position.z = (i - 7) * 0.12 - this.gscroll; m.material.opacity = 0.55; }); }
     if (this.jaw) { this.jawOff += (this.jawTarget - this.jawOff) * (1 - Math.exp(-12 * dt)); if (Math.abs(this.jawOff) > 0.05) { this.qj.setFromAxisAngle(this.XA, this.jawOff * Math.PI / 180); this.jaw.quaternion.multiply(this.qj); } }
     this.face.update(dt, this.current, a ? (a.time % d) / d : 0);

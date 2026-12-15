@@ -59,3 +59,11 @@ Correção (`rig6.py`, parte de `rigged5.blend`, gera `rigged6.blend`):
 - Apresentação: luz de estúdio (ambiente RoomEnvironment suave + principal quente + preenchimento + recorte), sombra de contato barata (sem shadow map), materiais com rugosidade mínima 0,55 e metal ≤ 0,12, vistas de câmera fixas (Corpo, 3/4, Perfil, Rosto, Rosto 3/4) na página `/mascote-lab`; limite de 30 FPS em aparelhos com ≤ 4 núcleos; a página pausa ao ficar oculta; um único modelo/canvas.
 - Idle ganhou microajuste de pés (equilíbrio). Não foram refeitas do zero as demais coreografias nesta rodada.
 - Limitações: pálpebra é uma calota lisa (sem cílios nem textura de pele própria); sobrancelhas fazem parte da textura (sem articulação); sem shape keys; o canal da mandíbula continua nos clipes (anim5) e não é mexido pelo `Face`.
+
+## Marcha profissional, locomoção e novos clipes (anim7.py)
+
+- `rig3/anim7.py` (lê `rigged8.blend`): perna resolvida por **IK de 2 ossos** (coxa/canela/dedo) com o pé de apoio plantado no chão e recuando à velocidade do chão; fases Contato, Queda, Passagem e Impulso (bob vertical, balanço lateral, inclinação do tronco, contra-giro da cabeça, asas/cauda compensando). Marchas: `walkSlow`, `walk`, `walkHappy`, `walkFast`, `run`; mais `walkStart` e `walkStop`. Salto, comemorar, reverência e bater asas também usam IK (pés plantados). Novos: `welcome`, `goodbye`.
+- Modos: `export`, `feet` (erro do IK), `kcaudit` (auditor do keyframe-coach), `ret`, `audit`.
+- Medido: erro do IK ≤ 0,2 cm; no navegador o pé de apoio desliza ≤ 0,4 cm; `keyframe-coach/audit.py` sem alertas de laço ou pé no chão nas marchas (partida/parada têm "deslize irregular" por desenho, pois a velocidade do chão muda).
+- Motor (`engine.js`): `walkTo(marcha)`, `halt()` (para no próximo apoio), troca de marcha com mesma fase, expressões (`expression()`), olhos que seguem o ponteiro, chão de listras (`showGround`). Corrigido um quadro de pose errada quando um clipe terminava e o próximo começava dentro do update do mixer (troca agora é adiada).
+- Limites: reimportação no Blender feita no GLB sem compressão (o `bpy` não decodifica meshopt); não testado em celular físico nem GPU real.
