@@ -106,8 +106,22 @@
     if (perfect) { text(G.bx + 60, G.by + 70, 'LANÇAMENTO PERFEITO!', '#7CFFB0'); sfx.perfect(); }
     save.throws++; persist();
   }
+  const hitWin = () => clamp(.24 - Math.hypot(G.vx, G.vy) / 7500, .05, .22);
+  const tToHit = () => (G.phase === 'fly' && G.vy < -20 ? (G.by - R) / -G.vy : 99);
+  function bounceTap() {
+    const t = tToHit(), win = hitWin();
+    if (t <= .4 && G.vy < 0 && G.by < 700) {
+      if (t <= win) { G.armed = true; sfx.tick(); } else { G.armed = false; G.vx *= .9; text(G.bx, G.by + 50, t > win ? 'Cedo!' : '', '#ff8a8c'); sfx.crash(); }
+      return true;
+    }
+    if (G.flightT - (G.lastHit || -9) <= win && !G.hitDone) { G.hitDone = true; G.vy = Math.max(G.vy, 0) + Math.min(900, G.hitV * .55) + 250; G.vx *= 1.1; perfectFx(); return true; }
+    return false;
+  }
+  function perfectFx() { sfx.perfect(); shake(.4); text(G.bx, G.by + 70, 'QUIQUE PERFEITO!', '#7CFFB0'); ring(G.bx, 8, 36); burst(G.bx, 8, '#7CFFB0', 14, 220); G.perfBounces = (G.perfBounces || 0) + 1; }
   function boost() {
-    if (G.phase !== 'fly' || G.charges <= 0) return;
+    if (G.phase !== 'fly') return;
+    if (bounceTap()) return;
+    if (G.charges <= 0) return;
     G.charges--; const sp = Math.hypot(G.vx, G.vy), dx = sp > 60 ? G.vx / sp : .93, dy = sp > 60 ? G.vy / sp : .36, p = G.st.boost;
     G.vx += dx * p; G.vy += dy * p + p * .35; G.boostT = .5; sfx.boost(); shake(.3);
     for (let i = 0; i < 16; i++) part(G.bx - dx * 24, G.by - dy * 24, -dx * rnd(120, 340) + rnd(-50, 50), -dy * rnd(120, 340) + rnd(-50, 50), pickOf(['#FFB000', '#FAFA1B', '#fff', '#ff6b3d']), rnd(.25, .55), rnd(4, 9));
@@ -121,7 +135,7 @@
     if (!G.hiPop && save.bestAlt > 0 && (G.by - R) / M > save.bestAlt) { G.hiPop = true; text(G.bx + 40, G.by + 60, 'NOVO RECORDE DE ALTURA!', '#7CFFB0'); sfx.rec(); burst(G.bx, G.by, '#7CFFB0', 18, 200); }
     if (G.by <= R) {
       G.by = R;
-      if (G.vy < -50) { const v = -G.vy; G.vy = v * st.e; G.vx *= .92; G.w = -G.vx / R * rnd(.6, 1.1); G.bounces++; G.sq = clamp(v / 1000, .1, .45); sfx.thump(v); burst(G.bx, 4, '#d5cfbc', Math.min(12, 3 + v / 140), 100); if (v > 300) { ring(G.bx, 6, 30); puff(G.bx, 10, clamp(v / 40, 8, 26), '#d5cfbc', .6); } if (v > 420) shake(clamp(v / 1400, .1, .6)); }
+      if (G.vy < -50) { const v = -G.vy; G.vy = v * st.e; G.vx *= .92; G.lastHit = G.flightT; G.hitV = v; G.hitDone = false; if (G.armed) { G.armed = false; G.hitDone = true; G.vy = G.vy * 1.4 + 250; G.vx *= 1.12; perfectFx(); } G.w = -G.vx / R * rnd(.6, 1.1); G.bounces++; G.sq = clamp(v / 1000, .1, .45); sfx.thump(v); burst(G.bx, 4, '#d5cfbc', Math.min(12, 3 + v / 140), 100); if (v > 300) { ring(G.bx, 6, 30); puff(G.bx, 10, clamp(v / 40, 8, 26), '#d5cfbc', .6); } if (v > 420) shake(clamp(v / 1400, .1, .6)); }
       else { G.vy = 0; const f = 80 * dt; G.vx = Math.abs(G.vx) <= f ? 0 : G.vx - Math.sign(G.vx) * f; G.w = -G.vx / R; if (Math.abs(G.vx) > 120 && Math.random() < .5) puff(G.bx - 10, 8, rnd(6, 11), '#d5cfbc', .5); }
     }
     if (G.vx < 0 && G.bx < 0) { G.bx = 0; G.vx = Math.abs(G.vx) * .3; }
@@ -148,7 +162,7 @@
     const r = G.res;
     $('resDist').textContent = r.dist + ' m';
     $('resRec').innerHTML = (r.novo && r.dist > 0 ? '<span>🏆 <b>Novo recorde de distância!</b></span>' : `<span>Recorde: <b>${save.best} m</b></span>`) + (r.novoAlt && r.alt > 0 ? '<span>🚀 <b>Novo recorde de altura!</b></span>' : `<span>Altura máx.: <b>${save.bestAlt} m</b></span>`);
-    $('resStats').innerHTML = `<span>🧱 <b>${G.coins}</b> tijolinhos</span><span>🎈 <b>${G.pops}</b> balões</span><span>🦘 <b>${G.bounces}</b> quicadas</span><span>⛰ <b>${r.alt}</b> m de altura</span>`;
+    $('resStats').innerHTML = `<span>🧱 <b>${G.coins}</b> tijolinhos</span><span>🎈 <b>${G.pops}</b> balões</span><span>🦘 <b>${G.bounces}</b> quicadas (${G.perfBounces || 0} perfeitas)</span><span>⛰ <b>${r.alt}</b> m de altura</span>`;
     $('resEarn').innerHTML = `<span>Você ganhou <b>${r.earn}</b> 🧱 (${G.coins} coletados + ${r.bonusDist} pela distância${G.bonusPerfect ? ' + ' + G.bonusPerfect + ' perfeito' : ''})</span>`;
     $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(`Lancei o Kankão a ${r.dist} metros de distância e ${r.alt} m de altura no Arremesso do Kankão, da Toca do Kankão! Consegue passar? ${location.origin}/jogo`);
     $('res').hidden = false; updateBar(); setTimeout(() => $('again').focus({ preventScroll: true }), 50);
@@ -275,6 +289,8 @@
       const sA = clamp(1 - G.by / 700, .12, .5); g.fillStyle = `rgba(0,0,0,${sA * .6})`; g.beginPath(); g.ellipse(bsx + 6 * z, gy + 3 * z, 24 * z * clamp(1 - G.by / 2200, .35, 1), 5 * z, 0, 0, 7); g.fill();
       if (G.phase === 'fly' && sp > 750) { g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1.5; const dxn = G.vx / sp, dyn = -G.vy / sp; for (let i = 0; i < 9; i++) { const rx = ((i * 197 + G.t * 900) % (VW + 100)) - 50, ry = ((i * 83 + 40) % (VH - gp - 40)) + 20, L = clamp(sp / 20, 20, 90); g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - dxn * L, ry - dyn * L); g.stroke(); } }
       if (G.boostT > 0) { const k2 = G.boostT / .5, ux = G.vx / Math.max(sp, 1), uy = G.vy / Math.max(sp, 1), fx = bsx - ux * 34 * z, fy = bsy + uy * 34 * z, fg = g.createRadialGradient(fx, fy, 2, fx, fy, 40 * z * k2 + 8); fg.addColorStop(0, 'rgba(255,255,200,.95)'); fg.addColorStop(.4, 'rgba(255,160,40,.8)'); fg.addColorStop(1, 'rgba(255,80,0,0)'); g.fillStyle = fg; g.beginPath(); g.arc(fx, fy, 40 * z * k2 + 8, 0, 7); g.fill(); }
+      const th = tToHit();
+      if (th <= .45 && G.by < 700) { const win = hitWin(), k = clamp(th / .45, 0, 1), rr0 = (16 + 70 * k) * z; g.save(); g.lineWidth = 4; g.strokeStyle = th <= win ? '#7CFFB0' : 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(bsx, gy + 3 * z, rr0, rr0 * .22, 0, 0, 7); g.stroke(); g.strokeStyle = 'rgba(124,255,176,.9)'; g.setLineDash([4, 4]); g.beginPath(); g.ellipse(bsx, gy + 3 * z, (16 + 70 * win / .45) * z, (16 + 70 * win / .45) * z * .22, 0, 0, 7); g.stroke(); g.restore(); }
       drawBuddy(g, bsx, bsy, -G.a, z, sqx, sqy, G.phase === 'rest');
     }
     // partículas
@@ -321,7 +337,7 @@
     }
     if (ph === 'fly') {
       const n = G.st.charges; for (let i = 0; i < n; i++) { g.globalAlpha = i < G.charges ? 1 : .25; g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('🚀', VW - 26 - i * 32, VH - 22); } g.globalAlpha = 1;
-      if (G.charges > 0 && G.flightT < 6) { g.font = '800 15px Montserrat,sans-serif'; g.fillStyle = '#fff'; g.lineWidth = 5; g.strokeStyle = 'rgba(11,11,69,.85)'; g.strokeText('Toque para usar o foguete!', VW / 2, VH - 22); g.fillText('Toque para usar o foguete!', VW / 2, VH - 22); }
+      if (G.flightT < 6) { g.font = '800 15px Montserrat,sans-serif'; g.fillStyle = '#fff'; g.lineWidth = 5; g.strokeStyle = 'rgba(11,11,69,.85)'; g.strokeText('Toque no quique certo, ou use o foguete!', VW / 2, VH - 22); g.fillText('Toque no quique certo, ou use o foguete!', VW / 2, VH - 22); }
     }
     if (ph === 'aim1' || ph === 'aim2') {
       g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(11,11,69,.9)'; g.fillStyle = '#fff';
