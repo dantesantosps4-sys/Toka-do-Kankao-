@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kankão na Obra | Jogo da Toca do Kankão</title>
+<meta name="description" content="Ajude o Kankão a recolher os materiais de construção com o carrinho de mão e desvie dos pregos! Jogo da Toca do Kankão.">
+<meta name="theme-color" content="#0B0B45"><link rel="icon" href="/img/favicon.png">
+<style>
+@font-face{font-family:'Montserrat';src:url(/fonts/montserrat.woff2) format('woff2');font-weight:100 900;font-display:swap}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0B0B45;color:#fff;font:600 16px/1.4 Montserrat,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#wrap{position:fixed;inset:0;display:grid;place-items:center}
+#box{position:relative;height:100dvh;max-height:100vh;aspect-ratio:9/14;max-width:100vw}
+@media(min-aspect-ratio:9/14){#box{height:100dvh}}
+@media(max-aspect-ratio:9/14){#box{width:100vw;height:auto}}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#2D2DFF}
+.ov{position:absolute;inset:0;overflow:auto;display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;background:rgba(11,11,69,.82);backdrop-filter:blur(2px)}
+.ov h1{margin:0;font-size:clamp(26px,7vw,36px);line-height:1.05;font-weight:900;text-wrap:balance;color:#FAFA1B}
+.ov h1 small{display:block;color:#fff;font-size:.45em;font-weight:700;margin-top:6px}
+.ov p{margin:0;color:#dfe1ff;font-size:14.5px;max-width:30ch;margin-inline:auto;text-wrap:pretty}
+.ov img{width:auto;max-width:70%;height:min(27vh,210px);object-fit:contain;margin:0 auto;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;border-radius:999px;min-height:48px;padding:0 26px;transition:transform .12s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.go{background:#FAFA1B;color:#0E0F2B;box-shadow:0 6px 0 #B8B800,0 10px 20px rgba(0,0,0,.35);font-size:17px}
+.btn.go:hover{background:#fff95a}
+.btn.alt{background:#2D2DFF;color:#fff}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.legend{display:flex;gap:14px;justify-content:center;font-size:13px;color:#dfe1ff}
+.legend b{color:#FAFA1B}.legend .bad{color:#ff8a8c}
+#tools{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+#tools button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(11,11,69,.6);color:#fff;font-size:18px;cursor:pointer}
+#tools button:focus-visible{outline:3px solid #FAFA1B}
+.rec{font-weight:800;color:#FAFA1B}
+</style></head><body>
+<div id="wrap"><div id="box">
+<canvas id="cv" aria-label="Jogo Kankão na Obra. Arraste para os lados ou use as setas do teclado para mover o carrinho."></canvas>
+<div id="tools" hidden><button id="snd" type="button" aria-label="Som ligado" title="Som">🔊</button><button id="pause" type="button" aria-label="Pausar" title="Pausar">⏸</button></div>
+<section id="ovStart" class="ov" aria-labelledby="t1">
+<img src="/img/mascote/poses/carrinho-de-mao.webp" alt="Kankão empurrando um carrinho de mão com cimento e tijolos" width="395" height="506">
+<h1 id="t1">Kankão na Obra<small>Toca do Kankão · Monsenhor Tabosa – CE</small></h1>
+<p>Pegue os materiais com o carrinho de mão, faça combos e suba o prédio. Desvie dos <b style="color:#ff8a8c">pregos</b>!</p>
+<div class="legend"><span><b>Tijolo</b> +10</span><span><b>Cimento</b> +15</span><span><b>Tinta</b> +20</span><span><b>Martelo</b> +25</span></div>
+<div class="legend"><span>🧲 ímã</span><span>🛡 escudo</span><span>⏱ lento</span><span>★ ×2</span><span class="bad">prego −1 ♥</span></div>
+<div class="rec" id="recStart"></div>
+<div class="row"><button class="btn go" id="play" type="button">Jogar</button></div>
+<p style="font-size:12.5px">Arraste na tela, use o mouse ou as setas ← →.</p>
+<a href="/jogo" style="color:#dfe1ff;font-size:13px">← Voltar ao Arremesso do Kankão</a>
+</section>
+<section id="ovPause" class="ov" hidden aria-label="Jogo pausado"><h1>Pausado</h1><div class="row"><button class="btn go" id="resume" type="button">Continuar</button></div></section>
+<section id="ovEnd" class="ov" hidden aria-labelledby="t2">
+<img id="endImg" src="/img/mascote/comemorando.webp" alt="" width="640" height="697">
+<h1 id="t2">Fim de obra!<small id="endScore"></small></h1>
+<div class="legend" id="endStats"></div><p id="endMsg"></p><div class="rec" id="recEnd"></div><div class="legend" id="topEnd"></div>
+<div class="row"><button class="btn go" id="again" type="button">Jogar de novo</button><a class="btn alt" id="wa" href="https://wa.me/" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none;background:#1FAF5A">Desafiar no WhatsApp</a><a class="btn alt" href="/" style="display:grid;place-items:center;text-decoration:none">Ver a loja</a></div>
+</section>
+</div></div>
+<script src="/js/obra.js"></script>
+</body></html>

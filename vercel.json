@@ -7,7 +7,7 @@
     "api/index.mjs": {
       "maxDuration": 60,
       "memory": 1024,
-      "includeFiles": "{server/views/**,public/admin.html,public/mascote-lab.html,public/jogo.html,public/dist/manifest.json}"
+      "includeFiles": "{server/views/**,public/admin.html,public/mascote-lab.html,public/jogo.html,public/obra.html,public/dist/manifest.json}"
     }
   },
   "rewrites": [
@@ -17,6 +17,14 @@
     },
     {
       "source": "/mascote-lab",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/jogo-obra",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/arremesso",
       "destination": "/api/index"
     },
     {

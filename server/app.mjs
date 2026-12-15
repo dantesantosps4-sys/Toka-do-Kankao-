@@ -628,8 +628,10 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="cano
   // Central de validação das animações 3D (sem índice); WASM do decodificador de malha exige 'wasm-unsafe-eval' só aqui
   const labHtml = () => fs.readFileSync(path.join(PUB, 'mascote-lab.html'), 'utf8').replace('<!--ASSETS-->', `<script type="module" src="${manifest ? manifest['mascote-lab.js'] : '/js/mascote-lab.js'}"></script>`);
   app.get('/mascote-lab', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"); res.type('html').send(labHtml()); });
-  // Jogo "Kankão na Obra" (canvas puro, sem rede)
+  // Jogos: /jogo = "Arremesso do Kankão" (principal); /jogo-obra = "Kankão na Obra" (canvas puro, sem rede)
   app.get('/jogo', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=300'); res.type('html').send(fs.readFileSync(path.join(PUB, 'jogo.html'), 'utf8')); });
+  app.get('/jogo-obra', (req, res) => { res.setHeader('Cache-Control', 'public, max-age=300'); res.type('html').send(fs.readFileSync(path.join(PUB, 'obra.html'), 'utf8')); });
+  app.get('/arremesso', (req, res) => res.redirect(301, '/jogo'));
   app.get('/admin', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(adminHtml); });
   app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /mascote-lab\nDisallow: /api/\nDisallow: /catalogo/\nDisallow: /c/\nDisallow: /carrinho\nDisallow: /conformidade\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
   app.get('/sitemap.xml', wrap(async (req, res) => {
