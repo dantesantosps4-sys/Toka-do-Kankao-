@@ -36,9 +36,9 @@
 
   // Cenários por fase (fundo procedural; se existirem fotos em /img/cenarios/N.webp elas entram no horizonte)
   const THEMES = [
-    { kind: 'com', sky: ['#7fb5e6', '#d8e6f2'], road: '#5a5560', side: '#9c8b78', bd: ['#f2efe6', '#e9e1cf', '#d9d4c6'], win: '#7b8aa0' },
+    { kind: 'com', cloud: 1, sky: ['#8fa0b4', '#dfe4ea'], road: '#5a5560', side: '#9c8b78', bd: ['#f2efe6', '#e9e1cf', '#d9d4c6'], win: '#7b8aa0' },
     { kind: 'res', sky: ['#5aa0ea', '#cfe6fa'], road: '#605c58', side: '#a89a82', bd: ['#e8c870', '#f0d890', '#e3b85c'], win: '#fff', sun: true },
-    { kind: 'pra', sky: ['#7fb5e6', '#e6eef5'], road: '#6a6660', side: '#b8a890', bd: ['#f5efdc', '#ece3c8', '#fffaf0'], win: '#6a4a2e' },
+    { kind: 'pra', cloud: 1, sky: ['#8c9db2', '#e2e7ee'], road: '#6a6660', side: '#b8a890', bd: ['#f5efdc', '#ece3c8', '#fffaf0'], win: '#6a4a2e' },
     { kind: 'com', sky: ['#ff8a4a', '#ffd9a0'], road: '#54453c', side: '#8a6e5a', bd: ['#f0d8c0', '#e8c8a8', '#e0b890'], win: '#ffe27a', sun: true },
     { kind: 'res', sky: ['#0b0b45', '#2d2d9a'], road: '#2b2b40', side: '#45456a', bd: ['#b89850', '#a88a48', '#9a7c40'], win: '#ffe27a', night: true }
   ];
@@ -116,8 +116,50 @@
     const g = ctx.createLinearGradient(0, 0, 0, HZ + 30); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, HZ + 30);
     const ph = photos[S.stage % THEMES.length]; if (ph) { const k = Math.max(W / ph.naturalWidth, (HZ + 30) / ph.naturalHeight); ctx.drawImage(ph, (W - ph.naturalWidth * k) / 2, HZ + 30 - ph.naturalHeight * k, ph.naturalWidth * k, ph.naturalHeight * k); return; }
     if (th.sun) { ctx.fillStyle = 'rgba(255,240,170,.9)'; ctx.beginPath(); ctx.arc(270, 70, 30, 0, 7); ctx.fill(); }
+    if (th.cloud) for (let i = 0; i < 7; i++) { const x = ((i * 97 - S.dist * .01) % 460 + 460) % 460 - 50, y = 30 + (i * 37) % 110; ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.7)' : 'rgba(95,105,122,.35)'; ctx.beginPath(); ctx.ellipse(x, y, 70, 22, 0, 0, 7); ctx.ellipse(x + 40, y + 8, 55, 18, 0, 0, 7); ctx.fill(); }
     if (th.night) { ctx.fillStyle = '#fff'; for (let i = 0; i < 26; i++) ctx.fillRect((i * 83) % W, (i * 47) % 140, 1.6, 1.6); ctx.fillStyle = '#fffbd0'; ctx.beginPath(); ctx.arc(70, 60, 20, 0, 7); ctx.fill(); }
     ctx.fillStyle = th.night ? '#16165a' : 'rgba(80,110,160,.4)'; ctx.beginPath(); ctx.moveTo(0, HZ + 4); for (let x = 0; x <= W; x += 18) ctx.lineTo(x, HZ - 34 + Math.sin((x + S.dist * .01) / 50) * 20); ctx.lineTo(W, HZ + 4); ctx.fill();
+  }
+  // Marcos do cenário (ilustrações próprias inspiradas nos pontos reais; origem = canto inferior esquerdo, y negativo para cima)
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  function lojaKankao() { // largura 200
+    R(0, -200, 200, 120, '#efeee8'); ctx.strokeStyle = 'rgba(120,130,140,.35)'; ctx.lineWidth = .6; for (let x = 0; x <= 200; x += 8) { ctx.beginPath(); ctx.moveTo(x, -200); ctx.lineTo(x, -80); ctx.stroke(); } for (let y = -200; y <= -80; y += 8) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(200, y); ctx.stroke(); }
+    R(14, -192, 26, 18, '#f7f7f5'); R(14, -192, 26, 3, '#aab'); R(18, -186, 18, 8, '#cfd4d8'); R(60, -196, 120, 10, '#d9dbd6'); // ar-condicionado e platibanda
+    R(-6, -124, 212, 64, '#2538c4'); R(-6, -124, 212, 3, '#5566e0'); R(-6, -63, 212, 3, '#16227f');
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = 'italic 900 24px Montserrat,system-ui,sans-serif'; ctx.fillText('TOCA', 22, -92);
+    ctx.strokeStyle = '#e0453a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(98, -88); ctx.lineTo(128, -108); ctx.lineTo(160, -96); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'italic 900 30px Montserrat,system-ui,sans-serif'; ctx.fillText('KANKÃO', 34, -70);
+    ctx.strokeStyle = '#f2c400'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(16, -66); ctx.quadraticCurveTo(100, -72, 176, -76); ctx.stroke();
+    ctx.fillStyle = '#f2d000'; ctx.font = 'italic 800 9px Montserrat,system-ui,sans-serif'; ctx.fillText('Tudo para construção', 48, -57);
+    R(0, -56, 200, 56, '#16161c'); // vão
+    for (let i = 0; i < 4; i++) R(24 + i * 14, -52, 12, 40 + (i % 2) * 6, '#e8e1d2'); // porcelanatos à esquerda
+    R(120, -40, 22, 38, '#e0701c'); R(146, -34, 18, 32, '#e0701c'); // equipamentos laranja
+    for (let i = 0; i < 6; i++) R(170 + i * 2, -50 + i * 8, 26 - i * 3, 5, '#9a9aa2'); // escada
+    for (const x of [0, 92, 180]) { R(x, -58, 20, 58, '#f4f4f2'); ctx.strokeStyle = '#c8ccd0'; ctx.lineWidth = .6; for (let y = -58; y < 0; y += 7) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 20, y); ctx.stroke(); } }
+    R(0, 0, 200, 8, '#b9b4aa'); // calçada
+    R(94, -218, 11, 224, '#8e8c86'); R(70, -206, 60, 5, '#7a7872'); R(88, -176, 24, 30, '#a9a8a2'); R(85, -170, 30, 5, '#6a6a66'); // poste e transformador
+    ctx.strokeStyle = 'rgba(20,20,30,.7)'; ctx.lineWidth = 1; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(0, -214 + k * 4); ctx.quadraticCurveTo(100, -200 + k * 3, 200, -216 + k * 5); ctx.stroke(); }
+    R(84, -2, 20, 22, '#c9b690'); // saco de cimento
+    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(30, 14, 7, 0, 7); ctx.arc(58, 14, 7, 0, 7); ctx.fill(); R(32, -2, 26, 12, '#c0392b'); R(36, -14, 8, 12, '#2d6fd0'); R(40, -22, 16, 10, '#2d6fd0'); // moto com galões
+    R(130, 0, 70, 22, '#14141a'); R(150, -8, 44, 10, '#14141a'); ctx.fillStyle = '#9ab'; ctx.fillRect(156, -6, 30, 6); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(152, 22, 9, 0, 7); ctx.fill(); // carro preto
+  }
+  function igrejaMatriz() { // largura 190
+    R(70, -78, 120, 78, '#f3ecd6'); R(70, -84, 120, 6, '#e6dec4'); R(70, -78, 120, 2, '#d8cfb4');
+    R(84, -50, 30, 50, '#e9e0c6'); ctx.fillStyle = '#e9e0c6'; ctx.beginPath(); ctx.arc(99, -50, 15, Math.PI, 0); ctx.fill(); R(90, -44, 18, 44, '#5a3a24'); ctx.fillStyle = '#5a3a24'; ctx.beginPath(); ctx.arc(99, -44, 9, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(160, -46, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#3f8f3a'; ctx.beginPath(); ctx.arc(160, -46, 5, 0, 7); ctx.fill(); R(126, -34, 10, 22, '#5a3a24');
+    R(34, -176, 58, 176, '#f1e9d0'); R(34, -176, 6, 176, '#e2d9be'); R(86, -176, 6, 176, '#e2d9be'); // torre
+    R(40, -236, 46, 62, '#f1e9d0'); for (const x of [46, 66]) { ctx.fillStyle = '#3c3a34'; ctx.beginPath(); ctx.moveTo(x, -190); ctx.lineTo(x, -216); ctx.arc(x + 7, -216, 7, Math.PI, 0); ctx.lineTo(x + 14, -190); ctx.fill(); } R(50, -214, 8, 14, '#4a9a5a');
+    ctx.fillStyle = '#f6f0dc'; ctx.beginPath(); ctx.moveTo(36, -236); ctx.lineTo(63, -310); ctx.lineTo(90, -236); ctx.fill(); ctx.strokeStyle = '#d8cfb4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(63, -310); ctx.lineTo(56, -236); ctx.moveTo(63, -310); ctx.lineTo(70, -236); ctx.stroke();
+    R(62, -338, 3, 30, '#f6f0dc'); R(55, -328, 17, 3, '#f6f0dc'); ctx.fillStyle = '#777'; ctx.beginPath(); ctx.arc(40, -226, 4, 0, 7); ctx.arc(86, -226, 4, 0, 7); ctx.fill();
+    for (let i = 0; i < 3; i++) R(20 - i * 4, -4 * (i + 1) + 4, 150 + i * 8 + 40, 4, i % 2 ? '#b98a6a' : '#cfa88a'); // degraus
+    ctx.fillStyle = '#3f8f3a'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(178 + (k % 2) * 8, -30 - k * 8, 8, 20, k * .5 - .6, 0, 7); ctx.fill(); }
+  }
+  function casaVeranda() { // largura 180
+    R(0, -46, 180, 46, '#efdfa2'); R(0, -50, 180, 5, '#d6d3c8'); R(110, -42, 50, 42, '#e8ecef'); ctx.strokeStyle = '#c7ccd0'; ctx.lineWidth = .8; for (let x = 114; x < 160; x += 5) { ctx.beginPath(); ctx.moveTo(x, -42); ctx.lineTo(x, 0); ctx.stroke(); } R(8, -16, 22, 16, '#6d9fb8');
+    R(16, -130, 148, 80, '#f0d46e'); R(20, -92, 140, 5, '#f7f7f7'); // varanda
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = '#fbf8ea'; ctx.beginPath(); ctx.moveTo(24 + i * 46, -92); ctx.lineTo(24 + i * 46, -112); ctx.arc(46 + i * 46, -112, 22, Math.PI, 0); ctx.lineTo(68 + i * 46, -92); ctx.fill(); R(32 + i * 46, -108, 28, 16, '#f3f3f3'); ctx.strokeStyle = '#444'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(46 + i * 46, -108); ctx.lineTo(46 + i * 46, -92); ctx.stroke(); }
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; for (let x = 20; x < 160; x += 6) { ctx.beginPath(); ctx.moveTo(x, -92); ctx.lineTo(x, -76); ctx.stroke(); } R(20, -80, 140, 2, '#fff');
+    ctx.fillStyle = '#c0553a'; ctx.beginPath(); ctx.moveTo(8, -128); ctx.lineTo(40, -158); ctx.lineTo(150, -158); ctx.lineTo(176, -128); ctx.fill(); ctx.strokeStyle = '#9c3f28'; ctx.lineWidth = 1; for (let y = -126; y > -158; y -= 5) { ctx.beginPath(); ctx.moveTo(10 + (-128 - y) * .9, y); ctx.lineTo(174 - (-128 - y) * .9, y); ctx.stroke(); }
   }
   function tree(x, base, s, c) { ctx.fillStyle = '#5a4630'; ctx.fillRect(x - 3 * s, base - 50 * s, 6 * s, 50 * s); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, base - 70 * s, 30 * s, 0, 7); ctx.arc(x - 20 * s, base - 55 * s, 20 * s, 0, 7); ctx.arc(x + 20 * s, base - 55 * s, 20 * s, 0, 7); ctx.fill(); }
   function palm(x, base, s) { ctx.fillStyle = '#8a8a86'; ctx.fillRect(x - 5 * s, base - 150 * s, 10 * s, 150 * s); ctx.strokeStyle = '#2f7a3a'; ctx.lineWidth = 5 * s; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x, base - 150 * s); ctx.quadraticCurveTo(x + k * 22 * s, base - 185 * s, x + k * 34 * s, base - 140 * s); ctx.stroke(); } }
@@ -127,7 +169,9 @@
       const z = i * seg - off + 20, idx = i + Math.floor(S.dist / seg), r = Math.abs(Math.sin(idx * 12.9898 + side * 7.1) * 43758.5453) % 1; if (z > ZMAX || z < -35) continue;
       const s = sc(z), bw = (100 + r * 40) * s, bh = (110 + r * 90) * s, base = sy(z), x0 = side < 0 ? W / 2 - 2.0 * LW * s - bw : W / 2 + 2.0 * LW * s, col = th.bd[(r * 10 | 0) % th.bd.length];
       ctx.globalAlpha = Math.min(1, (ZMAX - z) / 300);
-      if (th.kind === 'com') {
+      const lmk = th.kind === 'com' ? (side > 0 && idx % 5 === 0 ? [lojaKankao, 200] : null) : th.kind === 'pra' ? (side > 0 && idx % 4 === 0 ? [igrejaMatriz, 190] : null) : (idx % 3 === (side > 0 ? 0 : 1) ? [casaVeranda, 180] : null);
+      if (lmk) { const [fn, w] = lmk, k = 1.15, lx = side < 0 ? W / 2 - 1.75 * LW * s - w * k * s : W / 2 + 1.75 * LW * s; ctx.save(); ctx.translate(lx, base); ctx.scale(s * k, s * k); fn(); ctx.restore(); }
+      else if (th.kind === 'com') {
         const loja = side > 0 && idx % 6 === 0, gh = 52 * s;
         ctx.fillStyle = col; ctx.fillRect(x0, base - bh, bw, bh); // fachada
         ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x0, base - bh, bw, 4 * s);
