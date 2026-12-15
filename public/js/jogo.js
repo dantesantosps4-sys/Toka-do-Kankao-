@@ -35,7 +35,7 @@
   let VW = 800, CH = 400, kk = 1, G = null, lastT = 0, gp = 150;
   function newRun() {
     const st = stats();
-    return { phase: 'aim1', t: 0, ang: 55, m: 0, perfect: false, bx: 0, by: 0, vx: 0, vy: 0, a: 0, w: 0, sq: 0, charges: st.charges, st,
+    return { phase: 'aim1', t: 0, ang: 72, m: 0, perfect: false, bx: 0, by: 0, vx: 0, vy: 0, a: 0, w: 0, sq: 0, charges: st.charges, st,
       objs: [], genX: 520, fx: [], trail: [], coins: 0, pops: 0, bounces: 0, maxAlt: 0, restT: 0, boostT: 0, shake: 0, recoil: 0, signs: 0,
       cam: { x: -100, y: 0, z: 1 }, flightT: 0, bonusPerfect: 0, hiPop: false, speed: 0 };
   }
@@ -98,7 +98,7 @@
     const st = G.st, a = G.ang * Math.PI / 180, perfect = G.m >= .86;
     const sp = st.vmax * (.38 + .62 * G.m) * (perfect ? 1.07 : 1);
     G.perfect = perfect; G.bonusPerfect = perfect ? 10 : 0;
-    G.bx = Math.cos(a) * 66; G.by = 52 + Math.sin(a) * 66; G.vx = Math.cos(a) * sp; G.vy = Math.sin(a) * sp; G.w = rnd(5, 9) * (Math.random() < .5 ? -1 : 1);
+    G.bx = Math.cos(a) * 66; G.by = 52 + Math.sin(a) * 66; G.vx = Math.cos(a) * sp; G.vy = Math.sin(a) * sp * 1.12; G.w = rnd(5, 9) * (Math.random() < .5 ? -1 : 1);
     G.phase = 'fly'; G.recoil = 1; sfx.boom(); shake(.9);
     for (let i = 0; i < 20; i++) part(G.bx, G.by, Math.cos(a) * rnd(60, 300) + rnd(-60, 60), Math.sin(a) * rnd(60, 300) + rnd(-60, 60), pickOf(['#fff', '#cfd3ee', '#FAFA1B', '#ff9d3d']), rnd(.4, .8), rnd(4, 9));
     for (let i = 0; i < 7; i++) puff(G.bx - Math.cos(a) * 10 + rnd(-10, 10), G.by + rnd(-10, 10), rnd(14, 26), '#dfe3f5', rnd(.6, 1));
@@ -158,7 +158,7 @@
   function update(dt) {
     G.t += dt;
     const c = G.cam, ph = G.phase;
-    if (ph === 'aim1') G.ang = 25 + 55 * tri(G.t * .62);
+    if (ph === 'aim1') G.ang = 58 + 31 * tri(G.t * .62);
     else if (ph === 'aim2') G.m = tri(G.t * .85 + .3);
     else if (ph === 'fly') {
       for (let i = 0; i < 2; i++) stepFly(dt / 2);
@@ -268,7 +268,7 @@
     // Kankão
     const ang = G.ang * Math.PI / 180, px = sx(0), py = sy(52);
     if (G.phase === 'aim1' || G.phase === 'aim2') {
-      if (G.phase === 'aim2') { const sp = G.st.vmax * (.38 + .62 * G.m), vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp; g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 1; i <= 26; i++) { const t = i * .1, x = Math.cos(ang) * 66 + vx * t, y = 52 + Math.sin(ang) * 66 + vy * t - .5 * GRAV * t * t; if (y < 0) break; g.beginPath(); g.arc(sx(x), sy(y), (3.6 - i * .08) * z, 0, 7); g.fill(); } }
+      if (G.phase === 'aim2') { const sp = G.st.vmax * (.38 + .62 * G.m), vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp * 1.12; g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 1; i <= 26; i++) { const t = i * .1, x = Math.cos(ang) * 66 + vx * t, y = 52 + Math.sin(ang) * 66 + vy * t - .5 * GRAV * t * t; if (y < 0) break; g.beginPath(); g.arc(sx(x), sy(y), (3.6 - i * .08) * z, 0, 7); g.fill(); } }
       drawBuddy(g, px + Math.cos(ang) * 46 * z, py - Math.sin(ang) * 46 * z, -ang + 1.5708, z * .9, 1, 1);
     } else {
       const sp = G.speed, st = clamp(sp / 1900, 0, .3), sqx = 1 + st - G.sq * .5, sqy = 1 - st * .6 + G.sq * .6, bsx = sx(G.bx), bsy = sy(G.by);
