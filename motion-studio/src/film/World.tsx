@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, interpolate, random } from "remotion";
-import { C, W, H, K, S, dash, ProductCard, eo, eio, prog } from "./common";
+import { C, K, S, dash, ProductCard, eo, eio, prog, L as LAY, dims } from "./common";
 import { FONT } from "../lib/theme";
 import { U, UT, C30, OX, OY, PLOT, WALL_H, COURSE, OPEN, SEGS, RING, RING_LEN, ringPoint, INNER, makeBricks } from "./plan.js";
 
@@ -11,10 +11,11 @@ const BR_END = K("tijolo") + 112 + 9;
 
 // matriz do plano do chão: interpola vista de topo → isométrica
 export const mat = (p: number, pan: [number, number]) => {
-  const a0 = UT, b0 = 0, c0 = 0, d0 = UT, e0 = 640 - 6 * UT + pan[0], f0 = 360 - 4 * UT + pan[1];
-  const a1 = C30 * U, b1 = 0.5 * U, c1 = -C30 * U, d1 = 0.5 * U, e1 = OX - 2 * C30 * U, f1 = OY - 5 * U;
+  const v = LAY.v, ut = v ? 46 : UT, u = v ? 30 : U, ox = v ? 360 : OX, oy = v ? 560 : OY, cy0 = v ? 620 : 360;
+  const a0 = ut, b0 = 0, c0 = 0, d0 = ut, e0 = ox - 6 * ut + pan[0], f0 = cy0 - 4 * ut + pan[1];
+  const a1 = C30 * u, b1 = 0.5 * u, c1 = -C30 * u, d1 = 0.5 * u, e1 = ox - 2 * C30 * u, f1 = oy - 5 * u;
   const L = (x: number, y: number) => x + (y - x) * p;
-  return { a: L(a0, a1), b: L(b0, b1), c: L(c0, c1), d: L(d0, d1), e: L(e0, e1), f: L(f0, f1), zk: U * p };
+  return { a: L(a0, a1), b: L(b0, b1), c: L(c0, c1), d: L(d0, d1), e: L(e0, e1), f: L(f0, f1), zk: u * p };
 };
 export type M = ReturnType<typeof mat>;
 export const P = (m: M, x: number, y: number, z = 0): [number, number] => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f - z * m.zk];
@@ -23,9 +24,10 @@ export const pts = (m: M, arr: [number, number, number][]) => arr.map(([x, y, z]
 const Stroke = ({ id, ...r }: any) => <path {...r} />;
 
 export const World: React.FC<{ f: number }> = ({ f }) => {
+  const { W, H } = dims(); const v = LAY.v;
   // câmera: viagem pelo terreno, mergulho no tilt, subida acompanhando as paredes
   const tilt = prog(f, TILT0, TILT1, eio);
-  const pan: [number, number] = [interpolate(f, [s2, s3], [150, -90], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: eio }) * (1 - tilt), 0];
+  const pan: [number, number] = [interpolate(f, [s2, s3], [v ? 70 : 150, v ? -70 : -90], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: eio }) * (1 - tilt), 0];
   const m = mat(tilt, pan);
   const camS = f < s3 ? 1 + 0.12 * prog(f, s2, s3) : 1.12 - 0.17 * prog(f, s3, s4) + 0.08 * prog(f, s4, s4 + 160) - 0.06 * prog(f, s4 + 200, s4e);
   const camY = -28 * prog(f, s4, s4 + 150, eio);
@@ -45,7 +47,7 @@ export const World: React.FC<{ f: number }> = ({ f }) => {
 
   return (
     <AbsoluteFill style={{ background: C.navy }}>
-      <div style={{ position: "absolute", inset: 0, transformOrigin: "640px 400px", transform: `translateY(${camY}px) scale(${camS})` }}>
+      <div style={{ position: "absolute", inset: 0, transformOrigin: v ? "360px 560px" : "640px 400px", transform: `translateY(${camY}px) scale(${camS})` }}>
         <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
           <defs>
             <pattern id="gravel" width="0.5" height="0.5" patternUnits="userSpaceOnUse"><rect width="0.5" height="0.5" fill="#3a2a20" /><circle cx="0.12" cy="0.14" r="0.07" fill="#9aa0a8" /><circle cx="0.36" cy="0.3" r="0.06" fill="#c3c6cc" /><circle cx="0.2" cy="0.42" r="0.05" fill="#7b8088" /></pattern>
@@ -78,7 +80,7 @@ export const World: React.FC<{ f: number }> = ({ f }) => {
             <path d={`M ${RING.map((p) => p.join(" ")).join(" L ")}`} fill="none" stroke={cured > 0.5 ? "#B7BCC7" : "#8E94A3"} strokeWidth={1.1} {...dash(pour)} />
             <path d={`M ${INNER[0].join(" ")} L ${INNER[1].join(" ")}`} fill="none" stroke={cured > 0.5 ? "#B7BCC7" : "#8E94A3"} strokeWidth={1.1} {...dash(pourI)} />
             {/* tipografia deitada no chão */}
-            <GroundText f={f} />
+            {!v && <GroundText f={f} />}
           </g>
           {/* estacas e linha de pedreiro */}
           {stakes.map(([x, y], i) => f >= stakeAt(i) && <Stake key={i} m={m} x={x} y={y} f={f - stakeAt(i)} />)}
@@ -89,11 +91,30 @@ export const World: React.FC<{ f: number }> = ({ f }) => {
           {f >= K("tijolo") - 30 && <Walls m={m} f={f} />}
         </svg>
         <div style={{ position: "absolute", left: 0, top: 0 }}>
-          <ProductCard f={f} at={K("cimento3")} slug="cimento-poty" title="Cimento POTY" sub="Todas as obras · 50 kg" x={880} y={150} w={230} rot={5} />
-          <ProductCard f={f} at={K("tijolo") + 40} slug="tijolo-furado" title="Tijolo furado" sub="Arimateia" x={96} y={330} w={220} rot={-5} accent={C.red} fromX={-400} />
+          <ProductCard f={f} at={K("cimento3")} slug="cimento-poty" title="Cimento POTY" sub="Todas as obras · 50 kg" x={v ? 470 : 880} y={v ? 698 : 150} w={v ? 160 : 230} rot={5} />
+          <ProductCard f={f} at={K("tijolo") + 40} slug="tijolo-furado" title="Tijolo furado" sub="Arimateia" x={v ? 60 : 96} y={v ? 698 : 330} w={v ? 160 : 220} rot={-5} accent={C.red} fromX={-400} />
         </div>
       </div>
+      {v && <HeadWord f={f} />}
     </AbsoluteFill>
+  );
+};
+
+// palavra gigante no alto do quadro (versão vertical): substitui o texto deitado no chão
+const HeadWord: React.FC<{ f: number }> = ({ f }) => {
+  const items = [
+    { txt: "TERRENO", a: K("terreno") - 4, b: K("terreno") + 30, hide: S.s3.start + 10 },
+    { txt: "FUNDAÇÃO", a: K("fundacao") - 2, b: K("fundacao") + 36, hide: S.s4.start - 8 },
+    { txt: "PAREDES", a: K("paredes") - 2, b: K("paredes") + 30, hide: S.s4.start + 190 },
+  ];
+  return (
+    <div style={{ position: "absolute", left: 0, top: 120, width: 720, textAlign: "center" }}>
+      {items.map((it) => {
+        const p = prog(f, it.a, it.b, eo); const o = (1 - prog(f, it.hide, it.hide + 16)) * (p > 0 ? 1 : 0);
+        if (o <= 0) return null;
+        return <div key={it.txt} style={{ position: "absolute", left: 0, width: 720, fontFamily: FONT, fontWeight: 900, fontSize: it.txt.length > 7 ? 112 : 128, lineHeight: 1, color: C.yellow, opacity: o, clipPath: `inset(0 ${(1 - p) * 100}% 0 0)`, letterSpacing: -2 }}>{it.txt}</div>;
+      })}
+    </div>
   );
 };
 

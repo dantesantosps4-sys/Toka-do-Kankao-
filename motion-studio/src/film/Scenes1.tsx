@@ -1,13 +1,15 @@
 import React from "react";
 import { AbsoluteFill, Img, random, staticFile } from "remotion";
-import { C, W, H, K, S, dash, ProductCard, eo, eio, prog } from "./common";
+import { C, K, S, dash, ProductCard, eo, eio, prog, L, dims } from "./common";
 import { FONT } from "../lib/theme";
 
 const BPLINE = "rgba(243,239,228,";
 
 // ───────── S1 · planta baixa desenhada sobre papel de projeto ─────────
 export const Scene1: React.FC<{ f: number }> = ({ f }) => {
-  const PX = 636, PY = 176, k = 44;
+  const { W, H } = dims(); const v = L.v;
+  const PX = v ? 84 : 636, PY = v ? 520 : 176, k = v ? 46 : 44;
+  const stX = v ? 48 : 832, stY = v ? 398 : 622;
   const X = (x: number) => PX + x * k, Y = (y: number) => PY + y * k;
   const guide = prog(f, 14, 80, eio), walls = prog(f, K("risco") + 2, K("risco") + 52, eio), inner = prog(f, K("risco") + 30, K("risco") + 70, eio);
   const gaps = prog(f, K("planta") + 6, K("planta") + 30, eo), cotas = prog(f, K("medidas") - 4, K("medidas") + 36, eio);
@@ -16,12 +18,12 @@ export const Scene1: React.FC<{ f: number }> = ({ f }) => {
   const line = (t: number, a: number, b: number) => prog(f, a + t * 0, b);
   const heads = ["Toda obra", "começa com", "uma ideia."];
   const stroke = { stroke: C.paper, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
-  const sc = 1 + 3.2 * grow * grow;
+  const sc = 1 + (v ? 3.9 : 3.2) * grow * grow;
   return (
     <AbsoluteFill style={{ background: C.bp }}>
       <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
-        {Array.from({ length: 65 }).map((_, i) => <line key={"v" + i} x1={i * 20} x2={i * 20} y1={0} y2={H} stroke={BPLINE + (i % 5 ? 0.07 : 0.16) + ")"} strokeWidth={1} />)}
-        {Array.from({ length: 37 }).map((_, i) => <line key={"h" + i} y1={i * 20} y2={i * 20} x1={0} x2={W} stroke={BPLINE + (i % 5 ? 0.07 : 0.16) + ")"} strokeWidth={1} />)}
+        {Array.from({ length: Math.ceil(W / 20) + 1 }).map((_, i) => <line key={"v" + i} x1={i * 20} x2={i * 20} y1={0} y2={H} stroke={BPLINE + (i % 5 ? 0.07 : 0.16) + ")"} strokeWidth={1} />)}
+        {Array.from({ length: Math.ceil(H / 20) + 1 }).map((_, i) => <line key={"h" + i} y1={i * 20} y2={i * 20} x1={0} x2={W} stroke={BPLINE + (i % 5 ? 0.07 : 0.16) + ")"} strokeWidth={1} />)}
         {/* linhas-guia de lápis */}
         <g opacity={0.5 * (1 - walls * 0.7)}>
           <path d={`M ${X(-1.5)} ${Y(0)} H ${X(13.5)} M ${X(-1.5)} ${Y(8)} H ${X(13.5)} M ${X(0)} ${Y(-1.5)} V ${Y(9.5)} M ${X(12)} ${Y(-1.5)} V ${Y(9.5)}`} strokeWidth={1.2} strokeDasharray="10 7" {...stroke} opacity={guide} />
@@ -54,20 +56,20 @@ export const Scene1: React.FC<{ f: number }> = ({ f }) => {
         </g>
         {/* selo / carimbo de projeto */}
         <g opacity={prog(f, 28, 52, eo)}>
-          <rect x={832} y={622} width={376} height={66} fill="none" stroke={C.paper} strokeWidth={2} />
-          <line x1={904} x2={904} y1={622} y2={688} stroke={C.paper} strokeWidth={2} />
+          <rect x={stX} y={stY} width={376} height={66} fill="none" stroke={C.paper} strokeWidth={2} />
+          <line x1={stX + 72} x2={stX + 72} y1={stY} y2={stY + 66} stroke={C.paper} strokeWidth={2} />
         </g>
       </svg>
-      <div style={{ position: "absolute", left: 838, top: 625, width: 60, height: 60, opacity: prog(f, 34, 54, eo) }}>
+      <div style={{ position: "absolute", left: stX + 6, top: stY + 3, width: 60, height: 60, opacity: prog(f, 34, 54, eo) }}>
         <Img src={staticFile("img/logo.png")} style={{ width: 58, height: 58, margin: "1px 0" }} />
       </div>
-      <div style={{ position: "absolute", left: 916, top: 626, fontFamily: FONT, color: C.paper, opacity: prog(f, 38, 58, eo) }}>
+      <div style={{ position: "absolute", left: stX + 84, top: stY + 4, fontFamily: FONT, color: C.paper, opacity: prog(f, 38, 58, eo) }}>
         <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: 1 }}>PLANTA ILUSTRATIVA</div>
         <div style={{ fontWeight: 500, fontSize: 14, opacity: 0.85, marginTop: 4 }}>Toca do Kankão · 12,00 × 8,00 m</div>
         <div style={{ fontWeight: 500, fontSize: 13, opacity: 0.6, marginTop: 3 }}>Monsenhor Tabosa · CE</div>
       </div>
       {/* manchete integrada à folha */}
-      <div style={{ position: "absolute", left: 64, top: 96, fontFamily: FONT, fontWeight: 900, fontSize: 70, lineHeight: 1.04, color: C.paper }}>
+      <div style={{ position: "absolute", left: v ? 48 : 64, top: v ? 96 : 96, fontFamily: FONT, fontWeight: 900, fontSize: v ? 88 : 70, lineHeight: 1.04, color: C.paper }}>
         {heads.map((t, i) => {
           const p = prog(f, 14 + i * 12, 40 + i * 12, eo);
           const last = i === 2;
@@ -93,6 +95,19 @@ export const Scene1: React.FC<{ f: number }> = ({ f }) => {
 export const BrickWipe: React.FC<{ f: number; at: number; dur?: number }> = ({ f, at, dur = 30 }) => {
   const p = prog(f, at - dur / 2, at + dur / 2, eio);
   if (p <= 0 || p >= 1) return null;
+  if (L.v) {
+    // vertical: o tijolo furado sobe atravessando a tela
+    const y = 1900 - p * 3800;
+    const holes = [0, 1].flatMap((c) => [0, 1, 2].map((r) => ({ c, r })));
+    return (
+      <AbsoluteFill style={{ pointerEvents: "none", overflow: "hidden" }}>
+        <div style={{ position: "absolute", left: -30, top: y, width: 780, height: 1800, background: "linear-gradient(90deg,#F06A3A,#D14A27 60%,#BF3F20)", boxShadow: "0 -30px 60px rgba(11,11,69,.35), 0 0 0 6px #F3EFE4 inset" }}>
+          {holes.map(({ c, r }) => <div key={c + "-" + r} style={{ position: "absolute", left: 70 + c * 350, top: 130 + r * 560, width: 290, height: 400, background: C.navy, borderRadius: 14, boxShadow: "inset 10px 12px 0 rgba(0,0,0,.35)" }} />)}
+          <div style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 3px,transparent 3px 11px)" }} />
+        </div>
+      </AbsoluteFill>
+    );
+  }
   const x = -1900 + p * 3800;
   const holes = [0, 1, 2].flatMap((c) => [0, 1].map((r) => ({ c, r })));
   return (
@@ -128,7 +143,10 @@ const WORDS = [
   { t: "NUM SÓ LUGAR", a: () => K("piso") + 34, c: C.yellow },
 ];
 
+// posições dos cartões na versão vertical (4 cartões em zigue-zague; o porcelanato fica só no 16:9)
+const CARDS_V = [{ x: 40, y: 60 }, { x: 400, y: 170 }, { x: 40, y: 380 }, { x: 400, y: 490 }];
 export const Scene5: React.FC<{ f: number }> = ({ f }) => {
+  const { W, H } = dims(); const v = L.v;
   const s = S.s5.start, g = f - s;
   const push = 1 + 0.07 * prog(f, s, s + S.s5.dur);
     return (
@@ -136,17 +154,20 @@ export const Scene5: React.FC<{ f: number }> = ({ f }) => {
       <div style={{ position: "absolute", inset: 0, transform: `scale(${push})`, transformOrigin: "50% 45%" }}>
         {PANELS.map((p, i) => {
           const rise = 1;
-          return <div key={p.name} style={{ position: "absolute", left: i * 256, top: 0, width: 257, height: H, transform: `translateY(${(1 - rise) * -H + Math.sin((g + i * 17) / 40) * 6}px)`, ...p.css }} />;
+          const wob = Math.sin((g + i * 17) / 40) * 6;
+          return v
+            ? <div key={p.name} style={{ position: "absolute", top: i * 256, left: 0, height: 257, width: W, transform: `translateX(${(1 - rise) * -W + wob}px)`, ...p.css }} />
+            : <div key={p.name} style={{ position: "absolute", left: i * 256, top: 0, width: 257, height: H, transform: `translateY(${(1 - rise) * -H + wob}px)`, ...p.css }} />;
         })}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(11,11,69,.0) 40%,rgba(11,11,69,.82) 86%)" }} />
-        {CARDS.map((c) => <ProductCard key={c.slug} f={f} at={c.at()} slug={c.slug} title={c.title} sub={c.sub} x={c.x} y={c.y} w={216} rot={c.rot} accent={c.accent} fromX={0} />)}
+        {CARDS.slice(0, v ? 4 : 5).map((c, i) => <ProductCard key={c.slug} f={f} at={c.at()} slug={c.slug} title={c.title} sub={c.sub} x={v ? CARDS_V[i].x : c.x} y={v ? CARDS_V[i].y : c.y} w={v ? 210 : 216} rot={c.rot} accent={c.accent} fromX={0} />)}
       </div>
       {/* tipografia cinética: a palavra falada ocupa a faixa inferior */}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 28, height: 150, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: v ? 290 : 28, height: v ? 190 : 150, overflow: "hidden" }}>
         {WORDS.map((w, i) => {
           const a = w.a(), inn = prog(f, a, a + 14, eo), out = i < WORDS.length - 1 ? prog(f, WORDS[i + 1].a(), WORDS[i + 1].a() + 8) : 0;
           if (f < a || out >= 1) return null;
-          return <div key={w.t} style={{ position: "absolute", left: 60, bottom: 0, fontFamily: FONT, fontWeight: 900, fontSize: 138, lineHeight: 1, color: w.c, transform: `translateY(${(1 - inn) * 150 + out * -150}px)`, letterSpacing: -2 }}>{w.t}</div>;
+          return <div key={w.t} style={{ position: "absolute", left: v ? 40 : 60, bottom: 0, fontFamily: FONT, fontWeight: 900, fontSize: v ? (w.t.length > 10 ? 68 : w.t.length > 8 ? 90 : 112) : 138, lineHeight: 1, color: w.c, transform: `translateY(${(1 - inn) * 150 + out * -150}px)`, letterSpacing: -2 }}>{w.t}</div>;
         })}
       </div>
     </AbsoluteFill>
@@ -155,6 +176,7 @@ export const Scene5: React.FC<{ f: number }> = ({ f }) => {
 
 // ───────── inundação de tinta azul (S5 → S6) ─────────
 export const PaintFlood: React.FC<{ f: number; at: number; dur?: number }> = ({ f, at, dur = 36 }) => {
+  const { W, H } = dims();
   const p = prog(f, at, at + dur, eio);
   if (p <= 0 || f > at + dur + 8) return null;
   const y = H - p * (H + 90);

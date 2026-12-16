@@ -8,6 +8,9 @@ export const K = (k: keyof typeof T.kw) => T.kw[k] as number;
 export const S = T.scenes;
 export const C = { navy: "#0B0B45", bp: "#1A22B5", bp2: "#121A8A", blue: "#2D2DFF", yellow: "#FAFA1B", red: "#E03A3E", paper: "#F3EFE4", soil: "#7B5A3C", soil2: "#5E4430", concrete: "#A8AFBC", steel: "#C9CFD8", brick: ["#E4572E", "#D14A27", "#F06A3A", "#BF3F20", "#E8633A"], wood: "#C58B52", glass: "#BFE3FF", orange: "#FF7A3D" };
 export const W = 1280, H = 720;
+// layout: a mesma animação, recomposta para 16:9 (1280×720) ou 9:16 (720×1280). Definido por <Film vertical/> antes das cenas renderizarem.
+export const L = { v: false };
+export const dims = () => (L.v ? { W: 720, H: 1280 } : { W: 1280, H: 720 });
 export const dash = (p: number) => ({ pathLength: 1, strokeDasharray: 1, strokeDashoffset: 1 - Math.min(1, Math.max(0, p)) } as const);
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
