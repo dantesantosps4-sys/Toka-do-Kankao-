@@ -8,6 +8,7 @@ import { ObraDoRisco } from "./obra/ObraDoRisco";
 import { WorldDebug } from "./film/Debug";
 import T from "./film/timings.json";
 import { Film } from "./film/Film";
+import { Film916 } from "./film/Film916";
 
 export const LIST: { id: string; c: React.FC; d: number }[] = [
   { id: "01-tipografia-cinetica", c: A.KineticType, d: 150 },
@@ -32,6 +33,7 @@ export const LIST: { id: string; c: React.FC; d: number }[] = [
 export const Root: React.FC = () => (
   <>{LIST.map((x) => <Composition key={x.id} id={x.id} component={x.c} durationInFrames={x.d} fps={30} width={1280} height={720} />)}
     <Composition id="film" component={Film} durationInFrames={T.total} fps={30} width={1280} height={720} defaultProps={{ audio: false, narracao: false }} />
+    <Composition id="film-9x16" component={Film916} durationInFrames={T.total} fps={30} width={720} height={1280} defaultProps={{ audio: false, narracao: false }} />
     <Composition id="film-world" component={WorldDebug} durationInFrames={660} fps={30} width={1280} height={720} />
     <Composition id="obra-do-risco" component={ObraDoRisco} durationInFrames={720} fps={30} width={1280} height={720} /></>
 );
