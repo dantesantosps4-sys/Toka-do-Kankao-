@@ -10,15 +10,15 @@ export const BR = makeBricks(K("tijolo") - 24, K("tijolo") + 112);
 const BR_END = K("tijolo") + 112 + 9;
 
 // matriz do plano do chão: interpola vista de topo → isométrica
-const mat = (p: number, pan: [number, number]) => {
+export const mat = (p: number, pan: [number, number]) => {
   const a0 = UT, b0 = 0, c0 = 0, d0 = UT, e0 = 640 - 6 * UT + pan[0], f0 = 360 - 4 * UT + pan[1];
   const a1 = C30 * U, b1 = 0.5 * U, c1 = -C30 * U, d1 = 0.5 * U, e1 = OX - 2 * C30 * U, f1 = OY - 5 * U;
   const L = (x: number, y: number) => x + (y - x) * p;
   return { a: L(a0, a1), b: L(b0, b1), c: L(c0, c1), d: L(d0, d1), e: L(e0, e1), f: L(f0, f1), zk: U * p };
 };
-type M = ReturnType<typeof mat>;
-const P = (m: M, x: number, y: number, z = 0): [number, number] => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f - z * m.zk];
-const pts = (m: M, arr: [number, number, number][]) => arr.map(([x, y, z]) => P(m, x, y, z).map((v) => v.toFixed(1)).join(",")).join(" ");
+export type M = ReturnType<typeof mat>;
+export const P = (m: M, x: number, y: number, z = 0): [number, number] => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f - z * m.zk];
+export const pts = (m: M, arr: [number, number, number][]) => arr.map(([x, y, z]) => P(m, x, y, z).map((v) => v.toFixed(1)).join(",")).join(" ");
 
 const Stroke = ({ id, ...r }: any) => <path {...r} />;
 
