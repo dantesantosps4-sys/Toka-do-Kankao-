@@ -1,0 +1,79 @@
+{
+ "cimento-poty": {
+  "id": "p002854",
+  "nome": "Cimento (todas As Obras) 50 Kg",
+  "marca": "POTY",
+  "categoria": "basico-construcao",
+  "img": "/media/p/002854-cimento-todas-as-obras-50-kg-a0fc3f3d.webp"
+ },
+ "cimento-apodi": {
+  "id": "p006947",
+  "nome": "Cimento Cpii-f-32 50KG",
+  "marca": "APODI",
+  "categoria": "basico-construcao",
+  "img": "/media/p/006947-cimento-cpii-f-32-50kg-e8a4ceb1.webp"
+ },
+ "tijolo-furado": {
+  "id": "g96f368857b",
+  "nome": "Tijolo Furado",
+  "marca": "ARIMATEIA",
+  "categoria": "basico-construcao",
+  "img": "/media/p/002648-tijolo-furado-19-x-19-x-9-b16014ab.webp"
+ },
+ "argamassa-ac2": {
+  "id": "p006571",
+  "nome": "Argamassa Cimentcola AC2 Varandas e Quintais 15KG",
+  "marca": "QUARTZOLIT",
+  "categoria": "basico-construcao",
+  "img": "/media/p/006571-argamassa-cimentcola-ac2-varandas-ffa9ba38.webp"
+ },
+ "tinta-coral": {
+  "id": "p005589",
+  "nome": "Tinta Látex 3,6L Paredex Branco",
+  "marca": "CORAL",
+  "categoria": "tintas",
+  "img": "/media/p/005589-tinta-latex-3-6l-paredex-branco-b716ec0b.webp"
+ },
+ "piso-cascais": {
+  "id": "p005608",
+  "nome": "Piso Cerbras 46 X 46 Cascais (CX 2,30)",
+  "marca": "CERBRAS",
+  "categoria": "pisos-revestimentos",
+  "img": "/media/p/005608-piso-cerbras-46-x-46-cascais-cx-2-2266a72b.webp"
+ },
+ "porcelanato-olimpo": {
+  "id": "p005302",
+  "nome": "Porcelanato Cerbras 70 X 70 Olimpo (CX 2,00)",
+  "marca": "CERBRAS",
+  "categoria": "pisos-revestimentos",
+  "img": "/media/p/005302-porcelanato-cerbras-70-x-70-olimp-eb492152.webp"
+ },
+ "cano-soldavel": {
+  "id": "gb689ec98df",
+  "nome": "Cano Soldável",
+  "marca": "",
+  "categoria": "material-hidraulico",
+  "img": "/media/p/007059-cano-soldavel-20mm-7688a2ac.webp"
+ },
+ "cabo-flexivel": {
+  "id": "g221a56cd69",
+  "nome": "Cabo Flexível 100MT",
+  "marca": "COBRECOM",
+  "categoria": "material-eletrico",
+  "img": "/media/p/008519-cabo-flexivel-2-50mm-verde-100mt-235069f3.webp"
+ },
+ "tomada-dupla": {
+  "id": "g3c3cc8318c",
+  "nome": "Tomada Dupla",
+  "marca": "ROMAZI",
+  "categoria": "material-eletrico",
+  "img": "/media/p/006039-tomada-dupla-10a-a0c984ea.webp"
+ },
+ "torneira-abs": {
+  "id": "p004033",
+  "nome": "Torneira ABS Lavatório (89190 C-40)",
+  "marca": "MARCHEZAN",
+  "categoria": "banheiro",
+  "img": "/media/p/005104-torneira-abs-lavatorio-me-berlim--fb26aa29.webp"
+ }
+}

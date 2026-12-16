@@ -1,0 +1,15 @@
+{
+  "fps": 30,
+  "ritmo_estimado_caracteres_por_segundo": 14.5,
+  "observacao": "Texto para a locução futura (pt-BR). Os tempos abaixo são ESTIMADOS por ritmo de fala. Quando a narração real existir, rode `node scripts/film-timings.mjs narracao/alinhamento.json` (formato 'with timestamps' da ElevenLabs) e as animações se realinham sem mexer no código.",
+  "cenas": [
+    { "id": "s1", "titulo": "Tudo começa com uma ideia", "dur": 210, "fala": { "t": 0.6, "texto": "Toda obra começa com uma ideia. Um risco no papel, uma planta, as primeiras medidas.", "chaves": { "ideia": "ideia", "risco": "risco", "planta": "planta", "medidas": "medidas" } } },
+    { "id": "s2", "titulo": "Preparação do terreno", "dur": 150, "fala": { "t": 0.3, "texto": "Depois vem o terreno: medir, marcar e preparar o chão.", "chaves": { "terreno": "terreno", "medir": "medir", "marcar": "marcar", "preparar": "preparar" } } },
+    { "id": "s3", "titulo": "Fundação", "dur": 240, "fala": { "t": 0.6, "texto": "A fundação sustenta tudo. Primeiro a ferragem, depois o concreto, com o cimento certo.", "chaves": { "fundacao": "fundação", "ferragem": "ferragem", "concreto": "concreto", "cimento3": "cimento" } } },
+    { "id": "s4", "titulo": "Paredes", "dur": 270, "fala": { "t": 0.4, "texto": "Então as paredes: tijolo por tijolo, com portas e janelas no lugar.", "chaves": { "paredes": "paredes", "tijolo": "tijolo", "portas": "portas", "janelas": "janelas" } } },
+    { "id": "s5", "titulo": "Materiais e produtos", "dur": 270, "fala": { "t": 0.9, "texto": "Cimento, argamassa, tinta e piso: tudo o que a obra pede, num só lugar.", "chaves": { "cimento5": "Cimento", "argamassa": "argamassa", "tinta": "tinta", "piso": "piso" } } },
+    { "id": "s6", "titulo": "Instalações e acabamentos", "dur": 240, "fala": { "t": 0.9, "texto": "Por dentro, a água, a luz e o acabamento, cada camada no seu lugar.", "chaves": { "dentro": "dentro", "agua": "água", "luz": "luz", "acabamento": "acabamento" } } },
+    { "id": "s7", "titulo": "A obra concluída", "dur": 210, "fala": { "t": 1.2, "texto": "E a obra ganha vida.", "chaves": { "vida": "vida" } } },
+    { "id": "s8", "titulo": "A Toca do Kankão", "dur": 330, "fala": { "t": 0.8, "texto": "Busque no site e peça pelo WhatsApp. Toca do Kankão: tudo para construção.", "chaves": { "site": "site", "whatsapp": "WhatsApp", "toca": "Toca do Kankão" } } }
+  ]
+}
