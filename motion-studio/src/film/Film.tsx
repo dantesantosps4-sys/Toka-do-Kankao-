@@ -43,7 +43,7 @@ export const Film: React.FC<FilmProps> = ({ audio = false, narracao = false }) =
       <TapeWipe f={f} at={S.s7.start} />
       </AbsoluteFill>
       {flash > 0.01 && <AbsoluteFill style={{ background: "#fff", opacity: flash, pointerEvents: "none" }} />}
-      {audio && <Audio src={staticFile("audio/film.wav")} />}
+      {audio && <Audio src={staticFile("audio/film.wav")} volume={narracao ? 0.5 : 1} />}
       {narracao && <Audio src={staticFile("audio/narracao.mp3")} />}
     </AbsoluteFill>
   );

@@ -1,7 +1,7 @@
 {
  "fps": 30,
  "total": 1770,
- "fonte": "estimado",
+ "fonte": "alinhamento real",
  "scenes": {
   "s1": {
    "start": 0,
@@ -45,83 +45,83 @@
   }
  },
  "kw": {
-  "ideia": 70,
-  "risco": 90,
-  "planta": 132,
-  "medidas": 175,
-  "terreno": 246,
-  "medir": 265,
-  "marcar": 279,
-  "preparar": 298,
-  "fundacao": 382,
-  "ferragem": 455,
-  "concreto": 494,
-  "cimento3": 527,
-  "paredes": 631,
-  "tijolo": 649,
-  "portas": 697,
-  "janelas": 715,
+  "ideia": 71,
+  "risco": 100,
+  "planta": 140,
+  "medidas": 184,
+  "terreno": 245,
+  "medir": 274,
+  "marcar": 297,
+  "preparar": 322,
+  "fundacao": 383,
+  "ferragem": 461,
+  "concreto": 509,
+  "cimento3": 541,
+  "paredes": 629,
+  "tijolo": 656,
+  "portas": 710,
+  "janelas": 727,
   "cimento5": 897,
-  "argamassa": 916,
-  "tinta": 938,
-  "piso": 955,
-  "dentro": 1115,
-  "agua": 1136,
-  "luz": 1153,
-  "acabamento": 1169,
-  "vida": 1387,
-  "site": 1575,
-  "whatsapp": 1610,
-  "toca": 1631
+  "argamassa": 927,
+  "tinta": 956,
+  "piso": 976,
+  "dentro": 1114,
+  "agua": 1141,
+  "luz": 1162,
+  "acabamento": 1181,
+  "vida": 1397,
+  "site": 1571,
+  "whatsapp": 1612,
+  "toca": 1640
  },
  "lines": [
   {
    "cena": "s1",
    "texto": "Toda obra começa com uma ideia. Um risco no papel, uma planta, as primeiras medidas.",
    "t0": 18,
-   "t1": 198
+   "t1": 192
   },
   {
    "cena": "s2",
    "texto": "Depois vem o terreno: medir, marcar e preparar o chão.",
    "t0": 219,
-   "t1": 337
+   "t1": 352
   },
   {
    "cena": "s3",
    "texto": "A fundação sustenta tudo. Primeiro a ferragem, depois o concreto, com o cimento certo.",
    "t0": 378,
-   "t1": 562
+   "t1": 566
   },
   {
    "cena": "s4",
    "texto": "Então as paredes: tijolo por tijolo, com portas e janelas no lugar.",
    "t0": 612,
-   "t1": 757
+   "t1": 756
   },
   {
    "cena": "s5",
    "texto": "Cimento, argamassa, tinta e piso: tudo o que a obra pede, num só lugar.",
    "t0": 897,
-   "t1": 1050
+   "t1": 1066
   },
   {
    "cena": "s6",
    "texto": "Por dentro, a água, a luz e o acabamento, cada camada no seu lugar.",
    "t0": 1107,
-   "t1": 1252
+   "t1": 1261
   },
   {
    "cena": "s7",
    "texto": "E a obra ganha vida.",
    "t0": 1356,
-   "t1": 1403
+   "t1": 1405
   },
   {
    "cena": "s8",
    "texto": "Busque no site e peça pelo WhatsApp. Toca do Kankão: tudo para construção.",
    "t0": 1554,
-   "t1": 1713
+   "t1": 1704
   }
  ]
 }
