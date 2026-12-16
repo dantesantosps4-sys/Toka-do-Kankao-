@@ -23,11 +23,11 @@ export const LIST: { id: string; c: React.FC; d: number }[] = [
   { id: "11-diagrama", c: B.DiagramScene, d: 150 },
   { id: "12-ui-celular", c: C.PhoneUI, d: 170 },
   { id: "13-sync-musica", c: C.MusicSync, d: 240 },
-  { id: "14-showcase-mascote", c: C.ProductShowcase, d: 150 },
+  { id: "14-showcase-produtos", c: C.ProductShowcase, d: 150 },
   { id: "15-storytelling", c: C.Story, d: 270 },
   { id: "16-tunel-tipografico", c: C.TypeTunnel, d: 150 },
   { id: "17-lower-third-legendas", c: C.LowerThird, d: 130 },
-  { id: "18-outro-cta", c: C.Outro, d: 120 },
+  { id: "18-outro-cta", c: C.Outro, d: 150 },
 ];
 export const Root: React.FC = () => (
   <>{LIST.map((x) => <Composition key={x.id} id={x.id} component={x.c} durationInFrames={x.d} fps={30} width={1280} height={720} />)}

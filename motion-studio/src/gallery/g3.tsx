@@ -8,6 +8,8 @@ import { Shockwave, IrisCut, SliceCut } from "../lib/Shapes";
 import { Burst, Embers } from "../lib/Particles";
 import { LogoReveal } from "../lib/Logo";
 import beats from "../beats.json";
+import { ProductCard } from "../film/common";
+import { BrickDisc } from "../lib/BrickDisc";
 
 const center: React.CSSProperties = { alignItems: "center", justifyContent: "center" };
 
@@ -49,23 +51,24 @@ export const MusicSync: React.FC = () => {
   );
 };
 
-// 14 — Showcase com mascote: camadas, flutuação, selos
+// 14 — Showcase de produtos reais (cartões de papel recortado, sem personagens)
 export const ProductShowcase: React.FC = () => {
-  const f = useCurrentFrame(); const { fps } = useVideoConfig(); const pal = PALS.kankao;
-  const m = spring({ frame: f - 6, fps, config: spr.bouncy });
-  const item = (src: string, x: number, y: number, s: number, d: number, rot: number) => { const p = spring({ frame: f - d, fps, config: spr.bouncy }); return <Img src={staticFile(src)} style={{ position: "absolute", left: x, top: y + Math.sin((f + d * 7) / 18) * 10, width: s, transform: `scale(${p}) rotate(${rot * p + Math.sin((f + d) / 25) * 3}deg)`, filter: "drop-shadow(0 20px 30px rgba(0,0,0,.45))" }} />; };
+  const f = useCurrentFrame(); const pal = PALS.kankao;
+  const cards = [
+    { slug: "cimento-poty", t: "Cimento POTY", s: "Todas as obras · 50 kg", x: 560, y: 70, rot: -5, at: 8, ac: pal.b },
+    { slug: "tijolo-furado", t: "Tijolo furado", s: "Arimateia", x: 820, y: 250, rot: 4, at: 18, ac: "#E03A3E" },
+    { slug: "tinta-coral", t: "Tintas", s: undefined, x: 1030, y: 40, rot: -3, at: 28, ac: pal.a },
+    { slug: "torneira-abs", t: "Torneiras", s: undefined, x: 600, y: 360, rot: 3, at: 38, ac: pal.b },
+  ];
   return (
     <Stage pal={pal}>
-      <div style={{ position: "absolute", left: 560, top: 60, width: 560, height: 560, borderRadius: "50%", background: `radial-gradient(circle, ${pal.b}, ${pal.c})`, transform: `scale(${m})`, opacity: 0.95 }} />
-      {item("img/joinha.webp", 590, 90, 520, 6, 0)}
-      {item("img/tijolo.webp", 1000, 440, 190, 22, 14)}
-      {item("img/furadeira.webp", 470, 440, 200, 30, -12)}
+      {cards.map((c) => <ProductCard key={c.slug} f={f} at={c.at} slug={c.slug} title={c.t} sub={c.s} x={c.x} y={c.y} w={200} rot={c.rot} accent={c.ac} fromX={0} />)}
       <div style={{ position: "absolute", left: 80, top: 190 }}><KineticWords text="TUDO PRA SUA OBRA" size={92} delay={10} style={{ justifyContent: "flex-start", width: 480 }} colors={[pal.text, pal.b]} /></div>
     </Stage>
   );
 };
 
-// 15 — Storytelling: 3 atos com cortes por íris e fatias
+// 15 — Storytelling em 3 atos (parede que cresce, produtos reais, WhatsApp), cortes por íris e fatias
 export const Story: React.FC = () => {
   const f = useCurrentFrame(); const pal = PALS.kankao;
   const act = f < 90 ? 0 : f < 180 ? 1 : 2; const bg = [PALS.night, PALS.sun, PALS.kankao][act];
@@ -73,14 +76,19 @@ export const Story: React.FC = () => {
   const lines = ["Obra parada?", "A gente resolve.", "Fale com a Toca."];
   return (
     <Stage pal={bg}>
-      <AbsoluteFill style={{ ...center, paddingBottom: act ? 150 : 0 }}>
+      {act === 0 && (
+        <svg width={1280} height={720} style={{ position: "absolute", inset: 0, opacity: 0.9 }}>
+          {Array.from({ length: 6 }).map((_, r) => Array.from({ length: 12 }).map((__, c) => { const k = r * 12 + c; const show = r < 3 || (r === 3 && c < 5); const p = prog(t, 6 + k * 0.9, 18 + k * 0.9, ease.out); if (!show || p <= 0) return null; return <rect key={k} x={40 + c * 100 + (r % 2 ? 50 : 0)} y={720 - 40 - (r + 1) * 36 - (1 - p) * 40} width={96} height={32} fill={["#E4572E", "#D14A27", "#F06A3A"][k % 3]} opacity={p} />; }))}
+        </svg>
+      )}
+      <AbsoluteFill style={{ ...center, paddingBottom: act ? 150 : 100 }}>
         <div style={{ textAlign: "center" }}>
           <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 28, color: bg.dim, opacity: prog(t, 0, 16, ease.out), letterSpacing: 8 }}>{["ATO 1", "ATO 2", "ATO 3"][act]}</div>
           <KineticWords key={act} text={lines[act]} size={130} slam colors={[bg.text, bg.b]} />
         </div>
       </AbsoluteFill>
-      {act === 1 && t > 24 && <Img src={staticFile("img/entrega.webp")} style={{ position: "absolute", right: 70, bottom: 30, height: 300, transform: `translateX(${(1 - prog(t, 24, 50, ease.out)) * 400}px)` }} />}
-      {act === 2 && <Img src={staticFile("img/celular.webp")} style={{ position: "absolute", left: 70, bottom: 30, height: 300, transform: `translateY(${(1 - prog(t, 10, 40, ease.out)) * 400}px)` }} />}
+      {act === 1 && <><ProductCard f={t} at={24} slug="cimento-apodi" title="Cimento" sub="Apodi" x={90} y={420} w={190} rot={-4} accent={PALS.sun.b} fromX={-300} /><ProductCard f={t} at={34} slug="argamassa-ac2" title="Argamassa" sub="Quartzolit" x={1000} y={420} w={190} rot={4} accent="#EE4266" fromX={300} /></>}
+      {act === 2 && <div style={{ position: "absolute", left: 640 - 250, top: 560, width: 500, height: 56, borderRadius: 28, background: "#25D366", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONT, fontWeight: 800, fontSize: 28, color: "#0B0B45", transform: `translateY(${(1 - prog(t, 20, 44, ease.out)) * 120}px)` }}>WhatsApp (88) 99934-4679</div>}
       <IrisCut at={90} color={PALS.sun.a} />
       <SliceCut at={180} color={PALS.kankao.a} n={9} />
     </Stage>
@@ -127,15 +135,16 @@ export const LowerThird: React.FC = () => {
   );
 };
 
-// 18 — Outro / CTA
+// 18 — Outro / CTA: tijolos formam o disco e revelam o logo oficial
 export const Outro: React.FC = () => {
   const f = useCurrentFrame(); const pal = PALS.kankao;
+  const wipe = prog(f, 38, 62, ease.inOut);
   return (
     <Stage pal={pal}>
-      <Embers colors={[pal.b, "#fff"]} n={40} />
-      <AbsoluteFill style={{ ...center, transform: "translateY(-80px)" }}><LogoReveal accent={pal.b} size={240} at={2} /></AbsoluteFill>
-      <AbsoluteFill style={{ ...center, paddingTop: 330 }}><KineticWords text="Chama no WhatsApp" size={74} delay={26} colors={[pal.text, pal.b, pal.text]} /></AbsoluteFill>
-      <Burst at={18} x={640} y={250} colors={[pal.b, pal.a, "#fff"]} n={50} seed="out" />
+      <BrickDisc t={f} cx={640} cy={250} R={150} fadeAt={44} />
+      {wipe > 0 && <div style={{ position: "absolute", left: 640 - 160, top: 250 - 160, width: 320, height: 320, clipPath: `inset(${(1 - wipe) * 100}% 0 0 0)` }}><Img src={staticFile("img/logo.png")} style={{ width: 320, height: 320 }} /></div>}
+      <AbsoluteFill style={{ ...center, paddingTop: 330 }}><KineticWords text="Chama no WhatsApp" size={74} delay={54} colors={[pal.text, pal.b, pal.text]} /></AbsoluteFill>
+      <Burst at={44} x={640} y={250} colors={[pal.b, pal.a, "#fff"]} n={50} seed="out" />
     </Stage>
   );
 };
